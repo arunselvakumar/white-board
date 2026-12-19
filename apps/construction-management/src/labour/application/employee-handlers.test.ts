@@ -25,6 +25,7 @@ function setup() {
       projects: ["p1", "p2"],
       labourCategories: ["mason", "welder"],
       disabled: ["welder"],
+      grades: { g7: ["g7-l1", "g7-l2"], g8: ["g8-l1"] },
     }),
     () => NOW,
   );
@@ -85,6 +86,60 @@ describe("EmployeeHandlers", () => {
       kind: "invalid",
       details: { field: "roleId" },
     });
+  });
+
+  it.each([
+    ["GRADE_NOT_FOUND", "gradeId", { gradeId: "gone" }],
+    [
+      "GRADE_LEVEL_NOT_FOUND",
+      "gradeLevelId",
+      { gradeId: "g7", gradeLevelId: "g8-l1" },
+    ],
+    ["GRADE_LEVEL_WITHOUT_GRADE", "gradeLevelId", { gradeLevelId: "g7-l1" }],
+  ])("refuses a Grade or Level with %s", async (code, field, grade) => {
+    const { handlers } = setup();
+    const refused = await handlers
+      .create({ workspaceId: "w1", employee: { ...INPUT, ...grade }, by: "u1" })
+      .catch((error: unknown) => error);
+    expect(refused).toMatchObject({
+      code,
+      kind: "invalid",
+      details: { field },
+    });
+  });
+
+  it("keeps the Grade and Level an edit leaves out, and drops the Level of an old Grade (ADR CM-0056 §2)", async () => {
+    const { handlers } = setup();
+    let saved = await handlers.create({
+      workspaceId: "w1",
+      employee: { ...INPUT, gradeId: "g7", gradeLevelId: "g7-l1" },
+      by: "u1",
+    });
+    const edit = async (grade: {
+      gradeId?: string | null;
+      gradeLevelId?: string | null;
+    }) => {
+      saved = await handlers.update({
+        workspaceId: "w1",
+        id: saved.id,
+        employee: {
+          name: "Dhuresh",
+          roleId: ROLE,
+          joiningDate: "2026-09-01",
+          wageType: "daily",
+          expectedUpdatedAt: saved.updatedAt,
+          ...grade,
+        },
+        by: "u1",
+      });
+      return [saved.details.gradeId, saved.details.gradeLevelId];
+    };
+    expect(await edit({})).toEqual(["g7", "g7-l1"]);
+    expect(await edit({ gradeLevelId: "g7-l2" })).toEqual(["g7", "g7-l2"]);
+    expect(await edit({ gradeId: "g8" })).toEqual(["g8", null]);
+    expect(await edit({ gradeLevelId: "g8-l1" })).toEqual(["g8", "g8-l1"]);
+    expect(await edit({ gradeLevelId: null })).toEqual(["g8", null]);
+    expect(await edit({ gradeId: null })).toEqual([null, null]);
   });
 
   it("runs beforeWrite after the checks, and keeps the sign-in it sets", async () => {

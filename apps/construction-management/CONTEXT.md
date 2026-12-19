@@ -87,6 +87,14 @@ _Avoid_: labour, labourer, worker (for the record); staff (that is Office Staff)
 The Employee an Employee answers to on site, like a helper to the mason or a mason to the Site Engineer. Optional, another active Employee of the Company, never themselves and never a loop (ADR CM-0035, CM-0055).
 _Avoid_: manager, reporting manager, boss
 
+**Grade**:
+A step in the Company's own pay structure that an Employee may be on, like G7 "Skilled worker" (ADR CM-0056). Each Company keeps its own list under Human Resources → Staff → Grades. Optional, set on the Employee and not on their Role, and only a label: it changes neither their wage nor what they may do. Written with its Level as G7-L1.
+_Avoid_: band, rank, pay scale, designation
+
+**Level**:
+A step within one Grade, like L1, with the experience it usually needs as a guide. An Employee's Level is always one of their Grade's.
+_Avoid_: step, sub-grade
+
 **Labour Category**:
 The trade an Employee or a Vendor's headcount is booked under (Mason, Carpenter, Helper…). Seeded per Company; seed rows can be disabled, not renamed. Kept in Masters → Labour → Categories (ADR CM-0035), and addable from the Employee form.
 _Avoid_: skill, trade (for this list)

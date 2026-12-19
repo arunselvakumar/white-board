@@ -200,6 +200,11 @@ export function ImportDialog({
                             {row.values.department}
                           </span>
                         )}
+                        {row.values.gradeLevel == null ? null : (
+                          <span className="text-muted-foreground block text-xs">
+                            {row.values.gradeLevel}
+                          </span>
+                        )}
                       </TableCell>
                       <TableCell>{row.values.projects ?? "—"}</TableCell>
                       <TableCell className="tabular-nums">

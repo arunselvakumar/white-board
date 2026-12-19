@@ -13,6 +13,7 @@ import {
 } from "../application/employee-columns";
 import type { EmployeeReadModel } from "../application/employee-ports";
 import { BLOOD_GROUPS } from "../domain/employee";
+import { gradeLabel } from "../domain/grade";
 
 export const XLSX_CONTENT_TYPE =
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -63,14 +64,15 @@ async function toBytes(
 
 /**
  * The sample sheet (CM-206, ADR CM-0055): the header row, one example row,
- * and a second sheet listing the Company's Departments, Roles, Projects and
- * Labour Categories, with drop-downs pointing at them.
+ * and a second sheet listing the Company's Departments, Roles, Projects,
+ * Labour Categories and Grade Levels, with drop-downs pointing at them.
  */
 export async function employeeTemplate(lists: {
   departments: string[];
   roles: string[];
   projects: string[];
   labourCategories: string[];
+  grades: { name: string; levels: { name: string }[] }[];
 }): Promise<Uint8Array<ArrayBuffer>> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Construction Management";
@@ -105,6 +107,13 @@ export async function employeeTemplate(lists: {
     ["Departments", lists.departments],
     ["Roles", lists.roles],
     ["Blood Groups", [...BLOOD_GROUPS]],
+    [
+      "Grade Levels",
+      lists.grades.flatMap((grade) => [
+        gradeLabel(grade),
+        ...grade.levels.map((level) => gradeLabel(grade, level)),
+      ]),
+    ],
   ];
   addHeader(
     listSheet,
@@ -126,6 +135,7 @@ export async function employeeTemplate(lists: {
     ["department", 5],
     ["role", 6],
     ["bloodGroup", 7],
+    ["gradeLevel", 8],
   ];
   for (const [key, listIndex] of dropDowns) {
     const values = listColumns[listIndex]?.[1] ?? [];
@@ -180,6 +190,10 @@ export async function employeeExport(
       employeeCode: details.employeeCode,
       department: employee.department?.name ?? null,
       role: employee.role.name,
+      gradeLevel:
+        employee.grade == null
+          ? null
+          : gradeLabel(employee.grade, employee.gradeLevel),
       fatherName: details.fatherName,
       dateOfBirth: details.dateOfBirth,
       gender: capital(details.gender),

@@ -92,6 +92,10 @@ const employeeObject = z.object({
   /** A Department's id, `NO_DEPARTMENT`, or "" before one is chosen. */
   departmentId: z.string().min(1, "Choose a Department"),
   roleId: z.string().min(1, "Choose a Role"),
+  /** A Grade's id, or "" for none (ADR CM-0056). */
+  gradeId: z.string(),
+  /** A Level of that Grade, or "" for none. */
+  gradeLevelId: z.string(),
 
   address: upto(500),
   emergencyContact: upto(120),
@@ -260,6 +264,8 @@ export function employeeFormDefaults(
         ? role.departmentId
         : (employee.department?.id ?? NO_DEPARTMENT),
     roleId: employee == null ? role.roleId : employee.role.id,
+    gradeId: text(employee?.grade?.id),
+    gradeLevelId: text(employee?.gradeLevel?.id),
     address: text(employee?.address),
     emergencyContact: text(employee?.emergencyContact),
     // Stored identifiers show only masked; blank keeps them.
@@ -325,6 +331,8 @@ function details(values: EmployeeFormValues) {
     name: values.name.trim(),
     employeeCode: orNull(values.employeeCode),
     roleId: values.roleId,
+    gradeId: orNull(values.gradeId),
+    gradeLevelId: orNull(values.gradeLevelId),
     fatherName: orNull(values.fatherName),
     dateOfBirth: orNull(values.dateOfBirth),
     gender: values.gender === "" ? null : values.gender,
@@ -420,6 +428,9 @@ const EMPLOYEE_ERROR_FIELDS: Record<string, EmployeeField> = {
   EMPLOYEE_CODE_TAKEN: "employeeCode",
   EMPLOYEE_ROLE_NOT_FOUND: "roleId",
   EMPLOYEE_ROLE_REQUIRED: "roleId",
+  GRADE_NOT_FOUND: "gradeId",
+  GRADE_LEVEL_NOT_FOUND: "gradeLevelId",
+  GRADE_LEVEL_WITHOUT_GRADE: "gradeLevelId",
   FATHER_NAME_TOO_LONG: "fatherName",
   DATE_OF_BIRTH_INVALID: "dateOfBirth",
   GENDER_INVALID: "gender",

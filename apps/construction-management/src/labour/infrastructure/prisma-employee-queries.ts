@@ -18,20 +18,23 @@ import type {
   ProjectEmployeePage,
 } from "../application/employee-ports";
 import type { BloodGroup } from "../domain/employee";
+import { sortByName } from "../domain/grade";
 import { workingHours, type Weekday } from "../domain/wages";
 import { prismaLedger } from "./prisma-ledger";
 import { companyToday } from "./prisma-labour-queries";
 
-/** The Employee's Projects, oldest first (ADR CM-0033). */
-const WITH_PROJECTS = {
+/** The Employee's Projects, oldest first (ADR CM-0033), Grade and Level. */
+const WITH_RELATIONS = {
   projects: {
     select: { projectId: true },
     orderBy: [{ since: "asc" }, { projectId: "asc" }],
   },
+  grade: { select: { id: true, name: true, description: true } },
+  gradeLevel: { select: { id: true, name: true } },
 } as const satisfies Prisma.ConstructionLabourEmployeeInclude;
 
 type Row = Prisma.ConstructionLabourEmployeeGetPayload<{
-  include: typeof WITH_PROJECTS;
+  include: typeof WITH_RELATIONS;
 }>;
 
 type Where = Prisma.ConstructionLabourEmployeeWhereInput;
@@ -107,6 +110,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     if (filter.labourCategoryId != null)
       filters.push({ labourCategoryId: filter.labourCategoryId });
     if (filter.roleId != null) filters.push({ roleId: filter.roleId });
+    if (filter.gradeId != null) filters.push({ gradeId: filter.gradeId });
     if (filter.departmentId != null) {
       const roles = await this.db.constructionOrganizationRole.findMany({
         where: {
@@ -187,6 +191,8 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
           name: row.name,
           employeeCode: row.employeeCode,
           roleId: row.roleId,
+          gradeId: row.gradeId,
+          gradeLevelId: row.gradeLevelId,
           fatherName: row.fatherName,
           dateOfBirth:
             row.dateOfBirth == null
@@ -221,6 +227,8 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         bankAccountLast4: row.bankAccountLast4,
         role: { id: role.id, name: role.name },
         department: role.department,
+        grade: row.grade,
+        gradeLevel: row.gradeLevel,
         projects: row.projects.map(
           ({ projectId }) =>
             projectNames.get(projectId) ?? {
@@ -253,7 +261,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
   ): Promise<EmployeeReadModel | null> {
     const row = await this.db.constructionLabourEmployee.findFirst({
       where: { id, workspaceId, deletedAt: null },
-      include: WITH_PROJECTS,
+      include: WITH_RELATIONS,
     });
     if (row == null) return null;
     const [model] = await this.readModels(workspaceId, [row]);
@@ -295,7 +303,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         ? [{ createdAt: "asc" }, { id: "asc" }]
         : [{ createdAt: "desc" }, { id: "desc" }],
       take: filter.limit + 1,
-      include: WITH_PROJECTS,
+      include: WITH_RELATIONS,
     });
     const hasMore = page.length > filter.limit;
     const rows = page.slice(0, filter.limit);
@@ -315,7 +323,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
       where: { AND: await this.whereOf(filter) },
       orderBy: [{ name: "asc" }, { id: "asc" }],
       take: 10_000,
-      include: WITH_PROJECTS,
+      include: WITH_RELATIONS,
     });
     return this.readModels(filter.workspaceId, rows);
   }
@@ -528,35 +536,47 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     }));
   }
 
-  /** Every live Project, Labour Category, Role and Department (import, template). */
+  /** Every live Project, Labour Category, Role, Department and Grade (import, template). */
   async lookups(workspaceId: string) {
-    const [projects, labourCategories, roles, departments] = await Promise.all([
-      this.db.constructionProjectsProject.findMany({
-        where: { workspaceId, deletedAt: null },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      }),
-      this.db.constructionMastersLabourCategory.findMany({
-        where: { workspaceId, deletedAt: null },
-        select: { id: true, name: true, disabledAt: true },
-        orderBy: { name: "asc" },
-      }),
-      this.db.constructionOrganizationRole.findMany({
-        where: { workspaceId, deletedAt: null },
-        select: {
-          id: true,
-          name: true,
-          isSeed: true,
-          department: { select: { id: true, name: true, deletedAt: true } },
-        },
-        orderBy: { name: "asc" },
-      }),
-      this.db.constructionOrganizationDepartment.findMany({
-        where: { workspaceId, deletedAt: null },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      }),
-    ]);
+    const [projects, labourCategories, roles, departments, grades] =
+      await Promise.all([
+        this.db.constructionProjectsProject.findMany({
+          where: { workspaceId, deletedAt: null },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        }),
+        this.db.constructionMastersLabourCategory.findMany({
+          where: { workspaceId, deletedAt: null },
+          select: { id: true, name: true, disabledAt: true },
+          orderBy: { name: "asc" },
+        }),
+        this.db.constructionOrganizationRole.findMany({
+          where: { workspaceId, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            isSeed: true,
+            department: { select: { id: true, name: true, deletedAt: true } },
+          },
+          orderBy: { name: "asc" },
+        }),
+        this.db.constructionOrganizationDepartment.findMany({
+          where: { workspaceId, deletedAt: null },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        }),
+        this.db.constructionLabourGrade.findMany({
+          where: { workspaceId, deletedAt: null },
+          select: {
+            id: true,
+            name: true,
+            levels: {
+              where: { deletedAt: null },
+              select: { id: true, name: true },
+            },
+          },
+        }),
+      ]);
     return {
       projects,
       roles: roles.map((row) => ({
@@ -569,6 +589,10 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
             : null,
       })),
       departments,
+      grades: sortByName(grades).map((grade) => ({
+        ...grade,
+        levels: sortByName(grade.levels),
+      })),
       labourCategories: labourCategories.map((row) => ({
         id: row.id,
         name: row.name,

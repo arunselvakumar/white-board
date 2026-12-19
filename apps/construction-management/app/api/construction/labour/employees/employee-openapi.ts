@@ -73,7 +73,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "get",
     path: EMPLOYEES_PATH,
     summary:
-      "Employees, newest first, by Project, Active, Labour Category, Role, Department and search (amounts null without Financial)",
+      "Employees, newest first, by Project, Active, Labour Category, Role, Department, Grade and search (amounts null without Financial)",
     tags: LABOUR,
     query: ListConstructionLabourEmployeesRequestModel,
     successStatus: StatusCodes.OK,
@@ -85,7 +85,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: EMPLOYEES_PATH,
     summary:
-      "Add an Employee with a Role, on none, one or many Projects, and a sign-in when Can sign in is on; the opening balance is posted to the ledger. 400 EMPLOYEE_ROLE_NOT_FOUND, MOBILE_REQUIRED, PASSWORD_REQUIRED; 403 CANNOT_GRANT",
+      "Add an Employee with a Role, on none, one or many Projects, and a sign-in when Can sign in is on; the opening balance is posted to the ledger. 400 EMPLOYEE_ROLE_NOT_FOUND, GRADE_NOT_FOUND, GRADE_LEVEL_NOT_FOUND, MOBILE_REQUIRED, PASSWORD_REQUIRED; 403 CANNOT_GRANT",
     tags: LABOUR,
     body: CreateConstructionLabourEmployeeRequestModel,
     successStatus: StatusCodes.CREATED,

@@ -20,6 +20,7 @@ describe("Departments (ADR CM-0046)", () => {
     expect(groups[0]?.sections.map((card) => card.label)).toEqual([
       "Employees",
       "Vendor",
+      "Grades",
       "Office Staff",
       "Role Management",
     ]);
@@ -34,7 +35,7 @@ describe("Departments (ADR CM-0046)", () => {
     const labels = humanResourcesGroups(false)[0]?.sections.map(
       (card) => card.label,
     );
-    expect(labels).toEqual(["Employees", "Vendor"]);
+    expect(labels).toEqual(["Employees", "Vendor", "Grades"]);
   });
 
   it("shows Marketing's cards the Role opens, and no group without one", () => {

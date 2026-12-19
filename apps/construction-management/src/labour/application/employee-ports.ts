@@ -143,6 +143,9 @@ export type EmployeeReadModel = {
   role: { id: string; name: string };
   /** The Role's Department, or none. */
   department: { id: string; name: string } | null;
+  /** Their Grade and the Level in it, by name (ADR CM-0056). */
+  grade: { id: string; name: string; description: string | null } | null;
+  gradeLevel: { id: string; name: string } | null;
   /** The Projects they work on now, by name (ADR CM-0033). */
   projects: { id: string; name: string }[];
   labourCategory: { id: string; name: string } | null;
@@ -168,6 +171,7 @@ export type EmployeeListFilter = {
   roleId?: string;
   /** Employees whose Role is under this Department (ADR CM-0050). */
   departmentId?: string;
+  gradeId?: string;
 };
 
 export type EmployeeListPage = {
@@ -275,5 +279,11 @@ export type EmployeeLookups = {
     labourCategories: { id: string; name: string; disabled: boolean }[];
     roles: EmployeeRoleLookup[];
     departments: { id: string; name: string }[];
+    /** Live Grades with their live Levels, by name (ADR CM-0056). */
+    grades: {
+      id: string;
+      name: string;
+      levels: { id: string; name: string }[];
+    }[];
   }>;
 };

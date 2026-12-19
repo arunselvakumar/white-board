@@ -1,6 +1,7 @@
 import {
   Handshake,
   HardHat,
+  Layers,
   ShieldCheck,
   Users,
   type LucideIcon,
@@ -21,11 +22,13 @@ export const STAFF_AREA_PATH = "/app/staff";
 
 export const EMPLOYEES_PATH = `${STAFF_AREA_PATH}/employees`;
 export const VENDORS_PATH = `${STAFF_AREA_PATH}/vendors`;
+export const GRADES_PATH = `${STAFF_AREA_PATH}/grades`;
 export const STAFF_PATH = `${STAFF_AREA_PATH}/office-staff`;
 export const ROLES_PATH = `${STAFF_AREA_PATH}/roles`;
 
 /**
- * Your own Employees (ADR CM-0055) and the Vendors you hire gangs from.
+ * Your own Employees (ADR CM-0055), the Vendors you hire gangs from, and
+ * the Grades an Employee may be on (ADR CM-0056).
  * Every Company member with Human Resources sees these.
  */
 export const PEOPLE_SECTIONS: readonly StaffSection[] = [
@@ -44,6 +47,14 @@ export const PEOPLE_SECTIONS: readonly StaffSection[] = [
     description:
       "Labour gangs you hire by the head, with a rate card per shift.",
     icon: Handshake,
+  },
+  {
+    href: GRADES_PATH,
+    label: "Grades",
+    title: "Grades",
+    description:
+      "Your grades, like G7 for skilled workers, and the Levels in each.",
+    icon: Layers,
   },
 ];
 
@@ -73,7 +84,7 @@ export const STAFF_ROLES_SECTIONS: readonly StaffSection[] = [
 
 /**
  * The Staff group of Human Resources (ADR CM-0034, CM-0055): Employees,
- * Vendor, then Office Staff and Role Management when the viewer may open them.
+ * Vendor, Grades, then Office Staff and Role Management when the viewer may open them.
  */
 export function staffSections(
   canOpenStaffRoles: boolean,

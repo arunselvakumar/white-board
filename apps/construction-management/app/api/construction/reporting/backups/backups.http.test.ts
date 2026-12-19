@@ -37,6 +37,7 @@ import {
   memberWith,
   ownerWithCompany,
 } from "@/test/companies";
+import { createGradeHandlers } from "@/src/labour/infrastructure/create-grade-handlers";
 import { seedEmployee, seededRoleId } from "@/test/employees";
 import { pngBytes } from "@/test/files";
 import { TEST_ORIGIN } from "@/test/sessions";
@@ -727,6 +728,14 @@ describe("backups: full Company (CM-906)", () => {
 
   it("holds every module with amounts, and emails the Owner the link", async () => {
     const owner = await ownerWithCompany("Full Builders");
+    const [grade] = await createGradeHandlers().addStandard({
+      workspaceId: owner.workspaceId,
+      by: owner.userId,
+    });
+    await prisma.constructionLabourEmployee.update({
+      where: { id: await seedEmployee({ workspaceId: owner.workspaceId }) },
+      data: { gradeId: grade?.id, gradeLevelId: grade?.levels[1]?.id },
+    });
     const site = await siteOf(owner);
     await rentedSheet(owner, site.projectId, site.contractorId);
     await addHoliday(owner, "Diwali");
@@ -771,6 +780,9 @@ describe("backups: full Company (CM-906)", () => {
     expect(
       csvLines(files, "hrms/holidays/hrms_holidays.csv").join("\n"),
     ).toContain("Diwali");
+    const register = csvLines(files, "masters/employees/employees.csv");
+    expect(register[0]).toContain("Role,Grade,Level");
+    expect(register.join("\n")).toContain("Labour,G1,L2");
     const employees = csvLines(files, "hrms/employees/hrms_employees.csv");
     expect(employees[0]).toContain("Employee,Member Type");
     expect(employees.length).toBeGreaterThan(1);

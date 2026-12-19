@@ -39,6 +39,15 @@ export type RoleDirectory = {
   >;
 };
 
+/** The Company's live Grades and the Levels in each (ADR CM-0056). */
+export type GradeDirectory = {
+  /** The live Level ids of a live Grade; null when there is no such Grade. */
+  levelsOf(
+    workspaceId: string,
+    gradeId: string,
+  ): Promise<ReadonlySet<string> | null>;
+};
+
 export type TeamMemberDirectory = {
   find(
     workspaceId: string,

@@ -172,6 +172,10 @@ import {
   labourSummaryOpenApiOperations,
 } from "@/app/api/construction/labour/summary/summary-openapi";
 import {
+  gradeOpenApiComponents,
+  gradeOpenApiOperations,
+} from "@/app/api/construction/labour/grades/grade-openapi";
+import {
   employeeActivityOpenApiComponents,
   employeeActivityOpenApiOperations,
 } from "@/app/api/construction/labour/employees/[id]/activity/activity-openapi";
@@ -901,6 +905,10 @@ openApiOperations.push(...vendorOpenApiOperations);
 // The Employee record lists its own models and routes (ADR CM-0055).
 Object.assign(openApiComponents, employeeOpenApiComponents);
 openApiOperations.push(...employeeOpenApiOperations);
+
+// Grades and Levels (ADR CM-0056).
+Object.assign(openApiComponents, gradeOpenApiComponents);
+openApiOperations.push(...gradeOpenApiOperations);
 
 // The Employee Activity feed (ADR CM-0038).
 Object.assign(openApiComponents, employeeActivityOpenApiComponents);

@@ -58,7 +58,11 @@ export function RoleAssignment({ role }: { role: StaffRoleName }) {
   );
 }
 
-function ChoiceSelect({
+/** The "None" choice of an optional field, saved as "". */
+const NONE = "__none";
+
+/** One dropdown of the Role assignment card; optional ones offer "None". */
+export function ChoiceSelect({
   id,
   label,
   value,
@@ -68,6 +72,7 @@ function ChoiceSelect({
   error,
   disabled = false,
   hint,
+  required = true,
 }: {
   id: string;
   label: string;
@@ -78,27 +83,31 @@ function ChoiceSelect({
   error?: string;
   disabled?: boolean;
   hint?: ReactNode;
+  required?: boolean;
 }) {
   const hintId = `${id}-hint`;
+  const items = required
+    ? choices
+    : [{ value: NONE, label: "None" }, ...choices];
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={id} required>
+      <Label htmlFor={id} required={required}>
         {label}
       </Label>
       <Select
-        items={choices}
+        items={items}
         value={value === "" ? null : value}
         disabled={disabled}
         onValueChange={(next) => {
           if (next == null) return;
-          onChange(next);
+          onChange(next === NONE ? "" : next);
         }}
       >
         <SelectTrigger
           id={id}
           size="lg"
           className="w-full min-w-0"
-          aria-required
+          aria-required={required || undefined}
           aria-invalid={error != null}
           aria-describedby={hint == null ? undefined : hintId}
         >
@@ -109,7 +118,7 @@ function ChoiceSelect({
           alignItemWithTrigger={false}
           aria-label={label}
         >
-          {choices.map((choice) => (
+          {items.map((choice) => (
             <SelectItem key={choice.value} value={choice.value}>
               {choice.label}
             </SelectItem>
@@ -130,7 +139,7 @@ function ChoiceSelect({
  * Role assignment on Add and Edit Employee (ADR CM-0055 §2): the
  * Department, then a Role under it, both required and saved as the Role
  * (the Department is the Role's). Picking another Department clears the
- * Role.
+ * Role. `children` follow in the same grid: Grade and Level (ADR CM-0056).
  */
 export function EmployeeRoleAssignment({
   departmentId,
@@ -141,6 +150,7 @@ export function EmployeeRoleAssignment({
   onRoleChange,
   departmentError,
   roleError,
+  children,
 }: {
   departmentId: string;
   roleId: string;
@@ -151,6 +161,7 @@ export function EmployeeRoleAssignment({
   onRoleChange: (roleId: string) => void;
   departmentError?: string;
   roleError?: string;
+  children?: ReactNode;
 }) {
   return (
     <FormSection
@@ -185,6 +196,7 @@ export function EmployeeRoleAssignment({
           onChange={onRoleChange}
           error={roleError}
         />
+        {children}
       </div>
     </FormSection>
   );

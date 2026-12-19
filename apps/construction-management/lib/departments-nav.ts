@@ -94,7 +94,7 @@ function card({
 }
 
 /**
- * Human Resources' cards: Staff (Employees, Vendor, then
+ * Human Resources' cards: Staff (Employees, Vendor, Grades, then
  * Office Staff and Role Management with Team Members or Role Management
  * Read, ADR CM-0030), then HRMS, one card per HRMS area.
  */

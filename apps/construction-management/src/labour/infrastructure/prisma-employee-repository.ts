@@ -36,6 +36,7 @@ import {
 } from "../domain/employee";
 import { workingHours, type Weekday } from "../domain/wages";
 import { lockLiveParties } from "./party-locks";
+import { guardGrades } from "./prisma-grade-repository";
 import { companyToday } from "./prisma-labour-queries";
 import { prismaLedger } from "./prisma-ledger";
 
@@ -67,6 +68,8 @@ export function employeeFromRow(
       name: row.name,
       employeeCode: row.employeeCode,
       roleId: row.roleId,
+      gradeId: row.gradeId,
+      gradeLevelId: row.gradeLevelId,
       fatherName: row.fatherName,
       dateOfBirth:
         row.dateOfBirth == null ? null : calendarDateFromDb(row.dateOfBirth),
@@ -213,6 +216,8 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
       name: details.name,
       employeeCode: details.employeeCode,
       roleId: details.roleId,
+      gradeId: details.gradeId,
+      gradeLevelId: details.gradeLevelId,
       teamMemberId: employee.teamMemberId,
       fatherName: details.fatherName,
       dateOfBirth:
@@ -314,6 +319,10 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
             tx,
             items.map(({ employee }) => employee),
           );
+          await guardGrades(
+            tx,
+            items.map(({ employee }) => employee),
+          );
           await tx.constructionLabourEmployee.createMany({
             data: items.map(({ employee }) => ({
               id: employee.id,
@@ -379,6 +388,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     try {
       await this.db.$transaction(async (tx) => {
         await guardReportsTo(tx, [employee]);
+        await guardGrades(tx, [employee]);
         const joinedOn = input.joiningDateChanged
           ? ((
               await tx.constructionLabourEmployee.findUnique({

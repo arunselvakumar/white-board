@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 /**
  * The sample Excel sheet for the Employee import: headers, one example
  * row (a Labour), and a Lists sheet with the Company's Departments, Roles,
- * Projects and Labour Categories.
+ * Projects, Labour Categories and Grade Levels.
  */
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -28,6 +28,7 @@ export async function GET(request: Request): Promise<Response> {
       labourCategories: lookups.labourCategories
         .filter((item) => !item.disabled)
         .map((item) => item.name),
+      grades: lookups.grades,
     });
     return new Response(bytes, {
       headers: {

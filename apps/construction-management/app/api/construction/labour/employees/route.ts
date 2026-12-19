@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Employees, newest first (ADR CM-0055): filter by Project, Active, Labour
- * Category, Role and Department, and search name, Employee Id, father's
+ * Category, Role, Department and Grade, and search name, Employee Id, father's
  * name or mobile.
  */
 export async function GET(request: Request): Promise<Response> {
@@ -47,6 +47,7 @@ export async function GET(request: Request): Promise<Response> {
       labourCategoryId: model.categoryId,
       roleId: model.roleId,
       departmentId: model.departmentId,
+      gradeId: model.gradeId,
     });
     const items = await employeeSignIns.withSignIns(
       session.workspaceId,

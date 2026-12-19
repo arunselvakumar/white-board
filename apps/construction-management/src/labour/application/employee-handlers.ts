@@ -26,6 +26,7 @@ import {
   type ProjectChanges,
 } from "../domain/employee";
 import type {
+  GradeDirectory,
   LabourCategoryDirectory,
   ProjectDirectory,
   RoleDirectory,
@@ -54,7 +55,9 @@ export type CreateEmployeeInput = EmployeeDetailsInput & {
  * An edit of the Employee. Money and bank fields, Aadhaar and PAN left
  * `undefined` keep their stored values (a Team Member without Financial
  * never sees them, and screens hold only masks); `null` removes them.
- * Working hours left out or `null` keep theirs. Projects left out keep
+ * Working hours left out or `null` keep theirs. A Grade or Level left out
+ * keeps its own, but a new Grade without a Level clears the Level (ADR
+ * CM-0056). Projects left out keep
  * theirs; the ones ticked or unticked are on or off from today (ADR
  * CM-0033).
  */
@@ -92,6 +95,7 @@ export type EmployeeDirectories = {
   projects: ProjectDirectory;
   labourCategories: LabourCategoryDirectory;
   roles: RoleDirectory;
+  grades: GradeDirectory;
 };
 
 export const employeeNotFound = () =>
@@ -120,6 +124,24 @@ export function employeeRoleNotFound(): DomainError {
     "EMPLOYEE_ROLE_NOT_FOUND",
     "This Role was not found. Choose another Role.",
     { details: { field: "roleId" } },
+  );
+}
+
+/** 400 `GRADE_NOT_FOUND` on the Grade field (ADR CM-0056). */
+export function employeeGradeNotFound(): DomainError {
+  return new DomainError(
+    "GRADE_NOT_FOUND",
+    "This Grade was not found. Choose another Grade.",
+    { details: { field: "gradeId" } },
+  );
+}
+
+/** 400 `GRADE_LEVEL_NOT_FOUND` on the Level field: not one of the Grade's. */
+export function employeeGradeLevelNotFound(): DomainError {
+  return new DomainError(
+    "GRADE_LEVEL_NOT_FOUND",
+    "This Level is not in the Grade. Choose another Level.",
+    { details: { field: "gradeLevelId" } },
   );
 }
 
@@ -210,7 +232,8 @@ export class EmployeeHandlers {
   /**
    * Projects must be live; a category live and enabled when newly chosen;
    * the Role live in the Company when newly chosen (400
-   * `EMPLOYEE_ROLE_NOT_FOUND`).
+   * `EMPLOYEE_ROLE_NOT_FOUND`); a Grade live and the Level one of its own
+   * when either is newly chosen.
    */
   async assertReferences(
     workspaceId: string,
@@ -218,9 +241,27 @@ export class EmployeeHandlers {
       projectIds?: readonly string[];
       labourCategoryId: string | null;
       roleId?: string;
+      gradeId?: string | null;
+      gradeLevelId?: string | null;
     },
-    previous?: Pick<EmployeeDetails, "labourCategoryId" | "roleId">,
+    previous?: Pick<
+      EmployeeDetails,
+      "labourCategoryId" | "roleId" | "gradeId" | "gradeLevelId"
+    >,
   ): Promise<void> {
+    if (
+      refs.gradeId != null &&
+      (refs.gradeId !== previous?.gradeId ||
+        refs.gradeLevelId !== previous.gradeLevelId)
+    ) {
+      const levels = await this.directories.grades.levelsOf(
+        workspaceId,
+        refs.gradeId,
+      );
+      if (levels == null) throw employeeGradeNotFound();
+      if (refs.gradeLevelId != null && !levels.has(refs.gradeLevelId))
+        throw employeeGradeLevelNotFound();
+    }
     if (refs.roleId != null && refs.roleId !== previous?.roleId) {
       const roles = await this.directories.roles.find(workspaceId, [
         refs.roleId,
@@ -356,6 +397,8 @@ export class EmployeeHandlers {
       projectIds,
       labourCategoryId: details.labourCategoryId,
       roleId: details.roleId,
+      gradeId: details.gradeId,
+      gradeLevelId: details.gradeLevelId,
     });
     await this.assertReportsTo(input.workspaceId, null, details.reportsToId);
     await this.assertCodeFree(input.workspaceId, details.employeeCode);
@@ -406,9 +449,15 @@ export class EmployeeHandlers {
       if (value === undefined) return current[key];
       return value;
     };
+    const gradeId = kept("gradeId", patch.gradeId);
     const details = employeeDetails(
       {
         ...patch,
+        gradeId,
+        gradeLevelId:
+          patch.gradeLevelId === undefined && gradeId !== current.gradeId
+            ? null
+            : kept("gradeLevelId", patch.gradeLevelId),
         wagePerDay: kept("wagePerDay", patch.wagePerDay),
         wagePerMonth: kept("wagePerMonth", patch.wagePerMonth),
         overtimeWagePerHour:
@@ -441,6 +490,8 @@ export class EmployeeHandlers {
         projectIds: wantedProjects?.filter((id) => !employee.isOn(id)),
         labourCategoryId: details.labourCategoryId,
         roleId: details.roleId,
+        gradeId: details.gradeId,
+        gradeLevelId: details.gradeLevelId,
       },
       current,
     );

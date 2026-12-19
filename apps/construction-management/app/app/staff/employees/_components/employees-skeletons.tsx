@@ -25,6 +25,7 @@ const EMPLOYEE_COLUMNS: SkeletonColumn[] = [
   { header: "Name" },
   { header: "Employee Id", kind: "muted" },
   { header: "Role", kind: "muted" },
+  { header: "Grade", kind: "muted" },
   { header: "Projects", kind: "muted" },
   { header: "Wage", kind: "muted" },
   { header: "Status", kind: "badge" },
@@ -94,6 +95,8 @@ export function EmployeeFormSkeleton() {
             fields={[
               { label: "Department", control: "select" },
               { label: "Role", control: "select" },
+              { label: "Grade", control: "select" },
+              { label: "Level", control: "select" },
             ]}
           />
         </FormSectionSkeleton>

@@ -286,6 +286,14 @@ export function fakeQueries(
       bankAccountLast4: bankAccountNumber?.slice(-4) ?? null,
       role: { id: details.roleId, name: details.roleId },
       department: null,
+      grade:
+        details.gradeId == null
+          ? null
+          : { id: details.gradeId, name: details.gradeId, description: null },
+      gradeLevel:
+        details.gradeLevelId == null
+          ? null
+          : { id: details.gradeLevelId, name: details.gradeLevelId },
       projects: employee.projectIds.map((projectId) => ({
         id: projectId,
         name: projectId,
@@ -330,6 +338,8 @@ export function fakeDirectories(input: {
   labourCategories?: string[];
   roles?: string[];
   disabled?: string[];
+  /** Level ids by Grade id. */
+  grades?: Record<string, string[]>;
 }): EmployeeDirectories {
   const find =
     (ids: string[] = []) =>
@@ -347,6 +357,12 @@ export function fakeDirectories(input: {
   return {
     projects: { find: find(input.projects) },
     labourCategories: { find: find(input.labourCategories) },
+    grades: {
+      levelsOf: (_workspaceId, gradeId) => {
+        const levels = input.grades?.[gradeId];
+        return Promise.resolve(levels == null ? null : new Set(levels));
+      },
+    },
     roles: {
       find: (_workspaceId, wanted) =>
         Promise.resolve(
