@@ -38,6 +38,7 @@ export async function GET(request: Request): Promise<Response> {
       labourCategoryId: model.categoryId,
       roleId: model.roleId,
       departmentId: model.departmentId,
+      gradeId: model.gradeId,
     });
     const bytes = await employeeExport(
       items,

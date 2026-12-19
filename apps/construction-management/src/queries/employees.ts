@@ -44,6 +44,7 @@ export type EmployeeListFilter = {
   categoryId: string | null;
   roleId: string | null;
   departmentId: string | null;
+  gradeId: string | null;
   cursor: { after: string } | { before: string } | null;
 };
 
@@ -60,6 +61,7 @@ export function employeeFilterParams(
   if (filter.roleId != null) params.set("roleId", filter.roleId);
   if (filter.departmentId != null)
     params.set("departmentId", filter.departmentId);
+  if (filter.gradeId != null) params.set("gradeId", filter.gradeId);
   return params;
 }
 

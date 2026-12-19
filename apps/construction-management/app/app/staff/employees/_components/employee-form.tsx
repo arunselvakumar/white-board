@@ -29,7 +29,10 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { MobileField } from "@/components/auth/mobile-field";
 import { FormSection } from "@/components/forms/form-section";
 import { MoneyInput } from "@/components/money/money-input";
-import { EmployeeRoleAssignment } from "@/app/app/staff/_components/role-assignment";
+import {
+  ChoiceSelect,
+  EmployeeRoleAssignment,
+} from "@/app/app/staff/_components/role-assignment";
 import {
   PendingPhoto,
   type PendingPhotoValue,
@@ -46,6 +49,7 @@ import {
   type EmployeeCreated,
   type EmployeeResponse,
 } from "@/src/queries/employees";
+import { gradesQuery } from "@/src/queries/grades";
 import { lookupListQuery } from "@/src/queries/masters";
 import { rolesQuery } from "@/src/queries/roles";
 
@@ -266,15 +270,120 @@ function MobileInput({ form, locked }: { form: Form; locked: boolean }) {
   );
 }
 
-/** Department and Role, from the Company's live Departments and Roles. */
+type Named = { id: string; name: string; description?: string | null };
+
+/** `items`, and the saved one while the list has not loaded it. */
+function withSaved(items: readonly Named[], saved: Named | null): Named[] {
+  return saved == null || items.some((item) => item.id === saved.id)
+    ? [...items]
+    : [...items, saved];
+}
+
+/** Grade and a Level in it, both optional (ADR CM-0056 §2). */
+function GradeFields({
+  form,
+  employee,
+}: {
+  form: Form;
+  employee: EmployeeResponse | null;
+}) {
+  const [gradeId, gradeLevelId] = useWatch({
+    control: form.control,
+    name: ["gradeId", "gradeLevelId"],
+  });
+  const errors = form.formState.errors;
+  const { data, isPending } = useQuery(gradesQuery);
+  const grades = data?.items ?? [];
+  const levels = withSaved(
+    grades.find((grade) => grade.id === gradeId)?.levels ?? [],
+    gradeId !== "" && gradeId === employee?.grade?.id
+      ? employee.gradeLevel
+      : null,
+  );
+  const described = (grade: Named) =>
+    grade.description == null
+      ? grade.name
+      : `${grade.name} · ${grade.description}`;
+  const experience = new Map(
+    grades.flatMap((grade) =>
+      grade.levels.map((level) => [level.id, level.experience]),
+    ),
+  );
+  return (
+    <>
+      <ChoiceSelect
+        id="employee-grade"
+        label="Grade"
+        required={false}
+        value={gradeId}
+        choices={withSaved(grades, employee?.grade ?? null).map((grade) => ({
+          value: grade.id,
+          label: described(grade),
+        }))}
+        placeholder={
+          !isPending && grades.length === 0 ? "No Grades yet" : "None"
+        }
+        disabled={grades.length === 0 && gradeId === ""}
+        onChange={(next) => {
+          if (next === gradeId) return;
+          form.setValue("gradeId", next, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+          form.setValue("gradeLevelId", "", {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }}
+        error={errors.gradeId?.message}
+        hint="Optional. Your grades are under Staff → Grades."
+      />
+      <ChoiceSelect
+        id="employee-grade-level"
+        label="Level"
+        required={false}
+        value={gradeLevelId}
+        choices={levels.map((level) => {
+          const usual = experience.get(level.id);
+          return {
+            value: level.id,
+            label: usual == null ? level.name : `${level.name} · ${usual}`,
+          };
+        })}
+        placeholder={
+          gradeId === ""
+            ? "Choose a Grade first"
+            : levels.length === 0
+              ? "No Levels in this Grade"
+              : "None"
+        }
+        disabled={levels.length === 0}
+        onChange={(next) => {
+          form.setValue("gradeLevelId", next, {
+            shouldDirty: true,
+            shouldValidate: true,
+          });
+        }}
+        error={errors.gradeLevelId?.message}
+      />
+    </>
+  );
+}
+
+/**
+ * Department and Role, from the Company's live Departments and Roles, then
+ * Grade and Level.
+ */
 function RoleAssignmentCard({
   form,
   roles,
   departments,
+  employee,
 }: {
   form: Form;
   roles: readonly RoleOption[];
   departments: readonly Choice[];
+  employee: EmployeeResponse | null;
 }) {
   const [departmentId, roleId] = useWatch({
     control: form.control,
@@ -305,7 +414,9 @@ function RoleAssignmentCard({
       }}
       departmentError={errors.departmentId?.message}
       roleError={errors.roleId?.message}
-    />
+    >
+      <GradeFields form={form} employee={employee} />
+    </EmployeeRoleAssignment>
   );
 }
 
@@ -490,7 +601,12 @@ export function EmployeeForm({
         </div>
       </FormSection>
 
-      <RoleAssignmentCard form={form} roles={roles} departments={departments} />
+      <RoleAssignmentCard
+        form={form}
+        roles={roles}
+        departments={departments}
+        employee={employee}
+      />
 
       <FormSection title="Details">
         <div className="grid gap-4 sm:grid-cols-2">

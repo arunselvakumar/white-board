@@ -56,6 +56,11 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
   department: ref
     .nullable()
     .describe("The Role's Department; null for a Role under none."),
+  grade: ref
+    .extend({ description: z.string().nullable() })
+    .nullable()
+    .describe("Their Grade, like G7 (ADR CM-0056)."),
+  gradeLevel: ref.nullable().describe("The Level in their Grade, like L1."),
   fatherName: z.string().nullable(),
   dateOfBirth: calendarDate.nullable(),
   gender: z.enum(GENDERS).nullable(),
@@ -136,6 +141,8 @@ export function toEmployeeResponse(
     employeeCode: details.employeeCode,
     role: item.role,
     department: item.department,
+    grade: item.grade,
+    gradeLevel: item.gradeLevel,
     fatherName: details.fatherName,
     dateOfBirth: details.dateOfBirth,
     gender: details.gender,
@@ -215,6 +222,20 @@ const employeeFields = {
   employeeCode: optionalText,
   /** A live Role of the Company; else 400 EMPLOYEE_ROLE_NOT_FOUND. */
   roleId: z.uuid(),
+  gradeId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
+      "A live Grade of the Company (ADR CM-0056), else 400 GRADE_NOT_FOUND. Null for none; omit on update to keep.",
+    ),
+  gradeLevelId: z
+    .uuid()
+    .nullable()
+    .optional()
+    .describe(
+      "A live Level of that Grade, else 400 GRADE_LEVEL_NOT_FOUND. Null for none; omit on update to keep, unless the Grade changes.",
+    ),
   fatherName: optionalText,
   dateOfBirth: optionalText.describe(
     "Calendar date, YYYY-MM-DD; before today.",
@@ -381,6 +402,7 @@ export const ListConstructionLabourEmployeesRequestModel = z
     categoryId: z.uuid().optional(),
     roleId: z.uuid().optional(),
     departmentId: z.uuid().optional(),
+    gradeId: z.uuid().optional(),
   })
   .refine((value) => value.after == null || value.before == null, {
     message: "after and before are mutually exclusive.",
@@ -394,6 +416,7 @@ export const ExportConstructionLabourEmployeesRequestModel = z.object({
   categoryId: z.uuid().optional(),
   roleId: z.uuid().optional(),
   departmentId: z.uuid().optional(),
+  gradeId: z.uuid().optional(),
 });
 
 export const ListConstructionLabourEmployeesResponseModel = z.object({
@@ -484,6 +507,8 @@ const importValues = z.object({
   /** The Department and Role cells as typed. */
   department: z.string().nullable(),
   role: z.string().nullable(),
+  /** The Grade Level cell as typed, like G7-L1. */
+  gradeLevel: z.string().nullable(),
   joiningDate: z.string().nullable(),
   wageType: z.string().nullable(),
   wagePerDay: paise.nullable(),

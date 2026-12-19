@@ -83,6 +83,7 @@ export function ReportsToPicker({
       categoryId: null,
       roleId: null,
       departmentId: null,
+      gradeId: null,
       cursor: null,
     }),
     enabled: open,

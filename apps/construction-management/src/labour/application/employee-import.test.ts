@@ -30,6 +30,17 @@ const LOOKUPS: EmployeeLookups = {
         { id: "d-hr", name: "Human Resources" },
         { id: "d-site", name: "Site" },
       ],
+      grades: [
+        {
+          id: "g7",
+          name: "G7",
+          levels: [
+            { id: "g7-l1", name: "L1" },
+            { id: "g7-l2", name: "L2" },
+          ],
+        },
+        { id: "g8", name: "G8", levels: [] },
+      ],
       roles: [
         { id: "r-labour", name: "Labour", department: HR, isSeed: true },
         {
@@ -111,6 +122,42 @@ describe("EmployeeImport", () => {
       "EMPLOYEE_NAME_REQUIRED",
       "LABOUR_CATEGORY_NOT_FOUND",
       "PROJECT_NOT_FOUND",
+    ]);
+  });
+
+  it("reads a Grade Level as the owner writes it (ADR CM-0056 §3)", async () => {
+    const repository = new FakeEmployeeRepository();
+    const importer = new EmployeeImport(repository, LOOKUPS);
+    const preview = await importer.preview("w1", [
+      row(2, { gradeLevel: "G7-L9" }),
+      row(3, { gradeLevel: "L1" }),
+    ]);
+    for (const refused of preview.rows)
+      expect(refused.errors).toEqual([
+        expect.objectContaining({
+          field: "gradeLevel",
+          code: "GRADE_LEVEL_NOT_FOUND",
+        }),
+      ]);
+    await importer.commit({
+      workspaceId: "w1",
+      by: "u1",
+      sheet: [
+        row(2, { name: "Both", gradeLevel: " g7 - l2 " }),
+        row(3, { name: "Alone", gradeLevel: "G8" }),
+        row(4, { name: "None", gradeLevel: null }),
+      ],
+    });
+    expect(
+      [...repository.employees.values()].map(({ details }) => [
+        details.name,
+        details.gradeId,
+        details.gradeLevelId,
+      ]),
+    ).toEqual([
+      ["Both", "g7", "g7-l2"],
+      ["Alone", "g8", null],
+      ["None", null, null],
     ]);
   });
 

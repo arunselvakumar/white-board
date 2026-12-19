@@ -10,16 +10,18 @@ import {
 } from "./staff-nav";
 
 describe("staffSections", () => {
-  it("has Employees, Vendor, Office Staff, then Role Management, all under /app/staff", () => {
+  it("has Employees, Vendor, Grades, Office Staff, then Role Management, all under /app/staff", () => {
     expect(staffSections(true).map((section) => section.label)).toEqual([
       "Employees",
       "Vendor",
+      "Grades",
       "Office Staff",
       "Role Management",
     ]);
     expect(staffSections(true).map((section) => section.href)).toEqual([
       "/app/staff/employees",
       "/app/staff/vendors",
+      "/app/staff/grades",
       "/app/staff/office-staff",
       "/app/staff/roles",
     ]);
@@ -29,6 +31,7 @@ describe("staffSections", () => {
     expect(staffSections(false).map((section) => section.label)).toEqual([
       "Employees",
       "Vendor",
+      "Grades",
     ]);
   });
 
@@ -39,6 +42,7 @@ describe("staffSections", () => {
     );
     expect(activeStaffSection(employeePagePath("e1"))?.label).toBe("Employees");
     expect(activeStaffSection("/app/staff/vendors/v1")?.label).toBe("Vendor");
+    expect(activeStaffSection("/app/staff/grades")?.label).toBe("Grades");
     // The old pages are gone, with no redirects (ADR CM-0055 §5).
     expect(activeStaffSection("/app/staff/labours")).toBeUndefined();
     expect(activeStaffSection("/app/staff/site-engineers")).toBeUndefined();

@@ -12,6 +12,7 @@ import {
   checkEmployeeDetails,
   type EmployeeDetails,
 } from "../domain/employee";
+import { gradeLabel } from "../domain/grade";
 import { MAX_PAISE } from "../domain/ledger";
 import {
   DEFAULT_IMPORT_ROLE,
@@ -41,6 +42,8 @@ export type ImportRowValues = {
   /** The Department and Role cells as typed. */
   department: string | null;
   role: string | null;
+  /** The Grade Level cell as typed, like G7-L1. */
+  gradeLevel: string | null;
   joiningDate: string | null;
   wageType: string | null;
   /** Paise. */
@@ -138,7 +141,7 @@ function sheetYears(cell: EmployeeCell | undefined): number | null | undefined {
  * The Employee Excel import (CM-206, ADR CM-0055): every row is checked
  * and previewed; nothing is written unless every row is valid, and then
  * all rows are written in one transaction. Names of Projects, Labour
- * Categories, Departments and Roles match case-insensitively. A blank Role
+ * Categories, Departments, Roles and Grade Levels match case-insensitively. A blank Role
  * is the Company's default Labour Role, so sheets from before Employees
  * import as Labours. Old columns ("Labour Id", "Contact Number") are read;
  * a Site Engineer column is not.
@@ -172,6 +175,24 @@ export class EmployeeImport {
     const projects = byName(lookups.projects);
     const categories = byName(lookups.labourCategories);
     const departments = byName(lookups.departments);
+    const gradeLevels = new Map<
+      string,
+      { gradeId: string; levelId: string | null }
+    >(
+      lookups.grades.flatMap((grade) => [
+        [
+          gradeLabel(grade).toLowerCase(),
+          { gradeId: grade.id, levelId: null },
+        ] as const,
+        ...grade.levels.map(
+          (level) =>
+            [
+              gradeLabel(grade, level).toLowerCase(),
+              { gradeId: grade.id, levelId: level.id },
+            ] as const,
+        ),
+      ]),
+    );
     const rolesNamed = (name: string) =>
       lookups.roles.filter(
         (role) => role.name.trim().toLowerCase() === name.toLowerCase(),
@@ -332,6 +353,17 @@ export class EmployeeImport {
         else roleId = only.id;
       }
 
+      const gradeText = text(cells.gradeLevel);
+      const grade = gradeLevels.get(
+        gradeText.replace(/\s*-\s*/g, "-").toLowerCase(),
+      );
+      if (gradeText !== "" && grade == null)
+        fail(
+          "gradeLevel",
+          "GRADE_LEVEL_NOT_FOUND",
+          `No Grade and Level is called "${gradeText}". Write it like G7-L1, and add it under Grades first.`,
+        );
+
       const genderText = text(cells.gender).toLowerCase();
       const checked = checkEmployeeDetails(
         {
@@ -339,6 +371,8 @@ export class EmployeeImport {
           employeeCode: text(cells.employeeCode),
           // A missing Role is reported above, on its own cell.
           roleId: roleId === "" ? "-" : roleId,
+          gradeId: grade?.gradeId,
+          gradeLevelId: grade?.levelId,
           fatherName: text(cells.fatherName),
           dateOfBirth: dateOfBirth ?? null,
           gender: genderText === "" ? null : genderText,
@@ -405,6 +439,7 @@ export class EmployeeImport {
           employeeCode: code === "" ? null : code,
           department: departmentText || null,
           role: roleText || null,
+          gradeLevel: gradeText || null,
           joiningDate: joiningDate ?? (text(cells.joiningDate) || null),
           wageType: text(cells.wageType) || null,
           wagePerDay,

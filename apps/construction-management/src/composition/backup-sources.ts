@@ -1667,6 +1667,12 @@ const SPECS: Record<string, EntitySpec> = {
       `(SELECT d.name FROM ${OG}.roles r JOIN ${OG}.departments d ON d.id = r.department_id WHERE r.id = t.role_id)`,
     ),
     col("role", "Role", nameIn(`${OG}.roles`, "t.role_id")),
+    col("grade", "Grade", nameIn(`${LB}.grades`, "t.grade_id")),
+    col(
+      "gradeLevel",
+      "Level",
+      nameIn(`${LB}.grade_levels`, "t.grade_level_id"),
+    ),
     col("fatherName", "Father's Name", "t.father_name"),
     col("gender", "Gender", "t.gender::text", "enum"),
     col("joiningDate", "Joining Date", "t.joining_date", "date"),

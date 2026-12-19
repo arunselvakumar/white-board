@@ -22,6 +22,53 @@ enum ConstructionLabourGender {
   @@schema("construction_labour")
 }
 
+/// A grade of the Company's own pay structure (ADR CM-0056), like G7
+/// "Skilled worker". Names are unique among live rows, ignoring case
+/// (partial index in the migration). One with live Employees on it cannot
+/// be deleted.
+model ConstructionLabourGrade {
+  id          String    @id @db.Uuid
+  workspaceId String    @map("workspace_id")
+  name        String    @db.VarChar(20)
+  description String?   @db.VarChar(100)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  createdBy   String    @map("created_by")
+  updatedBy   String    @map("updated_by")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedBy   String?   @map("deleted_by")
+
+  levels    ConstructionLabourGradeLevel[]
+  employees ConstructionLabourEmployee[]
+
+  @@index([workspaceId])
+  @@map("grades")
+  @@schema("construction_labour")
+}
+
+/// A step within a Grade (ADR CM-0056), like L1. Written only with its
+/// Grade; names are unique among the Grade's live Levels, ignoring case
+/// (partial index in the migration).
+model ConstructionLabourGradeLevel {
+  id          String    @id @db.Uuid
+  workspaceId String    @map("workspace_id")
+  gradeId     String    @map("grade_id") @db.Uuid
+  name        String    @db.VarChar(20)
+  /// The experience it usually needs, as typed ("2 to 4 years"); a guide,
+  /// never checked against the Employee's own.
+  experience  String?   @db.VarChar(60)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  grade     ConstructionLabourGrade      @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  employees ConstructionLabourEmployee[]
+
+  @@unique([id, gradeId])
+  @@index([gradeId])
+  @@map("grade_levels")
+  @@schema("construction_labour")
+}
+
 /// An Employee of the Company (ADR CM-0055): one record for everyone who
 /// used to be a Labour or a Site Engineer. What sets them apart is their
 /// Role (organization context id), and through it the Role's Department.
@@ -41,6 +88,11 @@ model ConstructionLabourEmployee {
   /// `construction_organization.roles`; live, in the same Company. The
   /// Department is the Role's (`roles.department_id`), never stored here.
   roleId               String                     @map("role_id") @db.Uuid
+  /// Their Grade and the Level within it (ADR CM-0056), both optional; a
+  /// Level is always one of the Grade's own (composite key, and a check in
+  /// the migration that a Level has a Grade).
+  gradeId              String?                    @map("grade_id") @db.Uuid
+  gradeLevelId         String?                    @map("grade_level_id") @db.Uuid
   /// The sign-in membership (`construction_organization.team_members`),
   /// kept off Office Staff; null when the Employee does not sign in.
   teamMemberId         String?                    @unique @map("team_member_id") @db.Uuid
@@ -98,6 +150,8 @@ model ConstructionLabourEmployee {
   deletedAt            DateTime?                  @map("deleted_at") @db.Timestamptz(3)
   deletedBy            String?                    @map("deleted_by")
 
+  grade      ConstructionLabourGrade?             @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  gradeLevel ConstructionLabourGradeLevel?        @relation(fields: [gradeLevelId, gradeId], references: [id, gradeId], onDelete: Restrict)
   reportsTo  ConstructionLabourEmployee?          @relation("EmployeeReportsTo", fields: [reportsToId], references: [id], onDelete: SetNull)
   reports    ConstructionLabourEmployee[]         @relation("EmployeeReportsTo")
   projects   ConstructionLabourEmployeeProject[]
@@ -106,6 +160,7 @@ model ConstructionLabourEmployee {
 
   @@index([workspaceId, name])
   @@index([workspaceId, roleId])
+  @@index([workspaceId, gradeId])
   @@index([reportsToId])
   @@map("employees")
   @@schema("construction_labour")

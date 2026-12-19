@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@repo/construction-db";
 
 import type {
+  GradeDirectory,
   LabourCategoryDirectory,
   ProjectDirectory,
   RoleDirectory,
@@ -10,6 +11,7 @@ import type {
 type Db = Pick<
   PrismaClient,
   | "constructionProjectsProject"
+  | "constructionLabourGrade"
   | "constructionMastersLabourCategory"
   | "constructionOrganizationRole"
   | "constructionOrganizationTeamMember"
@@ -74,6 +76,18 @@ export class PrismaDirectories {
           },
         ]),
       );
+    },
+  };
+
+  readonly grades: GradeDirectory = {
+    levelsOf: async (workspaceId, gradeId) => {
+      const row = await this.db.constructionLabourGrade.findFirst({
+        where: { workspaceId, id: gradeId, deletedAt: null },
+        select: {
+          levels: { where: { deletedAt: null }, select: { id: true } },
+        },
+      });
+      return row == null ? null : new Set(row.levels.map((level) => level.id));
     },
   };
 

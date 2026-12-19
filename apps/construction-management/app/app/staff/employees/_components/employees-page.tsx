@@ -77,6 +77,7 @@ import {
   type EmployeeListFilter,
   type EmployeeResponse,
 } from "@/src/queries/employees";
+import { gradeText, gradesQuery } from "@/src/queries/grades";
 import { lookupListQuery } from "@/src/queries/masters";
 import { projectOptionsQuery } from "@/src/queries/projects";
 import { rolesQuery } from "@/src/queries/roles";
@@ -139,7 +140,7 @@ function FilterSelect({
   );
 }
 
-/** The Employees register by Project, Department and Role, with transfer and import. */
+/** The Employees register by Project, Department, Role and Grade, with transfer and import. */
 export function EmployeesPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<EmployeeListFilter["status"]>("all");
@@ -147,6 +148,7 @@ export function EmployeesPage() {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [departmentId, setDepartmentId] = useState<string | null>(null);
   const [roleId, setRoleId] = useState<string | null>(null);
+  const [gradeId, setGradeId] = useState<string | null>(null);
   const [cursor, setCursor] = useState<EmployeeListFilter["cursor"]>(null);
   const [importing, setImporting] = useState(false);
   const deferredSearch = useDeferredValue(search);
@@ -154,6 +156,7 @@ export function EmployeesPage() {
   const categories = useQuery(lookupListQuery("labour-categories"));
   const departments = useQuery(departmentsQuery);
   const roles = useQuery(rolesQuery);
+  const grades = useQuery(gradesQuery);
   // With a Department chosen, Role offers only the Roles under it.
   const roleItems =
     departmentId == null
@@ -167,6 +170,7 @@ export function EmployeesPage() {
     categoryId,
     roleId,
     departmentId,
+    gradeId,
   };
   // Filter and page changes keep the old rows on screen, dimmed (ADR-0047).
   const [isPending, startTransition] = useTransition();
@@ -284,6 +288,15 @@ export function EmployeesPage() {
             items={roleItems}
             onChange={set(setRoleId)}
           />
+          {(grades.data?.items.length ?? 0) > 0 && (
+            <FilterSelect
+              label="Grade"
+              allLabel="All Grades"
+              value={gradeId}
+              items={grades.data?.items ?? []}
+              onChange={set(setGradeId)}
+            />
+          )}
         </div>
         <Suspense fallback={<EmployeeRowsSkeleton />}>
           <EmployeeRows
@@ -375,7 +388,8 @@ function EmployeeRows({
     filter.projectId != null ||
     filter.categoryId != null ||
     filter.departmentId != null ||
-    filter.roleId != null;
+    filter.roleId != null ||
+    filter.gradeId != null;
   if (data.items.length === 0)
     return (
       <EmptyState
@@ -384,7 +398,7 @@ function EmployeeRows({
         title={filtered ? "No Employees match" : "No Employees yet"}
         description={
           filtered
-            ? "Try another name, status, Project, category, Department or Role."
+            ? "Try another name, status, Project, category, Department, Role or Grade."
             : "Add the people on your own roll with their Role and wage, or import them from Excel."
         }
         className="bg-card border"
@@ -463,6 +477,7 @@ function EmployeeRows({
               <TableHead>Name</TableHead>
               <TableHead>Employee Id</TableHead>
               <TableHead>Role</TableHead>
+              <TableHead>Grade</TableHead>
               <TableHead>Projects</TableHead>
               <TableHead>Wage</TableHead>
               {showBalance && (
@@ -507,6 +522,9 @@ function EmployeeRows({
                       {employee.department.name}
                     </span>
                   )}
+                </TableCell>
+                <TableCell className="whitespace-nowrap">
+                  {gradeText(employee.grade, employee.gradeLevel) ?? "—"}
                 </TableCell>
                 <TableCell>
                   <ProjectChips projects={employee.projects} />

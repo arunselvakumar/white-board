@@ -1,7 +1,8 @@
 /**
  * The columns of the Employee Excel template, import and export (CM-206,
  * ADR CM-0055), in sheet order. Amounts in the sheet are rupees; the API
- * is paise. Department and Role are names; a blank Role is the Company's
+ * is paise. A Grade Level is a Grade and a Level of it, `G7-L1`, or the
+ * Grade alone (ADR CM-0056). Department and Role are names; a blank Role is the Company's
  * default "Labour" Role, so sheets made before Employees still import.
  */
 export const EMPLOYEE_COLUMNS = [
@@ -25,6 +26,7 @@ export const EMPLOYEE_COLUMNS = [
     width: 20,
   },
   { key: "role", header: "Role", example: "Labour", width: 18 },
+  { key: "gradeLevel", header: "Grade Level", example: null, width: 14 },
   {
     key: "fatherName",
     header: "Father's Name",

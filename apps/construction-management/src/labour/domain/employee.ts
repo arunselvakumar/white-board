@@ -53,6 +53,9 @@ export type EmployeeDetails = {
   employeeCode: string | null;
   /** A live Role of the Company (ADR CM-0055 §2); the Department is the Role's. */
   roleId: string;
+  /** Their Grade, and a Level of that Grade (ADR CM-0056); both optional. */
+  gradeId: string | null;
+  gradeLevelId: string | null;
   fatherName: string | null;
   dateOfBirth: CalendarDate | null;
   gender: Gender | null;
@@ -103,6 +106,8 @@ export type EmployeeDetailsInput = {
   name: string;
   employeeCode?: string | null;
   roleId: string;
+  gradeId?: string | null;
+  gradeLevelId?: string | null;
   fatherName?: string | null;
   dateOfBirth?: string | null;
   gender?: string | null;
@@ -211,6 +216,15 @@ export function checkEmployeeDetails(
   const roleId = input.roleId.trim();
   if (roleId === "")
     problem("roleId", "EMPLOYEE_ROLE_REQUIRED", "Choose the Employee's Role.");
+
+  const gradeId = optional(input.gradeId);
+  const gradeLevelId = optional(input.gradeLevelId);
+  if (gradeLevelId != null && gradeId == null)
+    problem(
+      "gradeLevelId",
+      "GRADE_LEVEL_WITHOUT_GRADE",
+      "Choose the Grade this Level is in.",
+    );
 
   const fatherName = text(
     "fatherName",
@@ -432,6 +446,8 @@ export function checkEmployeeDetails(
       name,
       employeeCode,
       roleId,
+      gradeId,
+      gradeLevelId,
       fatherName,
       dateOfBirth,
       gender,
