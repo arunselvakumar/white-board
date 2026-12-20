@@ -7,7 +7,7 @@ import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
 
-import { PageNoAccess } from "@/components/page-no-access";
+import { NoAccess } from "@/components/no-access";
 import { isPermissionDenied } from "@/src/queries/http";
 
 /**
@@ -23,7 +23,7 @@ export default function AppError({
   reset: () => void;
 }) {
   return isPermissionDenied(error) ? (
-    <PageNoAccess />
+    <NoAccess />
   ) : (
     <LoadFailed reset={reset} />
   );

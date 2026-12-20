@@ -42,10 +42,10 @@ rolesPageTest.describe("Role Management", () => {
       await expect(
         page.getByText("You don't have access to Human Resources"),
       ).toBeVisible();
-      // A list whose read is refused says so, not "Couldn't load this page".
+      // A list the Role refuses says so, not "Couldn't load this page".
       await page.goto("/app/masters/suppliers");
       await expect(
-        page.getByText("You don't have access to this page"),
+        page.getByText("You don't have access to Suppliers"),
       ).toBeVisible();
 
       await page.goto("/app/staff/roles/new");
@@ -179,32 +179,43 @@ rolesPageTest.describe("Role Management", () => {
     "should bring a list and its menu entry to a member without a reload, when the Owner grants it after they were refused",
     async ({ newMember, page: ownerPage }) => {
       const member = await newMember({
-        grants: { "masters.tags": ["read"] },
+        grants: { "masters.tags": ["read"], "masters.contractors": ["read"] },
       });
       const page = await member.page();
       const shell = new ProjectsPage(page);
       await page.goto("/app/masters/suppliers");
       await expect(
-        page.getByText("You don't have access to this page"),
+        page.getByText("You don't have access to Suppliers"),
       ).toBeVisible();
       await expect(shell.menuLink("Suppliers")).toHaveCount(0);
 
       const roleForm = new RoleFormPage(ownerPage, member.roleId);
       await roleForm.goto();
       await roleForm.permission("View", "Supplier").check();
-      await roleForm.permission("View", "Tags").uncheck();
+      await roleForm.permission("View", "Contractors").uncheck();
       await roleForm.saveButton.click();
       await expect(ownerPage).toHaveURL("/app/staff/roles");
 
-      // Tags is refused now, which makes the menu read the Role again.
+      // Contractors is refused now, which makes the menu read the Role again.
+      await shell.menuLink("Contractors").click();
+      await expect(
+        page.getByText("You don't have access to Contractors"),
+      ).toBeVisible();
+      await expect(shell.menuLink("Contractors")).toHaveCount(0);
+      await shell.menuLink("Suppliers").click();
+      await expect(page.getByText("No Suppliers yet")).toBeVisible();
+
+      // Tags leaves the refusal to its read, which does the same.
+      await roleForm.goto();
+      await roleForm.permission("View", "Tags").uncheck();
+      await roleForm.saveButton.click();
+      await expect(ownerPage).toHaveURL("/app/staff/roles");
       await shell.menuLink("Tags").click();
       await expect(page).toHaveURL("/app/masters/tags");
       await expect(
         page.getByText("You don't have access to this page"),
       ).toBeVisible();
       await expect(shell.menuLink("Tags")).toHaveCount(0);
-      await shell.menuLink("Suppliers").click();
-      await expect(page.getByText("No Suppliers yet")).toBeVisible();
     },
   );
 
