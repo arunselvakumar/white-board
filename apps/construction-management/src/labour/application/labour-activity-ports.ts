@@ -86,7 +86,8 @@ export type LabourMoveRow = {
 export type LabourAttendanceRow = {
   key: ActivityKey;
   kind: "attendance";
-  projectId: string;
+  /** Null: marked under no Project (ADR CM-0057). */
+  projectId: string | null;
   status: AttendanceLabel;
   shift: string | null;
   /** `HH:MM`, Company time. */
@@ -100,7 +101,7 @@ export type LabourAttendanceRow = {
 export type LabourAttendanceChangeRow = {
   key: ActivityKey;
   kind: "attendance_changed" | "attendance_cleared";
-  projectId: string;
+  projectId: string | null;
   /** The status before the change, or the one cleared. */
   from: AttendanceLabel;
   /** Null when cleared. */

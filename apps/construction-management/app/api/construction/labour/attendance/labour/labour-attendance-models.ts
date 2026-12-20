@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import type {
+  CompanySheetReadModel,
   LabourAttendanceDayReadModel,
   LabourMonthReadModel,
   LabourMonthTotals,
@@ -35,10 +36,7 @@ export const GetConstructionLabourEmployeeAttendanceSheetRequestModel =
     date: z.iso.date(),
   });
 
-export const MarkConstructionLabourEmployeeAttendanceRequestModel = z.object({
-  projectId: z.uuid(),
-  /** `YYYY-MM-DD`, not in the future. */
-  date: z.iso.date(),
+const markFields = {
   /** One per Employee; send only the rows that changed. */
   marks: z
     .array(
@@ -90,22 +88,89 @@ export const MarkConstructionLabourEmployeeAttendanceRequestModel = z.object({
    * `ATTENDANCE_CHANGED` with `details.employeeId`.
    */
   expected: z.record(z.string(), z.iso.datetime()).optional(),
+};
+
+export const MarkConstructionLabourEmployeeAttendanceRequestModel = z.object({
+  projectId: z.uuid(),
+  /** `YYYY-MM-DD`, not in the future. */
+  date: z.iso.date(),
+  ...markFields,
 });
 
 export type MarkConstructionLabourEmployeeAttendanceRequestModel = z.infer<
   typeof MarkConstructionLabourEmployeeAttendanceRequestModel
 >;
 
-export const ClearConstructionLabourEmployeeAttendanceRequestModel = z.object({
-  projectId: z.uuid(),
-  date: z.iso.date(),
+const clearFields = {
   employeeIds: z.array(z.uuid()).min(1).max(500),
   /** `updatedAt` of each row as last seen, by Employee id. */
   expected: z.record(z.string(), z.iso.datetime()),
+};
+
+export const ClearConstructionLabourEmployeeAttendanceRequestModel = z.object({
+  projectId: z.uuid(),
+  date: z.iso.date(),
+  ...clearFields,
 });
 
 export type ClearConstructionLabourEmployeeAttendanceRequestModel = z.infer<
   typeof ClearConstructionLabourEmployeeAttendanceRequestModel
+>;
+
+/** Most days one company-wide save or clear may hold. */
+export const MAX_COMPANY_DAYS = 1000;
+const TOO_MANY_DAYS = `At most ${String(MAX_COMPANY_DAYS)} days at once.`;
+
+const placeId = z
+  .uuid()
+  .nullable()
+  .describe("The Project, or null for Employees who were on none that day.");
+
+export const GetConstructionLabourCompanyAttendanceSheetRequestModel = z.object(
+  { date: z.iso.date() },
+);
+
+export const GetConstructionLabourCompanyAttendanceMonthRequestModel = z.object(
+  { month: z.string().regex(MONTH_RE, "Use YYYY-MM.") },
+);
+
+export const MarkConstructionLabourCompanyAttendanceRequestModel = z.object({
+  /** `YYYY-MM-DD`, not in the future. */
+  date: z.iso.date(),
+  /** One per place; all are saved, or none. */
+  groups: z
+    .array(z.object({ projectId: placeId, ...markFields }))
+    .min(1)
+    .max(MAX_COMPANY_DAYS)
+    .refine(
+      (groups) =>
+        groups.reduce((sum, group) => sum + group.marks.length, 0) <=
+        MAX_COMPANY_DAYS,
+      TOO_MANY_DAYS,
+    ),
+});
+
+export type MarkConstructionLabourCompanyAttendanceRequestModel = z.infer<
+  typeof MarkConstructionLabourCompanyAttendanceRequestModel
+>;
+
+export const ClearConstructionLabourCompanyAttendanceRequestModel = z.object({
+  date: z.iso.date(),
+  /** One per place; all are cleared, or none. */
+  groups: z
+    .array(z.object({ projectId: placeId, ...clearFields }))
+    .min(1)
+    .max(MAX_COMPANY_DAYS)
+    .refine(
+      (groups) =>
+        groups.reduce((sum, group) => sum + group.employeeIds.length, 0) <=
+        MAX_COMPANY_DAYS,
+      TOO_MANY_DAYS,
+    ),
+});
+
+export type ClearConstructionLabourCompanyAttendanceRequestModel = z.infer<
+  typeof ClearConstructionLabourCompanyAttendanceRequestModel
 >;
 
 export const ConstructionLabourEmployeeAttendanceParamsModel = z.object({
@@ -164,7 +229,8 @@ export const ConstructionLabourEmployeeAttendanceOvertimeResponseModel =
 
 export const ConstructionLabourEmployeeAttendanceDayResponseModel = z.object({
   id: z.uuid(),
-  projectId: z.uuid(),
+  /** Null: marked under no Project (ADR CM-0057). */
+  projectId: z.uuid().nullable(),
   employeeId: z.uuid(),
   employeeName: z.string(),
   employeeCode: z.string().nullable(),
@@ -213,60 +279,91 @@ export type MarkConstructionLabourEmployeeAttendanceResponseModel = z.infer<
   typeof MarkConstructionLabourEmployeeAttendanceResponseModel
 >;
 
+const sheetRowFields = {
+  employeeId: z.uuid(),
+  name: z.string(),
+  employeeCode: z.string().nullable(),
+  labourCategory: ref.nullable(),
+  /** The Employee's Role (ADR CM-0055); null once it was deleted. */
+  role: ref.nullable(),
+  /** 0 = Sunday … 6 = Saturday. */
+  weeklyHolidays: z.array(z.int()),
+  wageType: z.enum(["daily", "monthly"]).nullable(),
+  wagePerDay: money,
+  wagePerMonth: money,
+  /** The default rate of a new overtime line. */
+  overtimeWagePerHour: money,
+  /** Decimal hours a day; time worked beyond it is overtime. */
+  workingHoursPerDay: z.string().nullable(),
+  /** Active and on this Project on the date. */
+  canMark: z.boolean(),
+  isActive: z.boolean(),
+  onProject: z.boolean(),
+  isWeeklyHoliday: z.boolean(),
+  /** Holiday on a weekly holiday, otherwise yesterday's status. */
+  suggestedStatus: status.nullable(),
+  yesterday: z
+    .object({
+      status,
+      isPaidLeave: z.boolean(),
+      shift: z.string().nullable(),
+      checkIn: z.string().nullable(),
+      checkOut: z.string().nullable(),
+      breakMinutes: z.int().nullable(),
+    })
+    .nullable(),
+  attendance: ConstructionLabourEmployeeAttendanceDayResponseModel.nullable(),
+};
+
+const sheetTotals = z.object({
+  marked: z.int(),
+  present: z.int(),
+  halfDay: z.int(),
+  absent: z.int(),
+  onLeave: z.int(),
+  holiday: z.int(),
+  earned: money,
+  overtimeAmount: money,
+});
+
 export const GetConstructionLabourEmployeeAttendanceSheetResponseModel =
   z.object({
     projectId: z.uuid(),
     date: z.iso.date(),
+    employees: z.array(z.object(sheetRowFields)),
+    labourCategories: z.array(ref),
+    totals: sheetTotals,
+  });
+
+export const GetConstructionLabourCompanyAttendanceSheetResponseModel =
+  z.object({
+    date: z.iso.date(),
+    /** One row per Employee and place, by name. */
     employees: z.array(
       z.object({
-        employeeId: z.uuid(),
-        name: z.string(),
-        employeeCode: z.string().nullable(),
-        labourCategory: ref.nullable(),
-        /** The Employee's Role (ADR CM-0055); null once it was deleted. */
-        role: ref.nullable(),
-        /** 0 = Sunday … 6 = Saturday. */
-        weeklyHolidays: z.array(z.int()),
-        wageType: z.enum(["daily", "monthly"]).nullable(),
-        wagePerDay: money,
-        wagePerMonth: money,
-        /** The default rate of a new overtime line. */
-        overtimeWagePerHour: money,
-        /** Decimal hours a day; time worked beyond it is overtime. */
-        workingHoursPerDay: z.string().nullable(),
-        /** Active and on this Project on the date. */
-        canMark: z.boolean(),
-        isActive: z.boolean(),
-        onProject: z.boolean(),
-        isWeeklyHoliday: z.boolean(),
-        /** Holiday on a weekly holiday, otherwise yesterday's status. */
-        suggestedStatus: status.nullable(),
-        yesterday: z
-          .object({
-            status,
-            isPaidLeave: z.boolean(),
-            shift: z.string().nullable(),
-            checkIn: z.string().nullable(),
-            checkOut: z.string().nullable(),
-            breakMinutes: z.int().nullable(),
-          })
-          .nullable(),
-        attendance:
-          ConstructionLabourEmployeeAttendanceDayResponseModel.nullable(),
+        ...sheetRowFields,
+        /** Null: on no Project that day. */
+        project: ref.nullable(),
+        /** Rows this Employee has here; each is marked and paid apart. */
+        places: z.int().positive(),
       }),
     ),
     labourCategories: z.array(ref),
-    totals: z.object({
-      marked: z.int(),
-      present: z.int(),
-      halfDay: z.int(),
-      absent: z.int(),
-      onLeave: z.int(),
-      holiday: z.int(),
-      earned: money,
-      overtimeAmount: money,
-    }),
+    totals: sheetTotals,
   });
+
+export type GetConstructionLabourCompanyAttendanceSheetResponseModel = z.infer<
+  typeof GetConstructionLabourCompanyAttendanceSheetResponseModel
+>;
+
+export const MarkConstructionLabourCompanyAttendanceResponseModel = z.object({
+  /** Days saved. */
+  saved: z.int().positive(),
+});
+
+export type MarkConstructionLabourCompanyAttendanceResponseModel = z.infer<
+  typeof MarkConstructionLabourCompanyAttendanceResponseModel
+>;
 
 export type GetConstructionLabourEmployeeAttendanceSheetResponseModel = z.infer<
   typeof GetConstructionLabourEmployeeAttendanceSheetResponseModel
@@ -299,7 +396,8 @@ const totalsModel = z.object({
 
 export const GetConstructionLabourEmployeeAttendanceMonthResponseModel =
   z.object({
-    projectId: z.uuid(),
+    /** Null for the company-wide grid. */
+    projectId: z.uuid().nullable(),
     month: z.string(),
     from: z.iso.date(),
     to: z.iso.date(),
@@ -386,6 +484,45 @@ export function toLabourAttendanceDayResponse(
   };
 }
 
+function toSheetRow<Row extends LabourSheetReadModel["employees"][number]>(
+  row: Row,
+  financial: boolean,
+) {
+  return {
+    ...row,
+    wagePerDay: amount(row.wagePerDay, financial),
+    wagePerMonth: amount(row.wagePerMonth, financial),
+    overtimeWagePerHour: amount(row.overtimeWagePerHour, financial),
+    attendance:
+      row.attendance == null
+        ? null
+        : toLabourAttendanceDayResponse(row.attendance, financial),
+  };
+}
+
+function toSheetTotals(
+  totals: LabourSheetReadModel["totals"],
+  financial: boolean,
+) {
+  return {
+    ...totals,
+    earned: amount(totals.earned, financial),
+    overtimeAmount: amount(totals.overtimeAmount, financial),
+  };
+}
+
+export function toCompanyAttendanceSheetResponse(
+  sheet: CompanySheetReadModel,
+  financial: boolean,
+): GetConstructionLabourCompanyAttendanceSheetResponseModel {
+  return {
+    date: sheet.date,
+    employees: sheet.employees.map((row) => toSheetRow(row, financial)),
+    labourCategories: sheet.labourCategories,
+    totals: toSheetTotals(sheet.totals, financial),
+  };
+}
+
 export function toLabourAttendanceSheetResponse(
   sheet: LabourSheetReadModel,
   financial: boolean,
@@ -393,22 +530,9 @@ export function toLabourAttendanceSheetResponse(
   return {
     projectId: sheet.projectId,
     date: sheet.date,
-    employees: sheet.employees.map((row) => ({
-      ...row,
-      wagePerDay: amount(row.wagePerDay, financial),
-      wagePerMonth: amount(row.wagePerMonth, financial),
-      overtimeWagePerHour: amount(row.overtimeWagePerHour, financial),
-      attendance:
-        row.attendance == null
-          ? null
-          : toLabourAttendanceDayResponse(row.attendance, financial),
-    })),
+    employees: sheet.employees.map((row) => toSheetRow(row, financial)),
     labourCategories: sheet.labourCategories,
-    totals: {
-      ...sheet.totals,
-      earned: amount(sheet.totals.earned, financial),
-      overtimeAmount: amount(sheet.totals.overtimeAmount, financial),
-    },
+    totals: toSheetTotals(sheet.totals, financial),
   };
 }
 

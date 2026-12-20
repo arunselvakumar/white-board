@@ -15,7 +15,6 @@ import { Label } from "@repo/ui/components/label";
 import { cn } from "@repo/ui/lib/utils";
 
 import { DEFAULT_BREAK_MINUTES, endsNextDay } from "@/src/labour/domain/wages";
-import type { EmployeeSheetRow } from "@/src/queries/labour-attendance";
 
 import {
   breakOf,
@@ -24,6 +23,7 @@ import {
   timesSummary,
   workingHoursOf,
   type EmployeeRowDraft,
+  type MarkingRow,
   type TimesField,
   type TimesIssues,
   type TimesPatch,
@@ -59,7 +59,7 @@ function WorkedPreview({
   row,
   draft,
 }: {
-  row: EmployeeSheetRow;
+  row: MarkingRow;
   draft: EmployeeRowDraft;
 }) {
   const summary = timesSummary(row, draft);
@@ -70,7 +70,7 @@ function WorkedPreview({
   }
   return (
     <p
-      aria-label={`${row.name} worked`}
+      aria-label={`${row.label} worked`}
       className={cn(
         "text-sm tabular-nums",
         summary.short && "text-muted-foreground",
@@ -94,10 +94,7 @@ function WorkedPreview({
  * them yet (ADR CM-0043). Typing other times and saving stops the log from
  * changing that day's times.
  */
-function followsCheckIn(
-  row: EmployeeSheetRow,
-  draft: EmployeeRowDraft,
-): boolean {
+function followsCheckIn(row: MarkingRow, draft: EmployeeRowDraft): boolean {
   const saved = row.attendance;
   return (
     saved?.timesFromCheckIn === true &&
@@ -119,7 +116,7 @@ export function RowTimes({
   serverError,
   onChange,
 }: {
-  row: EmployeeSheetRow;
+  row: MarkingRow;
   draft: EmployeeRowDraft;
   /** A server error on one of these fields (`details.field`). */
   serverError: { field: TimesField; message: string } | undefined;
@@ -128,7 +125,7 @@ export function RowTimes({
   const issues: TimesIssues = timesIssues(draft);
   if (serverError != null && issues[serverError.field] == null)
     issues[serverError.field] = serverError.message;
-  const id = (field: TimesField) => `times-${row.employeeId}-${field}`;
+  const id = (field: TimesField) => `times-${row.key}-${field}`;
   const nextDay =
     draft.checkIn !== "" &&
     draft.checkOut !== "" &&
@@ -147,7 +144,7 @@ export function RowTimes({
   return (
     <div
       role="group"
-      aria-label={`${row.name} times`}
+      aria-label={`${row.label} times`}
       className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_4.5rem] gap-x-2 gap-y-1.5 lg:flex lg:flex-wrap lg:items-end lg:gap-x-3"
     >
       <div className="min-w-0 space-y-1">
@@ -161,7 +158,7 @@ export function RowTimes({
         <Input
           id={id("checkIn")}
           type="time"
-          aria-label={`${row.name} check-in`}
+          aria-label={`${row.label} check-in`}
           aria-required={checkInRequired}
           aria-invalid={issues.checkIn != null}
           aria-describedby={described("checkIn")}
@@ -179,7 +176,7 @@ export function RowTimes({
         <Input
           id={id("checkOut")}
           type="time"
-          aria-label={`${row.name} check-out`}
+          aria-label={`${row.label} check-out`}
           aria-invalid={issues.checkOut != null}
           aria-describedby={described("checkOut")}
           className={TIME_INPUT}
@@ -199,7 +196,7 @@ export function RowTimes({
         <Input
           id={id("breakMinutes")}
           inputMode="numeric"
-          aria-label={`${row.name} break minutes`}
+          aria-label={`${row.label} break minutes`}
           aria-invalid={issues.breakMinutes != null}
           aria-describedby={described("breakMinutes")}
           placeholder={String(DEFAULT_BREAK_MINUTES)}
@@ -214,7 +211,7 @@ export function RowTimes({
         <WorkedPreview row={row} draft={draft} />
         {followsCheckIn(row, draft) ? (
           <p
-            aria-label={`${row.name} times are from Check-In`}
+            aria-label={`${row.label} times are from Check-In`}
             className="text-muted-foreground text-sm"
           >
             From Check-In
@@ -231,7 +228,7 @@ export function RowTimes({
               className="text-destructive text-sm"
             >
               <span className="sr-only">
-                {row.name} {FIELD_NAMES[field]}:{" "}
+                {row.label} {FIELD_NAMES[field]}:{" "}
               </span>
               {message}
             </p>
@@ -243,7 +240,7 @@ export function RowTimes({
 }
 
 /** The Employee's working hours, for the row's subtitle. */
-export function workingDayLabel(row: EmployeeSheetRow): string {
+export function workingDayLabel(row: MarkingRow): string {
   return `${workingHoursOf(row)} h day`;
 }
 

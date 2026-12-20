@@ -141,17 +141,24 @@ export function prismaReportSource(db: PrismaClient): ReportSource {
     return markedDays(workspaceId, [projectId], range);
   }
 
-  /** Days marked in the Projects (null: every one) in the range. */
+  /**
+   * Days marked in the Projects in the range and, when asked, those marked
+   * under no Project (ADR CM-0057).
+   */
   async function markedDays(
     workspaceId: string,
-    projectIds: string[] | null,
+    projectIds: string[],
     range: DateRange,
+    noProject = false,
   ): Promise<ReportProjectLabourDay[]> {
-    if (projectIds?.length === 0) return [];
+    if (projectIds.length === 0 && !noProject) return [];
     const rows = await db.constructionLabourAttendance.findMany({
       where: {
         workspaceId,
-        ...(projectIds == null ? {} : { projectId: { in: projectIds } }),
+        OR: [
+          { projectId: { in: projectIds } },
+          ...(noProject ? [{ projectId: null }] : []),
+        ],
         deletedAt: null,
         attendanceDate: between(range),
       },
@@ -274,7 +281,12 @@ export function prismaReportSource(db: PrismaClient): ReportSource {
         select: { id: true, name: true },
       });
       const live = projects.map((project) => project.id);
-      const days = await markedDays(workspaceId, live, range);
+      const days = await markedDays(
+        workspaceId,
+        live,
+        range,
+        projectIds == null,
+      );
       const employees = await employeesOf(
         workspaceId,
         days.map((day) => day.employeeId),

@@ -89,7 +89,8 @@ export const ConstructionLabourEmployeeActivityEntryResponseModel =
     z.object({
       ...base,
       kind: z.literal("attendance"),
-      project,
+      /** Null: marked under no Project (ADR CM-0057). */
+      project: project.nullable(),
       status,
       shift: z.string().nullable(),
       /** `HH:MM`, Company time. */
@@ -102,14 +103,14 @@ export const ConstructionLabourEmployeeActivityEntryResponseModel =
     z.object({
       ...base,
       kind: z.literal("attendance_changed"),
-      project,
+      project: project.nullable(),
       fromStatus: status,
       toStatus: status,
     }),
     z.object({
       ...base,
       kind: z.literal("attendance_cleared"),
-      project,
+      project: project.nullable(),
       /** What the day was before it was cleared. */
       status,
     }),

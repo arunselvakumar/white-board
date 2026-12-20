@@ -52,6 +52,20 @@ const TYPE_ITEMS: { value: EmployeeActivityType; label: string }[] = [
 export const EMPLOYEE_ACTIVITY_EMPTY =
   "Nothing yet. Adding this Employee to a Project or marking attendance will show here.";
 
+/** "at Tower A", or "without a Project" (ADR CM-0057). */
+function AtPlace({
+  project,
+}: {
+  project: Extract<EmployeeActivityEntry, { kind: "attendance" }>["project"];
+}) {
+  if (project == null) return "without a Project";
+  return (
+    <>
+      at <ProjectName project={project} />
+    </>
+  );
+}
+
 function attendanceDetail(
   entry: Extract<EmployeeActivityEntry, { kind: "attendance" }>,
 ): string | undefined {
@@ -119,7 +133,7 @@ export function employeeActivityItem(
             <strong className="font-medium">
               {STATUS_LABELS[entry.status]}
             </strong>{" "}
-            at <ProjectName project={entry.project} />
+            <AtPlace project={entry.project} />
           </>
         ),
         detail: attendanceDetail(entry),
@@ -130,7 +144,7 @@ export function employeeActivityItem(
         icon: CalendarClock,
         title: (
           <>
-            Attendance at <ProjectName project={entry.project} /> changed from{" "}
+            Attendance <AtPlace project={entry.project} /> changed from{" "}
             {STATUS_LABELS[entry.fromStatus]} to {STATUS_LABELS[entry.toStatus]}
           </>
         ),
@@ -142,7 +156,7 @@ export function employeeActivityItem(
         tone: "removed",
         title: (
           <>
-            Attendance at <ProjectName project={entry.project} /> cleared
+            Attendance <AtPlace project={entry.project} /> cleared
           </>
         ),
         detail: `It was ${STATUS_LABELS[entry.status]}.`,

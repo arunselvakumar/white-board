@@ -86,7 +86,13 @@ export class PrismaLabourAttendanceCalendar implements PersonAttendanceSource {
       deletedAt: null,
       ...(window.visibleProjectIds == null
         ? {}
-        : { projectId: { in: [...window.visibleProjectIds] } }),
+        : {
+            // A day under no Project shows to whoever may open the Employee.
+            OR: [
+              { projectId: { in: [...window.visibleProjectIds] } },
+              { projectId: null },
+            ],
+          }),
     };
   }
 }

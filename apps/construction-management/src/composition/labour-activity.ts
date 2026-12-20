@@ -95,7 +95,8 @@ export type LabourActivityEntry = EntryBase &
       }
     | {
         kind: "attendance";
-        project: ActivityProject;
+        /** Null: marked under no Project (ADR CM-0057). */
+        project: ActivityProject | null;
         status: AttendanceLabel;
         shift: string | null;
         checkIn: string | null;
@@ -104,13 +105,13 @@ export type LabourActivityEntry = EntryBase &
       }
     | {
         kind: "attendance_changed";
-        project: ActivityProject;
+        project: ActivityProject | null;
         fromStatus: AttendanceLabel;
         toStatus: AttendanceLabel;
       }
     | {
         kind: "attendance_cleared";
-        project: ActivityProject;
+        project: ActivityProject | null;
         status: AttendanceLabel;
       }
     | ({ kind: "check_in"; project: ActivityProject } & ActivityCheckIn)
@@ -332,7 +333,7 @@ function toEntry(
       return {
         ...base,
         kind: row.kind,
-        project: project(row.projectId),
+        project: row.projectId == null ? null : project(row.projectId),
         status: row.status,
         shift: row.shift,
         checkIn: row.checkIn,
@@ -343,7 +344,7 @@ function toEntry(
       return {
         ...base,
         kind: row.kind,
-        project: project(row.projectId),
+        project: row.projectId == null ? null : project(row.projectId),
         fromStatus: row.from,
         toStatus: row.to ?? row.from,
       };
@@ -351,7 +352,7 @@ function toEntry(
       return {
         ...base,
         kind: row.kind,
-        project: project(row.projectId),
+        project: row.projectId == null ? null : project(row.projectId),
         status: row.from,
       };
     case "check_in":

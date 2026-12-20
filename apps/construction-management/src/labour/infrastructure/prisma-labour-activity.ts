@@ -96,7 +96,7 @@ type AttendanceSqlRow = {
   eff: string;
   recorded_at: Date;
   rank: number;
-  project_id: string;
+  project_id: string | null;
   status: AttendanceAuditDay["status"];
   is_paid_leave: boolean;
   shift: string | null;
@@ -289,7 +289,7 @@ export class PrismaLabourActivity implements LabourActivitySource {
     } ${
       visible == null
         ? Prisma.empty
-        : Prisma.sql`AND a.project_id = ANY(${visible}::uuid[])`
+        : Prisma.sql`AND (a.project_id IS NULL OR a.project_id = ANY(${visible}::uuid[]))`
     }`;
   }
 
@@ -349,7 +349,7 @@ export class PrismaLabourActivity implements LabourActivitySource {
           : window.to;
     // Cleared rows count: a cleared day keeps its tombstone and its events.
     const days = await this.db.$queryRaw<
-      { id: string; eff: string; project_id: string }[]
+      { id: string; eff: string; project_id: string | null }[]
     >(Prisma.sql`
       SELECT a.id::text AS id, to_char(a.attendance_date, 'YYYY-MM-DD') AS eff,
         a.project_id::text AS project_id

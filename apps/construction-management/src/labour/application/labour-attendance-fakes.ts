@@ -6,6 +6,7 @@ import { dayLedgerEntries } from "../domain/labour-attendance";
 import { liveEntries, reversalOf, type NewLedgerEntry } from "../domain/ledger";
 import type {
   AttendanceEmployee,
+  CompanyAttendanceScope,
   LabourAttendanceActor,
   LabourAttendanceBackdatedGuard,
   LabourAttendanceStore,
@@ -37,6 +38,11 @@ export class FakeLabourAttendanceStore implements LabourAttendanceStore {
   ): void {
     this.people.set(employee.id, employee);
     this.history.set(employee.id, [{ date: from, off: null, onto: projectId }]);
+  }
+
+  /** On no Project (ADR CM-0057). */
+  addWithoutProject(employee: AttendanceEmployee): void {
+    this.people.set(employee.id, employee);
   }
 
   /** On another Project as well, from a date (ADR CM-0033). */
@@ -114,10 +120,56 @@ export class FakeLabourAttendanceStore implements LabourAttendanceStore {
     );
   }
 
+  roster(
+    _workspaceId: string,
+    date: CalendarDate,
+  ): Promise<{ employee: AttendanceEmployee; projectIds: string[] }[]> {
+    return Promise.resolve(
+      [...this.people.values()]
+        .filter((item) => item.isActive)
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((employee) => ({
+          employee: structuredClone(employee),
+          projectIds: [
+            ...new Set(
+              (this.history.get(employee.id) ?? []).flatMap(
+                (row) => row.onto ?? [],
+              ),
+            ),
+          ].filter((id) => this.isOn(employee.id, id, date)),
+        })),
+    );
+  }
+
+  companyDaysBetween(
+    workspaceId: string,
+    scope: CompanyAttendanceScope,
+    from: CalendarDate,
+    to: CalendarDate,
+  ): Promise<StoredLabourDay[]> {
+    return Promise.resolve(
+      this.live()
+        .filter(
+          (day) =>
+            day.workspaceId === workspaceId &&
+            day.date >= from &&
+            day.date <= to &&
+            (day.projectId == null
+              ? scope.noProject
+              : scope.projectIds == null ||
+                scope.projectIds.includes(day.projectId)),
+        )
+        .sort(
+          (a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id),
+        )
+        .map((day) => structuredClone(day)),
+    );
+  }
+
   daysOf(
     workspaceId: string,
     employeeIds: readonly string[],
-    projectId: string,
+    projectId: string | null,
     date: CalendarDate,
   ): Promise<StoredLabourDay[]> {
     return Promise.resolve(

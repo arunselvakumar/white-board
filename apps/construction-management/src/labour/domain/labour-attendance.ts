@@ -75,7 +75,8 @@ export type PricedOvertime = {
 /** A day ready to store: the row, its overtime lines and its money. */
 export type PricedDay = {
   employeeId: string;
-  projectId: string;
+  /** Null: marked under no Project (ADR CM-0057). */
+  projectId: string | null;
   date: CalendarDate;
   status: AttendanceStatus;
   isPaidLeave: boolean;
@@ -164,7 +165,7 @@ const SHIFT_MAX = 40;
 export function priceDay(input: {
   mark: DayMark;
   card: WageCard;
-  projectId: string;
+  projectId: string | null;
   date: CalendarDate;
 }): PricedDay {
   const { mark, card } = input;

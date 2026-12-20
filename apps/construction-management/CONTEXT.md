@@ -325,7 +325,7 @@ _Avoid_: license, package
 ### Employee attendance and wages
 
 **Attendance**:
-Employee attendance is one status per Employee per day (Present, Half Day, Absent, On Leave, Holiday) in the Project they were on that day. Vendor attendance is a headcount per shift and Labour Category (Full day, Half day, OT hours).
+Employee attendance is one status per Employee per day (Present, Half Day, Absent, On Leave, Holiday) in the Project they were on that day, or under **No Project** when they were on none (ADR CM-0057). It is marked on a Project's Attendance, or for everyone at once on HRMS → Attendance → **All Employees**. Vendor attendance is a headcount per shift and Labour Category (Full day, Half day, OT hours).
 _Avoid_: muster (for the daily entry)
 
 **Check-In** (a Project's):
@@ -371,7 +371,7 @@ _Avoid_: attendance sheet
 ### HRMS (staff attendance, leave and salary)
 
 **HRMS**:
-The HRMS group of the Human Resources area, for the Company's own salaried staff: check-in attendance, shifts, holidays, leave and monthly salary ([`modules/10`](./docs/modules/10-hrms.md)). Separate from Labour attendance and wages; the two registers never mix. Spelt in capitals.
+The HRMS group of the Human Resources area, for the Company's own salaried staff: check-in attendance, shifts, holidays, leave and monthly salary ([`modules/10`](./docs/modules/10-hrms.md)). Separate from Employee attendance and wages; the two registers never mix, though All Employees, the page that marks every Employee's day, is in its Attendance tabs (ADR CM-0057). Spelt in capitals.
 _Avoid_: HR (that is the Human Resources area, written out), payroll (for the whole module), Hrms
 
 **Employee Management** (HRMS):

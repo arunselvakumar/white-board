@@ -71,3 +71,45 @@ export async function activeEmployeeIdsOn(
   `);
   return rows.map((row) => row.id);
 }
+
+/**
+ * Every Project each Employee of the Company was on at `date`, by the same
+ * rule as `onProjectOn`: per Employee and Project, the latest history row on
+ * or before the date that names the Project decides. Employees on none are
+ * left out.
+ */
+export async function projectsByEmployeeOn(
+  db: Pick<PrismaClient | Prisma.TransactionClient, "$queryRaw">,
+  workspaceId: string,
+  date: CalendarDate,
+): Promise<Map<string, string[]>> {
+  const day = calendarDateToDb(date);
+  const rows = await db.$queryRaw<
+    { employee_id: string; project_id: string }[]
+  >(Prisma.sql`
+    SELECT last.employee_id::text AS employee_id,
+      last.project_id::text AS project_id
+    FROM (
+      SELECT DISTINCT ON (t.employee_id, p.project_id)
+        t.employee_id, p.project_id,
+        t.to_project_id IS NOT DISTINCT FROM p.project_id AS is_on
+      FROM construction_labour.employee_transfers t
+      CROSS JOIN LATERAL (VALUES (t.to_project_id), (t.from_project_id))
+        AS p(project_id)
+      WHERE t.workspace_id = ${workspaceId}
+        AND t.transfer_date <= ${day}
+        AND p.project_id IS NOT NULL
+      ORDER BY t.employee_id, p.project_id, t.transfer_date DESC,
+        t.created_at DESC, t.id DESC
+    ) last
+    WHERE last.is_on
+    ORDER BY last.employee_id, last.project_id
+  `);
+  const projects = new Map<string, string[]>();
+  for (const row of rows) {
+    const list = projects.get(row.employee_id);
+    if (list == null) projects.set(row.employee_id, [row.project_id]);
+    else list.push(row.project_id);
+  }
+  return projects;
+}

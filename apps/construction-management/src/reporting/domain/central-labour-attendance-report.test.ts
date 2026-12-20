@@ -23,7 +23,7 @@ function labour(id: string, name: string): ReportEmployee {
 }
 
 function day(
-  projectId: string,
+  projectId: string | null,
   employeeId: string,
   date: string,
   status: ReportProjectLabourDay["status"] = "present",
@@ -82,6 +82,21 @@ describe("Central Employee Attendance (CM-903)", () => {
     expect(byProject?.totals?.[2]).toBe(2);
     expect(body.notes[0]).toMatch(/the Projects you are on/);
     expect(body.notes[1]).toMatch(/^2 Projects/);
+  });
+
+  it("puts days marked under no Project last, and does not count them as a Project", () => {
+    const body = buildCentralLabourAttendanceReport({
+      range: RANGE,
+      projects: [{ id: "p1", name: "Tower A" }],
+      employees: [labour("a", "Anand"), labour("b", "Murugan")],
+      days: [day(null, "b", "2026-10-01"), day("p1", "a", "2026-10-01")],
+      covers: "all",
+    });
+    expect(body.tables[1]?.rows.map((row) => row[0])).toEqual([
+      "Tower A",
+      "No Project",
+    ]);
+    expect(body.notes[1]).toMatch(/^1 Project with/);
   });
 
   it("says when every Project or the chosen ones are covered", () => {

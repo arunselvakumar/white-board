@@ -196,8 +196,8 @@ export type ReportSource = SiteWorkReportSource & {
   }>;
   /**
    * Central Employee Attendance (CM-903): the days marked in `projectIds`
-   * (null: every Project of the Company) in the range, with their
-   * Projects and Employees.
+   * (null: every Project of the Company, and under no Project) in the
+   * range, with their Projects and Employees.
    */
   projectLabourDays(
     workspaceId: string,
