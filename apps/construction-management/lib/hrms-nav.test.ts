@@ -28,7 +28,7 @@ describe("HRMS_SECTIONS", () => {
       "Salary",
       "Configuration",
     ]);
-    expect(HRMS_PAGES).toHaveLength(1 + 4 + 3 + 2 + 9);
+    expect(HRMS_PAGES).toHaveLength(1 + 5 + 3 + 2 + 9);
   });
 
   it("lists every page once, under its section, with a page.tsx", () => {

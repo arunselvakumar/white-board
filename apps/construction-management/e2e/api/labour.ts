@@ -16,6 +16,8 @@ export async function createEmployee(
   api: ApiClient,
   input: {
     projectId: string | null;
+    /** More Projects, for someone on several. */
+    alsoOn?: string[];
     name?: string;
     wagePerDayRupees?: number;
     joiningDate?: string;
@@ -34,7 +36,10 @@ export async function createEmployee(
       wagePerDay: (input.wagePerDayRupees ?? 800) * 100,
       overtimeWagePerHour: 0,
       weeklyHolidays: [],
-      projectIds: input.projectId == null ? [] : [input.projectId],
+      projectIds: [
+        ...(input.projectId == null ? [] : [input.projectId]),
+        ...(input.alsoOn ?? []),
+      ],
     },
   );
   return { id: created.item?.id ?? created.id ?? "", name };

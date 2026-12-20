@@ -707,3 +707,194 @@ describe("LabourAttendanceHandlers queries", () => {
     expect(formatHundredths(1025)).toBe("10.25");
   });
 });
+
+describe("LabourAttendanceHandlers company-wide (ADR CM-0057)", () => {
+  const ALL = { projectIds: null, noProject: true };
+
+  function company() {
+    const made = setup();
+    made.store.addWithoutProject(employee("arul"));
+    made.store.alsoOn("kavitha", "p2", "2026-09-01");
+    return made;
+  }
+
+  function markAll(
+    handlers: LabourAttendanceHandlers,
+    groups: Parameters<LabourAttendanceHandlers["markCompanyDay"]>[0]["groups"],
+    scope: Parameters<
+      LabourAttendanceHandlers["markCompanyDay"]
+    >[0]["scope"] = ALL,
+  ) {
+    return handlers.markCompanyDay({
+      actor: OWNER,
+      date: TODAY,
+      scope,
+      groups,
+      canCreate: true,
+      canEdit: true,
+    });
+  }
+
+  it("lists every active Employee at each Project, and those on none", async () => {
+    const { handlers } = company();
+    const sheet = await handlers.companySheet("w1", ALL, TODAY);
+    expect(
+      sheet.employees.map((row) => [row.name, row.project?.name, row.places]),
+    ).toEqual([
+      ["arul", undefined, 1],
+      ["Dhuresh Nawin", "Tower A", 1],
+      ["Kavitha Murugan", "Tower A", 2],
+      ["Kavitha Murugan", "Villa", 2],
+      ["moved", "Villa", 1],
+    ]);
+    expect(sheet.employees.every((row) => row.canMark)).toBe(true);
+  });
+
+  it("leaves out what the viewer may not see, without calling it No Project", async () => {
+    const { handlers } = company();
+    const sheet = await handlers.companySheet(
+      "w1",
+      { projectIds: ["p1"], noProject: false },
+      TODAY,
+    );
+    expect(sheet.employees.map((row) => [row.name, row.project?.name])).toEqual(
+      [
+        ["Dhuresh Nawin", "Tower A"],
+        ["Kavitha Murugan", "Tower A"],
+      ],
+    );
+    const error = await failure(
+      markAll(
+        handlers,
+        [
+          {
+            projectId: "p2",
+            marks: [{ employeeId: "moved", status: "present" }],
+          },
+        ],
+        { projectIds: ["p1"], noProject: true },
+      ),
+    );
+    expect(error).toMatchObject({
+      code: "PERMISSION_DENIED",
+      kind: "forbidden",
+    });
+  });
+
+  it("marks several places in one save, and pays a day under no Project", async () => {
+    const { store, handlers, guard } = company();
+    const saved = await markAll(handlers, [
+      { projectId: null, marks: [{ employeeId: "arul", status: "present" }] },
+      { projectId: "p1", marks: [{ employeeId: "dhuresh", status: "absent" }] },
+      {
+        projectId: "p2",
+        marks: [{ employeeId: "moved", status: "half_day" }],
+      },
+    ]);
+    expect(saved).toBe(3);
+    expect(store.balance("arul")).toBe(70_000);
+    expect(store.ledger.find((row) => row.partyId === "arul")).toMatchObject({
+      projectId: null,
+      kind: "earned",
+    });
+    expect(guard.checks).toEqual([{ action: "create", date: TODAY }]);
+    const sheet = await handlers.companySheet("w1", ALL, TODAY);
+    expect(sheet.totals).toMatchObject({
+      marked: 3,
+      present: 1,
+      halfDay: 1,
+      absent: 1,
+    });
+  });
+
+  it("saves nothing when one row is refused, and names its place", async () => {
+    const { store, handlers } = company();
+    const error = await failure(
+      markAll(handlers, [
+        { projectId: null, marks: [{ employeeId: "arul", status: "present" }] },
+        {
+          projectId: "p1",
+          marks: [{ employeeId: "moved", status: "present" }],
+        },
+      ]),
+    );
+    expect(error.code).toBe("EMPLOYEE_NOT_ON_PROJECT");
+    expect(error.details).toEqual({ employeeId: "moved", projectId: "p1" });
+    expect(store.days.size).toBe(0);
+  });
+
+  it("refuses no Project for an Employee on one, until a day is already there", async () => {
+    const { store, handlers } = company();
+    const marks = [{ employeeId: "dhuresh", status: "present" as const }];
+    expect(
+      (await failure(markAll(handlers, [{ projectId: null, marks }]))).code,
+    ).toBe("EMPLOYEE_NOT_WITHOUT_PROJECT");
+
+    // Marked under no Project, then put on one from an earlier day: the day
+    // stays on the sheet and can be cleared.
+    await markAll(handlers, [
+      { projectId: null, marks: [{ employeeId: "arul", status: "present" }] },
+    ]);
+    store.history.set("arul", [{ date: "2026-10-01", off: null, onto: "p1" }]);
+    const sheet = await handlers.companySheet("w1", ALL, TODAY);
+    const rows = sheet.employees.filter((row) => row.name === "arul");
+    expect(
+      rows.map((row) => [row.project?.name, row.canMark, row.places]),
+    ).toEqual([
+      [undefined, true, 2],
+      ["Tower A", true, 2],
+    ]);
+    await handlers.clearCompanyDay({
+      actor: OWNER,
+      date: TODAY,
+      scope: ALL,
+      groups: [
+        {
+          projectId: null,
+          employeeIds: ["arul"],
+          expected: { arul: rows[0]?.attendance?.updatedAt ?? new Date(0) },
+        },
+      ],
+    });
+    expect(store.balance("arul")).toBe(0);
+  });
+
+  it("refuses the same Project twice in one save", async () => {
+    const { handlers } = company();
+    const group = {
+      projectId: "p1",
+      marks: [{ employeeId: "dhuresh", status: "present" as const }],
+    };
+    expect((await failure(markAll(handlers, [group, group]))).code).toBe(
+      "PROJECT_REPEATED",
+    );
+  });
+
+  it("counts a date at two Projects once by the better status, and pays both", async () => {
+    const { handlers } = company();
+    await markAll(handlers, [
+      { projectId: "p1", marks: [{ employeeId: "kavitha", status: "absent" }] },
+      {
+        projectId: "p2",
+        marks: [{ employeeId: "kavitha", status: "half_day" }],
+      },
+    ]);
+    const month = await handlers.companyMonth("w1", ALL, "2026-10");
+    expect(month.projectId).toBeNull();
+    const row = month.employees.find((item) => item.employeeId === "kavitha");
+    expect(row?.days).toMatchObject([
+      { date: TODAY, code: "H", earned: 50_000 },
+    ]);
+    expect(row?.totals).toMatchObject({ halfDay: 1, absent: 0, total: 50_000 });
+    expect(month.dayCounts).toEqual([
+      { date: TODAY, present: 0, halfDay: 1, marked: 1 },
+    ]);
+    // Everyone active is listed, marked or not.
+    expect(month.employees.map((item) => item.name)).toEqual([
+      "arul",
+      "Dhuresh Nawin",
+      "Kavitha Murugan",
+      "moved",
+    ]);
+  });
+});

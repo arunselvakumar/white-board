@@ -74,7 +74,13 @@ function TotalsCells({ totals }: { totals: Totals }) {
   );
 }
 
-function Grid({ projectId, month }: { projectId: string; month: string }) {
+function Grid({
+  projectId,
+  month,
+}: {
+  projectId: string | null;
+  month: string;
+}) {
   const { data } = useSuspenseQuery(
     employeeAttendanceMonthQuery(projectId, month),
   );
@@ -84,7 +90,11 @@ function Grid({ projectId, month }: { projectId: string; month: string }) {
         className="bg-card border"
         icon={UsersThreeIcon}
         tone="violet"
-        title="No Employees on this Project in this month."
+        title={
+          projectId == null
+            ? "No Employees in this month."
+            : "No Employees on this Project in this month."
+        }
       />
     );
   const counts = new Map(data.dayCounts.map((row) => [row.date, row]));
@@ -189,12 +199,15 @@ function Grid({ projectId, month }: { projectId: string; month: string }) {
   );
 }
 
-/** Employee × day codes with totals per Employee. */
+/**
+ * Employee × day codes with totals per Employee, for a Project or (with no
+ * `projectId`) every Employee the viewer may see (ADR CM-0057).
+ */
 export function EmployeeMonthGrid({
   projectId,
   initialMonth,
 }: {
-  projectId: string;
+  projectId: string | null;
   initialMonth: string;
 }) {
   const [month, setMonth] = useState(initialMonth);

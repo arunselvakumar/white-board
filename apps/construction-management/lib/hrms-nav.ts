@@ -4,6 +4,7 @@ import {
   CalendarHeart,
   CalendarOff,
   Clock,
+  HardHat,
   IdCard,
   Layers,
   LayoutDashboard,
@@ -84,7 +85,8 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     label: "Attendance",
     href: ATTENDANCE,
     icon: Clock,
-    description: "Check in and out, team attendance and approvals.",
+    description:
+      "Check in and out, every Employee's attendance, team attendance and approvals.",
     pages: [
       {
         href: `${ATTENDANCE}/my`,
@@ -94,6 +96,15 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
           "Check in and out inside your office or site fence, close a missed checkout and add a back-dated day.",
         icon: UserRound,
         ticket: "CM-309",
+      },
+      {
+        href: `${ATTENDANCE}/employees`,
+        label: "All Employees",
+        title: "Employee Attendance",
+        description:
+          "Mark and see the day and the month of every Employee, at every Project or none.",
+        icon: HardHat,
+        ticket: "CM-0057",
       },
       {
         href: `${ATTENDANCE}/team`,

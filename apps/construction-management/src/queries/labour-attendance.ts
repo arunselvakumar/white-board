@@ -5,11 +5,15 @@ import {
 } from "@tanstack/react-query";
 
 import type {
+  ClearConstructionLabourCompanyAttendanceRequestModel,
   ClearConstructionLabourEmployeeAttendanceRequestModel,
   ConstructionLabourEmployeeAttendanceDayResponseModel,
+  GetConstructionLabourCompanyAttendanceSheetResponseModel,
   GetConstructionLabourEmployeeAttendanceMonthResponseModel,
   GetConstructionLabourEmployeeAttendanceSheetResponseModel,
   ListConstructionLabourEmployeeAttendanceResponseModel,
+  MarkConstructionLabourCompanyAttendanceRequestModel,
+  MarkConstructionLabourCompanyAttendanceResponseModel,
   MarkConstructionLabourEmployeeAttendanceRequestModel,
   MarkConstructionLabourEmployeeAttendanceResponseModel,
 } from "@/app/api/construction/labour/attendance/labour/labour-attendance-models";
@@ -29,6 +33,13 @@ export type MarkEmployeeDayInput =
   MarkConstructionLabourEmployeeAttendanceRequestModel;
 export type ClearEmployeeDayInput =
   ClearConstructionLabourEmployeeAttendanceRequestModel;
+/** The company-wide sheet (ADR CM-0057). */
+export type CompanySheet =
+  GetConstructionLabourCompanyAttendanceSheetResponseModel;
+export type MarkCompanyDayInput =
+  MarkConstructionLabourCompanyAttendanceRequestModel;
+export type ClearCompanyDayInput =
+  ClearConstructionLabourCompanyAttendanceRequestModel;
 export type AttendanceStatus = EmployeeAttendanceDay["status"];
 
 export const LABOUR_ATTENDANCE_API =
@@ -63,12 +74,29 @@ export function employeeSheetQuery(projectId: string, date: string) {
   });
 }
 
-export function employeeAttendanceMonthQuery(projectId: string, month: string) {
+/** Every Employee's day the viewer may see, at each of their Projects. */
+export function companySheetQuery(date: string) {
+  return queryOptions({
+    queryKey: [...LABOUR_ATTENDANCE_KEY, "company-sheet", date],
+    queryFn: () =>
+      apiJson<CompanySheet>(
+        `${LABOUR_ATTENDANCE_API}/company/sheet?${search({ date })}`,
+      ),
+  });
+}
+
+/** The month grid of a Project, or of every Employee (`projectId` null). */
+export function employeeAttendanceMonthQuery(
+  projectId: string | null,
+  month: string,
+) {
   return queryOptions({
     queryKey: [...LABOUR_ATTENDANCE_KEY, "month", projectId, month],
     queryFn: () =>
       apiJson<EmployeeAttendanceMonth>(
-        `${LABOUR_ATTENDANCE_API}/month?${search({ projectId, month })}`,
+        projectId == null
+          ? `${LABOUR_ATTENDANCE_API}/company/month?${search({ month })}`
+          : `${LABOUR_ATTENDANCE_API}/month?${search({ projectId, month })}`,
       ),
   });
 }
@@ -118,6 +146,16 @@ export function clearEmployeeDay(input: ClearEmployeeDayInput): Promise<void> {
   return postJson(`${LABOUR_ATTENDANCE_API}/clear`, input);
 }
 
+export function markCompanyDay(
+  input: MarkCompanyDayInput,
+): Promise<MarkConstructionLabourCompanyAttendanceResponseModel> {
+  return postJson(`${LABOUR_ATTENDANCE_API}/company/mark`, input);
+}
+
+export function clearCompanyDay(input: ClearCompanyDayInput): Promise<void> {
+  return postJson(`${LABOUR_ATTENDANCE_API}/company/clear`, input);
+}
+
 export function setEmployeePaidLeave(input: {
   id: string;
   isPaidLeave: boolean;
@@ -146,6 +184,16 @@ export function useMarkEmployeeDay() {
 export function useClearEmployeeDay() {
   const invalidate = useInvalidate();
   return useMutation({ mutationFn: clearEmployeeDay, onSuccess: invalidate });
+}
+
+export function useMarkCompanyDay() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: markCompanyDay, onSuccess: invalidate });
+}
+
+export function useClearCompanyDay() {
+  const invalidate = useInvalidate();
+  return useMutation({ mutationFn: clearCompanyDay, onSuccess: invalidate });
 }
 
 export function useSetEmployeePaidLeave() {

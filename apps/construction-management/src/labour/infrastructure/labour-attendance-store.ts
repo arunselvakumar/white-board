@@ -21,6 +21,7 @@ import { isUniqueViolation } from "@/src/shared-kernel/prisma-errors";
 
 import type {
   AttendanceEmployee,
+  CompanyAttendanceScope,
   LabourAttendanceActor,
   LabourAttendanceBackdatedGuard,
   LabourAttendanceStore,
@@ -30,7 +31,11 @@ import type {
 } from "../application/labour-attendance-handlers";
 import { dayLedgerEntries, type PricedDay } from "../domain/labour-attendance";
 import { workingHours, type Weekday } from "../domain/wages";
-import { activeEmployeeIdsOn, onProjectOn } from "./labour-project-on";
+import {
+  activeEmployeeIdsOn,
+  onProjectOn,
+  projectsByEmployeeOn,
+} from "./labour-project-on";
 import { lockLiveParties } from "./party-locks";
 import { prismaLedger } from "./prisma-ledger";
 
@@ -110,11 +115,11 @@ export function toAttendanceEmployee(row: {
   };
 }
 
-function changed(employeeId: string) {
+function changed(day: Pick<PricedDay, "employeeId" | "projectId">) {
   return conflict(
     "ATTENDANCE_CHANGED",
     "Someone changed this Employee's day after you opened it. Reload to see the latest.",
-    { employeeId },
+    { employeeId: day.employeeId, projectId: day.projectId },
   );
 }
 
@@ -198,7 +203,7 @@ export async function saveDayInTx(
       });
     } catch (error) {
       // The live-day unique index: someone marked this day meanwhile.
-      if (isUniqueViolation(error)) throw changed(day.employeeId);
+      if (isUniqueViolation(error)) throw changed(day);
       throw error;
     }
   } else {
@@ -206,7 +211,7 @@ export async function saveDayInTx(
       where: { id: write.id, workspaceId, deletedAt: null },
       include: INCLUDE,
     });
-    if (row == null) throw changed(day.employeeId);
+    if (row == null) throw changed(day);
     before = toStored(row);
     // Compare-and-set on updatedAt: a stale save changes no row.
     const updated = await tx.constructionLabourAttendance.updateMany({
@@ -218,7 +223,7 @@ export async function saveDayInTx(
       },
       data: { ...rowData(day), updatedAt: now, updatedBy: by },
     });
-    if (updated.count === 0) throw changed(day.employeeId);
+    if (updated.count === 0) throw changed(day);
     await tx.constructionLabourOvertime.deleteMany({
       where: { attendanceId: write.id },
     });
@@ -297,7 +302,7 @@ export async function clearDayInTx(
     });
     if (live === 0)
       throw notFound("ATTENDANCE_NOT_FOUND", "This attendance was not found.");
-    throw changed(day.employeeId);
+    throw changed(day);
   }
   await prismaLedger.reverseSource(
     tx,
@@ -347,9 +352,13 @@ export async function lockedDayInTx(
   return row == null ? null : toStored(row);
 }
 
+/** A save may hold every Employee of the Company (ADR CM-0057). */
+const SAVE_LIMITS = { timeout: 60_000 };
+
 /**
  * Labour attendance in `construction_labour` (CM-210): one live row per
- * Employee per Project per date (partial unique index, ADR CM-0033),
+ * Employee per Project per date, and one under no Project (partial unique
+ * indexes, ADR CM-0033, CM-0057),
  * overtime lines in id order, and the labour ledger in the same
  * transaction (ADR CM-0004).
  */
@@ -403,10 +412,32 @@ export class PrismaLabourAttendanceStore implements LabourAttendanceStore {
     return rows.map(toAttendanceEmployee);
   }
 
+  async roster(
+    workspaceId: string,
+    date: CalendarDate,
+  ): Promise<{ employee: AttendanceEmployee; projectIds: string[] }[]> {
+    const [rows, projects] = await Promise.all([
+      this.db.constructionLabourEmployee.findMany({
+        where: {
+          workspaceId,
+          deletedAt: null,
+          isActive: true,
+          joiningDate: { lte: calendarDateToDb(date) },
+        },
+        orderBy: [{ name: "asc" }, { id: "asc" }],
+      }),
+      projectsByEmployeeOn(this.db, workspaceId, date),
+    ]);
+    return rows.map((row) => ({
+      employee: toAttendanceEmployee(row),
+      projectIds: projects.get(row.id) ?? [],
+    }));
+  }
+
   async daysOf(
     workspaceId: string,
     employeeIds: readonly string[],
-    projectId: string,
+    projectId: string | null,
     date: CalendarDate,
   ): Promise<StoredLabourDay[]> {
     if (employeeIds.length === 0) return [];
@@ -449,6 +480,33 @@ export class PrismaLabourAttendanceStore implements LabourAttendanceStore {
           gte: calendarDateToDb(from),
           lte: calendarDateToDb(to),
         },
+      },
+      include: INCLUDE,
+      orderBy: [{ attendanceDate: "asc" }, { id: "asc" }],
+    });
+    return rows.map(toStored);
+  }
+
+  async companyDaysBetween(
+    workspaceId: string,
+    scope: CompanyAttendanceScope,
+    from: CalendarDate,
+    to: CalendarDate,
+  ): Promise<StoredLabourDay[]> {
+    const rows = await this.db.constructionLabourAttendance.findMany({
+      where: {
+        workspaceId,
+        deletedAt: null,
+        attendanceDate: {
+          gte: calendarDateToDb(from),
+          lte: calendarDateToDb(to),
+        },
+        OR: [
+          scope.projectIds == null
+            ? { projectId: { not: null } }
+            : { projectId: { in: [...scope.projectIds] } },
+          ...(scope.noProject ? [{ projectId: null }] : []),
+        ],
       },
       include: INCLUDE,
       orderBy: [{ attendanceDate: "asc" }, { id: "asc" }],
@@ -543,7 +601,7 @@ export class PrismaLabourAttendanceStore implements LabourAttendanceStore {
           now: input.now,
           step,
         });
-    });
+    }, SAVE_LIMITS);
   }
 
   async clear(
@@ -566,7 +624,7 @@ export class PrismaLabourAttendanceStore implements LabourAttendanceStore {
           by: input.by,
           now: input.now,
         });
-    });
+    }, SAVE_LIMITS);
   }
 
   async employeeNames(

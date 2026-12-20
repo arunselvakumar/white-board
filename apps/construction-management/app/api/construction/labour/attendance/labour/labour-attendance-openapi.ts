@@ -6,10 +6,14 @@ import type {
 } from "@/app/api/_lib/openapi";
 
 import {
+  ClearConstructionLabourCompanyAttendanceRequestModel,
   ClearConstructionLabourEmployeeAttendanceRequestModel,
   ConstructionLabourEmployeeAttendanceDayResponseModel,
   ConstructionLabourEmployeeAttendanceOvertimeResponseModel,
   ConstructionLabourEmployeeAttendanceParamsModel,
+  GetConstructionLabourCompanyAttendanceMonthRequestModel,
+  GetConstructionLabourCompanyAttendanceSheetRequestModel,
+  GetConstructionLabourCompanyAttendanceSheetResponseModel,
   GetConstructionLabourEmployeeAttendanceMonthRequestModel,
   GetConstructionLabourEmployeeAttendanceMonthResponseModel,
   GetConstructionLabourEmployeeAttendanceSheetRequestModel,
@@ -17,6 +21,8 @@ import {
   LABOUR_ATTENDANCE_PATH,
   ListConstructionLabourEmployeeAttendanceRequestModel,
   ListConstructionLabourEmployeeAttendanceResponseModel,
+  MarkConstructionLabourCompanyAttendanceRequestModel,
+  MarkConstructionLabourCompanyAttendanceResponseModel,
   MarkConstructionLabourEmployeeAttendanceRequestModel,
   MarkConstructionLabourEmployeeAttendanceResponseModel,
   SetConstructionLabourEmployeeAttendancePaidLeaveRequestModel,
@@ -50,9 +56,16 @@ export const labourAttendanceOpenApiComponents: OpenApiComponents = {
   SetConstructionLabourEmployeeAttendancePaidLeaveRequestModel,
   ListConstructionLabourEmployeeAttendanceResponseModel,
   GetConstructionLabourEmployeeAttendanceMonthResponseModel,
+  GetConstructionLabourCompanyAttendanceSheetResponseModel,
+  MarkConstructionLabourCompanyAttendanceRequestModel,
+  MarkConstructionLabourCompanyAttendanceResponseModel,
+  ClearConstructionLabourCompanyAttendanceRequestModel,
 };
 
-/** Labour attendance routes. Menu `labour.attendance` on the Project. */
+/**
+ * Labour attendance routes. Menu `labour.attendance`, on the Project; the
+ * `company` routes cover every Project the member may open (ADR CM-0057).
+ */
 export const labourAttendanceOpenApiOperations: OpenApiOperation[] = [
   {
     method: "get",
@@ -121,6 +134,53 @@ export const labourAttendanceOpenApiOperations: OpenApiOperation[] = [
       "Month grid: Employee × day codes (P/H/A/L/PL/HO) with overtime hours and totals per Employee",
     tags: LABOUR,
     query: GetConstructionLabourEmployeeAttendanceMonthRequestModel,
+    successStatus: StatusCodes.OK,
+    successDescription: "The month grid",
+    successSchema: GetConstructionLabourEmployeeAttendanceMonthResponseModel,
+    errors: READ_ERRORS,
+  },
+  {
+    method: "get",
+    path: `${BASE}/company/sheet`,
+    summary:
+      "Every Employee's day: a row per Employee at each Project the member may open, and Employees on no Project with Employees Read",
+    tags: LABOUR,
+    query: GetConstructionLabourCompanyAttendanceSheetRequestModel,
+    successStatus: StatusCodes.OK,
+    successDescription: "The company-wide sheet",
+    successSchema: GetConstructionLabourCompanyAttendanceSheetResponseModel,
+    errors: READ_ERRORS,
+  },
+  {
+    method: "post",
+    path: `${BASE}/company/mark`,
+    summary:
+      "Mark Employees at any of their Projects, or under none (`projectId` null), in one transaction (EMPLOYEE_NOT_WITHOUT_PROJECT 400 and the errors of `mark`, with details.employeeId and details.projectId)",
+    tags: LABOUR,
+    body: MarkConstructionLabourCompanyAttendanceRequestModel,
+    successStatus: StatusCodes.OK,
+    successDescription: "How many days were saved",
+    successSchema: MarkConstructionLabourCompanyAttendanceResponseModel,
+    errors: WRITE_ERRORS,
+  },
+  {
+    method: "post",
+    path: `${BASE}/company/clear`,
+    summary:
+      "Clear Employees' days at any of their Projects, or under none, all or none (needs Attendance delete; back-dated edit limit)",
+    tags: LABOUR,
+    body: ClearConstructionLabourCompanyAttendanceRequestModel,
+    successStatus: StatusCodes.NO_CONTENT,
+    successDescription: "Cleared",
+    errors: WRITE_ERRORS,
+  },
+  {
+    method: "get",
+    path: `${BASE}/company/month`,
+    summary:
+      "Every Employee's month: Employee × day codes; a date at two Projects counts once, by the better status",
+    tags: LABOUR,
+    query: GetConstructionLabourCompanyAttendanceMonthRequestModel,
     successStatus: StatusCodes.OK,
     successDescription: "The month grid",
     successSchema: GetConstructionLabourEmployeeAttendanceMonthResponseModel,

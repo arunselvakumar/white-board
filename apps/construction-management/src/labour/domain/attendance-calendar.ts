@@ -8,10 +8,18 @@ import {
 import type { AttendanceStatus } from "./wages";
 import { spanMinutes } from "./wages";
 
+/** The place of a day marked under no Project: no Project row has this id. */
+export const NO_PROJECT_PLACE = {
+  kind: "branch",
+  branchId: "00000000-0000-0000-0000-000000000000",
+  name: "No Project",
+} as const;
+
 /** A Labour's marked day at one Project, as the Attendance tab reads it. */
 export type LabourCalendarDay = {
   date: CalendarDate;
-  projectId: string;
+  /** Null: marked under no Project (ADR CM-0057). */
+  projectId: string | null;
   status: AttendanceStatus;
   isPaidLeave: boolean;
   checkIn: string | null;
@@ -38,7 +46,10 @@ export function labourCalendarPlace(
     0,
   );
   const base = {
-    place: { kind: "project" as const, projectId: day.projectId },
+    place:
+      day.projectId == null
+        ? NO_PROJECT_PLACE
+        : { kind: "project" as const, projectId: day.projectId },
     status:
       day.status === "on_leave" && day.isPaidLeave
         ? ("paid_leave" as const)

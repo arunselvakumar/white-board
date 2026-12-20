@@ -1,20 +1,12 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import {
-  CalendarRange,
-  ChevronLeft,
-  ChevronRight,
-  ClipboardCheck,
-  ListChecks,
-} from "lucide-react";
+import { CalendarRange, ClipboardCheck, ListChecks } from "lucide-react";
 import { UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { Suspense, useDeferredValue, useState } from "react";
-import { Button, buttonVariants } from "@repo/ui/components/button";
+import { buttonVariants } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
-import { Input } from "@repo/ui/components/input";
-import { Label } from "@repo/ui/components/label";
 import {
   Tabs,
   TabsContent,
@@ -24,23 +16,24 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { pageHref } from "@/lib/page-href";
-import { employeeSheetQuery } from "@/src/queries/labour-attendance";
+import {
+  employeeSheetQuery,
+  useClearEmployeeDay,
+  useMarkEmployeeDay,
+} from "@/src/queries/labour-attendance";
 
-import { EmployeeMarkingSheet } from "@/app/app/_components/attendance/employee-marking-sheet";
+import {
+  AttendanceDayPicker,
+  localToday,
+} from "@/app/app/_components/attendance/attendance-day";
+import {
+  EmployeeMarkingSheet,
+  NO_FILTERS,
+} from "@/app/app/_components/attendance/employee-marking-sheet";
 import { EmployeeMonthGrid } from "@/app/app/_components/attendance/employee-month-grid";
+import { projectMarkingSheet } from "@/app/app/_components/attendance/employee-sheet-form";
 import { EmployeeRecordedList } from "./employee-recorded-list";
 import { EmployeeMarkingSheetSkeleton } from "@/app/app/_components/attendance/attendance-skeletons";
-
-/** Today on this device, `YYYY-MM-DD`. */
-export function localToday(now: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-export function shiftDate(date: string, days: number): string {
-  const time = Date.parse(`${date}T00:00:00Z`) + days * 86_400_000;
-  return new Date(time).toISOString().slice(0, 10);
-}
 
 function NoEmployees({ projectId }: { projectId: string }) {
   return (
@@ -72,6 +65,9 @@ function Sheet({
   onSaved: (message: string) => void;
 }) {
   const { data } = useSuspenseQuery(employeeSheetQuery(projectId, date));
+  const mark = useMarkEmployeeDay();
+  const clear = useClearEmployeeDay();
+  const [filters, setFilters] = useState(NO_FILTERS);
   if (data.employees.length === 0) return <NoEmployees projectId={projectId} />;
   // A new version of the sheet (after a save) starts a fresh form.
   const version = data.employees
@@ -80,9 +76,35 @@ function Sheet({
   return (
     <EmployeeMarkingSheet
       key={`${date}#${version}`}
-      projectId={projectId}
+      api={{
+        // A Project's sheet has one place, so one group.
+        mark: {
+          isPending: mark.isPending,
+          mutate: ([group], { onSuccess, onError }) => {
+            if (group == null) return;
+            mark.mutate(
+              { ...group, projectId, date },
+              {
+                onSuccess: (saved) => {
+                  onSuccess(saved.items.length);
+                },
+                onError,
+              },
+            );
+          },
+        },
+        clear: {
+          isPending: clear.isPending,
+          mutate: ([group], callbacks) => {
+            if (group != null)
+              clear.mutate({ ...group, projectId, date }, callbacks);
+          },
+        },
+      }}
       date={date}
-      sheet={data}
+      sheet={projectMarkingSheet(data)}
+      filters={filters}
+      onFiltersChange={setFilters}
       onSaved={onSaved}
     />
   );
@@ -99,61 +121,17 @@ function MarkTab({
   // The last day's sheet stays on screen, dimmed, while the next one loads.
   const shownDate = useDeferredValue(date);
   const [message, setMessage] = useState<string>();
-  const today = localToday();
-  const move = (next: string) => {
-    setDate(next);
-    setMessage(undefined);
-  };
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="employee-attendance-date">Date</Label>
-          <Input
-            id="employee-attendance-date"
-            type="date"
-            className="h-10 w-44"
-            value={date}
-            max={today}
-            onChange={(event) => {
-              if (event.target.value.length > 0) move(event.target.value);
-            }}
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="size-10"
-          aria-label="Previous day"
-          onClick={() => {
-            move(shiftDate(date, -1));
-          }}
-        >
-          <ChevronLeft />
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className="size-10"
-          aria-label="Next day"
-          disabled={date >= today}
-          onClick={() => {
-            move(shiftDate(date, 1));
-          }}
-        >
-          <ChevronRight />
-        </Button>
-        {message == null ? null : (
-          <p
-            role="status"
-            className="text-sm font-medium text-emerald-700 dark:text-emerald-400"
-          >
-            {message}
-          </p>
-        )}
-      </div>
+      <AttendanceDayPicker
+        id="employee-attendance-date"
+        date={date}
+        message={message}
+        onChange={(next) => {
+          setDate(next);
+          setMessage(undefined);
+        }}
+      />
       <div
         className={cn(shownDate !== date && "opacity-60 transition-opacity")}
       >

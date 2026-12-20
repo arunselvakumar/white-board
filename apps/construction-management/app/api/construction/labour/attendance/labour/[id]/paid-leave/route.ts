@@ -8,6 +8,7 @@ import { can } from "@/src/shared-kernel/access";
 
 import {
   actorOf,
+  companyScope,
   labourAttendanceHandlers as handlers,
   labourFinancial,
 } from "../../handlers";
@@ -22,7 +23,8 @@ export const dynamic = "force-dynamic";
 /**
  * "Mark Paid Leave": toggles Paid Leave on an On Leave day and
  * reposts its ledger entries; the snapshot wage stays. Needs Attendance
- * update on the day's Project; the back-dated edit limit applies.
+ * update on the day's Project (Employees Read for a day under none); the
+ * back-dated edit limit applies.
  */
 export async function POST(
   request: Request,
@@ -42,7 +44,11 @@ export async function POST(
     const session = await requireAccess(request, "labour.attendance", "update");
     if (isResponse(session)) return session;
     const projectId = await handlers.projectOf(session.workspaceId, id);
-    if (!can(session.access, "labour.attendance", "update", { projectId }))
+    const allowed =
+      projectId == null
+        ? companyScope(session.access).noProject
+        : can(session.access, "labour.attendance", "update", { projectId });
+    if (!allowed)
       return jsonError(
         StatusCodes.FORBIDDEN,
         "PERMISSION_DENIED",

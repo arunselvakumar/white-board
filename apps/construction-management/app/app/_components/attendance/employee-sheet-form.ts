@@ -15,10 +15,66 @@ import {
 } from "@/src/labour/domain/wages";
 import type {
   AttendanceStatus,
+  CompanySheet,
   EmployeeSheet,
   EmployeeSheetRow,
-  MarkEmployeeDayInput,
+  MarkCompanyDayInput,
 } from "@/src/queries/labour-attendance";
+
+/**
+ * A row of the marking sheet: an Employee at one place. A Project's sheet
+ * has one place; the company-wide sheet has every Project and none (ADR
+ * CM-0057), so an Employee may have several rows.
+ */
+export type MarkingRow = EmployeeSheetRow & {
+  /** Unique on the sheet; also in element ids. */
+  key: string;
+  /** The Employee, and the place when they have several rows. */
+  label: string;
+  /** Null: no Project. */
+  projectId: string | null;
+  /** The place to show; null on a Project's own sheet. */
+  place: { name: string; rows: number } | null;
+};
+
+export type MarkingSheet = Pick<
+  EmployeeSheet,
+  "labourCategories" | "totals"
+> & {
+  employees: MarkingRow[];
+};
+
+/** Shown where a Project's name would be. */
+export const NO_PROJECT_NAME = "No Project";
+
+export function projectMarkingSheet(sheet: EmployeeSheet): MarkingSheet {
+  return {
+    ...sheet,
+    employees: sheet.employees.map((row) => ({
+      ...row,
+      key: row.employeeId,
+      label: row.name,
+      projectId: sheet.projectId,
+      place: null,
+    })),
+  };
+}
+
+export function companyMarkingSheet(sheet: CompanySheet): MarkingSheet {
+  return {
+    ...sheet,
+    employees: sheet.employees.map((row) => {
+      const name = row.project?.name ?? NO_PROJECT_NAME;
+      return {
+        ...row,
+        key: `${row.employeeId}-${row.project?.id ?? "none"}`,
+        label: row.places > 1 ? `${row.name}, ${name}` : row.name,
+        projectId: row.project?.id ?? null,
+        place: { name, rows: row.places },
+      };
+    }),
+  };
+}
 
 /** The status buttons, in tap order. */
 export const STATUS_OPTIONS: {
@@ -161,7 +217,7 @@ export function timesIssues(draft: TimesDraft): TimesIssues {
 
 const rowSchema = z
   .object({
-    employeeId: z.string(),
+    key: z.string(),
     status: z.enum(STATUS_VALUES),
     isPaidLeave: z.boolean(),
     shift: z.string(),
@@ -188,7 +244,7 @@ export type EmployeeRowDraft = z.infer<typeof rowSchema>;
 export type EmployeeSheetFormValues = z.infer<typeof employeeSheetFormSchema>;
 
 /** The Employee's working hours a day, decimal hours. */
-export function workingHoursOf(row: EmployeeSheetRow): string {
+export function workingHoursOf(row: MarkingRow): string {
   return row.workingHoursPerDay ?? DEFAULT_WORKING_HOURS;
 }
 
@@ -210,7 +266,7 @@ export type TimesSummary = {
  * wrong.
  */
 export function timesSummary(
-  row: EmployeeSheetRow,
+  row: MarkingRow,
   draft: TimesDraft,
 ): TimesSummary | null {
   if (!isTimedStatus(draft.status)) return null;
@@ -257,7 +313,7 @@ export function timesSummary(
  * removed line stays removed while whoever marks works on other fields.
  */
 export function withTimesOvertime(
-  row: EmployeeSheetRow,
+  row: MarkingRow,
   draft: EmployeeRowDraft,
 ): OvertimeLineDraft[] {
   const extra = timesSummary(row, draft)?.extra ?? null;
@@ -279,7 +335,7 @@ export type TimesPatch = Partial<
  * break, and the `fromTimes` overtime line follows.
  */
 export function withTimes(
-  row: EmployeeSheetRow,
+  row: MarkingRow,
   draft: EmployeeRowDraft,
   patch: TimesPatch,
 ): EmployeeRowDraft {
@@ -299,7 +355,7 @@ export function withTimes(
  * Holiday.
  */
 export function withStatus(
-  row: EmployeeSheetRow,
+  row: MarkingRow,
   draft: EmployeeRowDraft,
   status: AttendanceStatus,
 ): EmployeeRowDraft {
@@ -318,7 +374,7 @@ export function withStatus(
 
 /** "Copy yesterday" for one row: status, Paid Leave, shift and times. */
 export function withYesterday(
-  row: EmployeeSheetRow,
+  row: MarkingRow,
   draft: EmployeeRowDraft,
 ): EmployeeRowDraft {
   const yesterday = row.yesterday;
@@ -338,11 +394,11 @@ export function withYesterday(
 }
 
 /** A row as the server has it (or unmarked), before any pre-fill. */
-export function savedDraft(row: EmployeeSheetRow): EmployeeRowDraft {
+export function savedDraft(row: MarkingRow): EmployeeRowDraft {
   const day = row.attendance;
   if (day == null)
     return {
-      employeeId: row.employeeId,
+      key: row.key,
       status: "",
       isPaidLeave: false,
       shift: "",
@@ -352,7 +408,7 @@ export function savedDraft(row: EmployeeSheetRow): EmployeeRowDraft {
       overtime: [],
     };
   return {
-    employeeId: row.employeeId,
+    key: row.key,
     status: day.status,
     isPaidLeave: day.isPaidLeave,
     shift: day.shift ?? "",
@@ -370,7 +426,7 @@ export function savedDraft(row: EmployeeSheetRow): EmployeeRowDraft {
 
 /** The form's starting values: saved rows, and weekly holidays pre-filled Holiday. */
 export function employeeSheetDefaults(
-  sheet: EmployeeSheet,
+  sheet: MarkingSheet,
 ): EmployeeSheetFormValues {
   return {
     rows: sheet.employees.map((row) => {
@@ -407,10 +463,7 @@ function normalised(row: EmployeeRowDraft) {
 }
 
 /** Whether the row differs from what the server has (a marked status is needed to save). */
-export function isRowDirty(
-  row: EmployeeSheetRow,
-  draft: EmployeeRowDraft,
-): boolean {
+export function isRowDirty(row: MarkingRow, draft: EmployeeRowDraft): boolean {
   if (!row.canMark || draft.status === "") return false;
   return (
     JSON.stringify(normalised(draft)) !==
@@ -419,7 +472,7 @@ export function isRowDirty(
 }
 
 /** A new overtime line: the Employee's category, empty hours, their OT wage. */
-export function newOvertimeLine(row: EmployeeSheetRow): OvertimeLineDraft {
+export function newOvertimeLine(row: MarkingRow): OvertimeLineDraft {
   return {
     labourCategoryId: row.labourCategory?.id ?? "",
     hours: "",
@@ -431,25 +484,30 @@ export function newOvertimeLine(row: EmployeeSheetRow): OvertimeLineDraft {
   };
 }
 
+export type MarkGroup = MarkCompanyDayInput["groups"][number];
+
 /**
- * The save body: only dirty rows, each with its loaded `updatedAt` in
- * `expected` when it was already marked (the review rule for multi-row saves).
+ * The save body, one group per place: only dirty rows, each with its loaded
+ * `updatedAt` in `expected` when it was already marked (the review rule for
+ * multi-row saves).
  */
-export function employeeMarkPayload(
-  projectId: string,
-  date: string,
-  sheet: EmployeeSheet,
+export function markGroups(
+  sheet: MarkingSheet,
   values: EmployeeSheetFormValues,
-): MarkEmployeeDayInput | null {
-  const marks: MarkEmployeeDayInput["marks"] = [];
-  const expected: Record<string, string> = {};
+): MarkGroup[] {
+  const groups = new Map<string | null, MarkGroup>();
   sheet.employees.forEach((row, index) => {
     const draft = values.rows[index];
     if (draft == null || draft.status === "" || !isRowDirty(row, draft)) return;
     const timed = isTimedStatus(draft.status);
     const checkIn = timed ? draft.checkIn.trim() : "";
     const checkOut = timed ? draft.checkOut.trim() : "";
-    marks.push({
+    const group = groups.get(row.projectId) ?? {
+      projectId: row.projectId,
+      marks: [],
+    };
+    groups.set(row.projectId, group);
+    group.marks.push({
       employeeId: row.employeeId,
       status: draft.status,
       ...(draft.status === "on_leave"
@@ -472,20 +530,17 @@ export function employeeMarkPayload(
       })),
     });
     if (row.attendance != null)
-      expected[row.employeeId] = row.attendance.updatedAt;
+      group.expected = {
+        ...group.expected,
+        [row.employeeId]: row.attendance.updatedAt,
+      };
   });
-  if (marks.length === 0) return null;
-  return {
-    projectId,
-    date,
-    marks,
-    ...(Object.keys(expected).length > 0 ? { expected } : {}),
-  };
+  return [...groups.values()];
 }
 
 /** Paise a draft day would earn, for the preview (null without wages). */
 export function previewEarned(
-  row: EmployeeSheetRow,
+  row: MarkingRow,
   draft: EmployeeRowDraft,
   date: string,
 ): number | null {

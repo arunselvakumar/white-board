@@ -223,14 +223,16 @@ enum ConstructionLabourAttendanceStatus {
 }
 
 /// One Employee, one Project, one day (CM-210, ADR CM-0033, CM-0055): one
-/// live row per Employee per Project per date (partial unique index in the
-/// migration), on a Project they were on that day. The wage is a snapshot;
+/// live row per Employee per Project per date, and one per Employee per
+/// date under no Project (ADR CM-0057; partial unique indexes in the
+/// migrations), on a Project they were on that day. The wage is a snapshot;
 /// `earned` is what the day pays before overtime. Re-marking a day updates
 /// the row and reverses its old ledger entries.
 model ConstructionLabourAttendance {
   id               String                             @id @db.Uuid
   workspaceId      String                             @map("workspace_id")
-  projectId        String                             @map("project_id") @db.Uuid
+  /// Null: a day marked under no Project (ADR CM-0057).
+  projectId        String?                            @map("project_id") @db.Uuid
   employeeId       String                             @map("employee_id") @db.Uuid
   attendanceDate   DateTime                           @map("attendance_date") @db.Date
   status           ConstructionLabourAttendanceStatus
@@ -509,7 +511,8 @@ model ConstructionLabourLedgerEntry {
   workspaceId     String                            @map("workspace_id")
   partyType       ConstructionLabourPartyType       @map("party_type")
   partyId         String                            @map("party_id") @db.Uuid
-  /// The Project the money is for; null for an opening balance.
+  /// The Project the money is for; null for an opening balance and for a day
+  /// marked under no Project (ADR CM-0057).
   projectId       String?                           @map("project_id") @db.Uuid
   entryDate       DateTime                          @map("entry_date") @db.Date
   kind            ConstructionLabourLedgerEntryKind

@@ -20,8 +20,10 @@ const COVERS = {
   chosen: "Covers the Projects you chose (those you may see).",
 } as const;
 
-/** A marked day and the Project it was marked in. */
-export type ReportProjectLabourDay = ReportLabourDay & { projectId: string };
+/** A marked day and the Project it was marked in; null under none (ADR CM-0057). */
+export type ReportProjectLabourDay = ReportLabourDay & {
+  projectId: string | null;
+};
 
 export type ReportProject = { id: string; name: string };
 
@@ -31,7 +33,8 @@ export type ReportProject = { id: string; name: string };
  * Project's Employee Attendance summary (present, half day, absent,
  * leave, paid leave, holiday, overtime hours), and each Project's totals.
  * Only Employees marked in a Project in the range appear under it; an Employee
- * who worked at two Projects has a row at each.
+ * who worked at two Projects has a row at each. Days marked under no Project
+ * come last, as "No Project" (ADR CM-0057).
  */
 export function buildCentralLabourAttendanceReport(input: {
   range: DateRange;
@@ -50,10 +53,13 @@ export function buildCentralLabourAttendanceReport(input: {
   const employeesById = new Map(
     input.employees.map((employee) => [employee.id, employee]),
   );
-  const projects = [...input.projects].sort((a, b) =>
+  const projects: { id: string | null; name: string }[] = [
+    ...input.projects,
+  ].sort((a, b) =>
     a.name.localeCompare(b.name, "en", { sensitivity: "base", numeric: true }),
   );
-  const daysOf = new Map<string, Map<string, ReportLabourDay[]>>();
+  projects.push({ id: null, name: "No Project" });
+  const daysOf = new Map<string | null, Map<string, ReportLabourDay[]>>();
   for (const day of inRange) {
     if (!employeesById.has(day.employeeId)) continue;
     const project =
@@ -119,11 +125,12 @@ export function buildCentralLabourAttendanceReport(input: {
       hours(all.overtimeHundredths),
     ]);
   }
+  const marked = projectRows.length - (daysOf.has(null) ? 1 : 0);
   return {
     title: "Central Employee Attendance Report",
     notes: [
       COVERS[input.covers],
-      `${String(projectRows.length)} ${projectRows.length === 1 ? "Project" : "Projects"} with Employees marked in the period. An Employee marked at two Projects has a row at each.`,
+      `${String(marked)} ${marked === 1 ? "Project" : "Projects"} with Employees marked in the period. An Employee marked at two Projects has a row at each.`,
       MARK_LEGEND,
     ],
     tables: [
