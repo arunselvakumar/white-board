@@ -31,7 +31,7 @@ import {
 } from "@/src/queries/check-ins";
 import { projectHomeQuery } from "@/src/queries/project-home";
 
-import { CheckInAvatar } from "./check-in-avatar";
+import { CheckInAvatar } from "@/app/app/_components/check-in/check-in-avatar";
 import {
   checkInCapturePath,
   checkInLogPath,
@@ -39,7 +39,7 @@ import {
   KIND_ORDER,
   KIND_PLURALS,
   personLine,
-} from "./check-in-format";
+} from "@/app/app/_components/check-in/check-in-format";
 import { matchesPerson } from "./check-in-search";
 import { CheckInPeopleSkeleton } from "./check-in-skeletons";
 import { type AppHref, pageHref } from "@/lib/page-href";

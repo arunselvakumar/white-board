@@ -325,11 +325,11 @@ _Avoid_: license, package
 ### Employee attendance and wages
 
 **Attendance**:
-Employee attendance is one status per Employee per day (Present, Half Day, Absent, On Leave, Holiday) in the Project they were on that day, or under **No Project** when they were on none (ADR CM-0057). It is marked on a Project's Attendance, or for everyone at once on HRMS → Attendance → **All Employees**. Vendor attendance is a headcount per shift and Labour Category (Full day, Half day, OT hours).
+Employee attendance is one status per Employee per day (Present, Half Day, Absent, On Leave, Holiday) in the Project they were on that day, or under **No Project** when they were on none (ADR CM-0057). It is marked on a Project's Attendance, or for everyone on HRMS → Attendance → **All Employees**: its **List** shows who came when and takes one Employee's attendance with a photo or by hand, and **Mark many** marks many in one save (ADR CM-0058). Vendor attendance is a headcount per shift and Labour Category (Full day, Half day, OT hours).
 _Avoid_: muster (for the daily entry)
 
 **Check-In** (a Project's):
-The screen under a Project's Attendance where the member holding the phone or tablet checks in an Employee or a Vendor of that Project: a photo from the camera, the server's time and the location (ADR CM-0043). Each **Check In** or **Check Out** is one **check-in entry** in the Project's **Check-In log**; a person may have several a day. An Employee's entries write their day's In, Out and break, and the first one marks them Present, whatever their Role (ADR CM-0055). A Vendor's entries are a log only. Not HRMS check-in, which a member does for themselves on their own phone.
+The screen under a Project's Attendance where the member holding the phone or tablet checks in an Employee or a Vendor of that Project: a photo from the camera, the server's time and the location (ADR CM-0043). Each **Check In** or **Check Out** is one **check-in entry** in the Project's **Check-In log**; a person may have several a day. An Employee's entries write their day's In, Out and break, and the first one marks them Present, whatever their Role (ADR CM-0055). A Vendor's entries are a log only. An Employee on no Project is checked in the same way from All Employees, under **No Project** (ADR CM-0058). Not HRMS check-in, which a member does for themselves on their own phone.
 _Avoid_: punch, kiosk, Attendance Mode, face attendance (nothing compares faces)
 
 **Void** (a check-in entry):

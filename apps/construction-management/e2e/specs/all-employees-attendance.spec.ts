@@ -26,6 +26,7 @@ projectTest.describe("All Employees attendance", () => {
       await page.getByRole("link", { name: "All Employees" }).click();
 
       const attendance = new AllEmployeesAttendancePage(page);
+      await attendance.openMarkMany();
       await expect(attendance.row(onProject.name)).toContainText(project.name);
       await expect(attendance.row(onNone.name)).toContainText("No Project");
       await attendance.statusButton(onProject.name, "Present").click();
@@ -51,6 +52,7 @@ projectTest.describe("All Employees attendance", () => {
 
       const attendance = new AllEmployeesAttendancePage(page);
       await attendance.goto();
+      await attendance.openMarkMany();
       await attendance.button("Mark all present").click();
       await expect(
         attendance.form.getByText(/1 Employee is at more than one place/),

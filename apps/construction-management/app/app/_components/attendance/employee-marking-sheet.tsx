@@ -1,86 +1,60 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ChevronDown,
   ClipboardCopy,
   Clock,
-  Plus,
   Search,
-  Trash2,
   UserCheck,
 } from "lucide-react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import { useMemo, useState } from "react";
-import {
-  useFieldArray,
-  useForm,
-  useWatch,
-  type Control,
-  type UseFormSetValue,
-} from "react-hook-form";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@repo/ui/components/alert-dialog";
+import { useWatch } from "react-hook-form";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { Checkbox } from "@repo/ui/components/checkbox";
-import { Input } from "@repo/ui/components/input";
-import { Label } from "@repo/ui/components/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@repo/ui/components/select";
-import { Switch } from "@repo/ui/components/switch";
-import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { EmptyState } from "@repo/ui/components/empty-state";
 import { FilterTabs, type FilterTab } from "@repo/ui/components/filter-tabs";
+import { Input } from "@repo/ui/components/input";
+import { Switch } from "@repo/ui/components/switch";
+import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { cn } from "@repo/ui/lib/utils";
 
 import { FormAlert } from "@/components/auth/form-alert";
-import { formatPaise, MoneyInput } from "@/components/money/money-input";
+import { formatPaise } from "@/components/money/money-input";
 import { QueryHttpError } from "@/src/queries/http";
-import type {
-  AttendanceStatus,
-  ClearCompanyDayInput,
-} from "@/src/queries/labour-attendance";
+import type { AttendanceStatus } from "@/src/queries/labour-attendance";
 
+import {
+  ClearDayDialog,
+  errorRow,
+  OvertimeLines,
+  SimpleSelect,
+  sheetRowErrors,
+  timesFieldOf,
+  useSheetForm,
+  type MarkingApi,
+  type RowError,
+  type SheetForm,
+} from "./employee-marking-parts";
 import {
   isRowDirty,
   isTimedStatus,
   markGroups,
-  employeeSheetDefaults,
-  employeeSheetFormSchema,
-  newOvertimeLine,
   NO_SHIFT,
   previewEarned,
   SHIFT_OPTIONS,
   STATUS_LABELS,
   STATUS_OPTIONS,
-  TIMES_FIELDS,
   withStatus,
   withTimes,
   withYesterday,
   type EmployeeRowDraft,
-  type EmployeeSheetFormValues,
-  type MarkGroup,
   type MarkingRow,
   type MarkingSheet,
-  type TimesField,
   type TimesPatch,
 } from "./employee-sheet-form";
 import { RowTimes, SetTimesDialog, workingDayLabel } from "./employee-times";
-
-const NO_CATEGORY = "none";
 
 const ALL_PLACES = "all";
 
@@ -136,45 +110,6 @@ function isShown(row: MarkingRow, show: ShowFilter): boolean {
   return row.attendance?.status === show;
 }
 
-function categoryValue(id: string | undefined): string {
-  return id == null || id === "" ? NO_CATEGORY : id;
-}
-
-type Form = {
-  control: Control<EmployeeSheetFormValues>;
-  setValue: UseFormSetValue<EmployeeSheetFormValues>;
-  /** Replace a row's draft through a pure change (status, times, yesterday). */
-  apply: (
-    index: number,
-    change: (draft: EmployeeRowDraft) => EmployeeRowDraft,
-  ) => void;
-};
-
-/** What saves and clears a sheet: one Project's routes, or the company's. */
-export type MarkingApi = {
-  mark: {
-    isPending: boolean;
-    /** Saves every group; `onSuccess` gets how many days were saved. */
-    mutate: (groups: MarkGroup[], options: MarkingCallbacks<number>) => void;
-  };
-  clear: {
-    isPending: boolean;
-    mutate: (groups: ClearGroup[], options: MarkingCallbacks<void>) => void;
-  };
-};
-type ClearGroup = ClearCompanyDayInput["groups"][number];
-type MarkingCallbacks<T> = {
-  onSuccess: (result: T) => void;
-  onError: (error: Error) => void;
-};
-
-/** A row's error: from the server (`details.employeeId`) or the form check. */
-type RowError = { message: string; field?: TimesField };
-
-function isTimesField(value: unknown): value is TimesField {
-  return TIMES_FIELDS.some((field) => field === value);
-}
-
 /** Decimal hours of the row's overtime lines, for the OT button. */
 function overtimeTotal(draft: EmployeeRowDraft): string | null {
   let hundredths = 0;
@@ -184,215 +119,6 @@ function overtimeTotal(draft: EmployeeRowDraft): string | null {
       hundredths += Math.round(hours * 100);
   }
   return hundredths > 0 ? String(hundredths / 100) : null;
-}
-
-function SimpleSelect({
-  id,
-  label,
-  value,
-  items,
-  onChange,
-  className,
-}: {
-  id?: string;
-  label: string;
-  value: string;
-  items: { value: string; label: string }[];
-  onChange: (value: string) => void;
-  className?: string;
-}) {
-  return (
-    <Select
-      items={items}
-      value={value}
-      onValueChange={(next) => {
-        if (next != null) onChange(next);
-      }}
-    >
-      <SelectTrigger
-        id={id}
-        aria-label={label}
-        className={cn("h-11 w-full", className)}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent
-        align="start"
-        alignItemWithTrigger={false}
-        aria-label={label}
-      >
-        {items.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
-}
-
-function OvertimeLines({
-  index,
-  row,
-  sheet,
-  form,
-  financial,
-}: {
-  index: number;
-  row: MarkingRow;
-  sheet: MarkingSheet;
-  form: Form;
-  financial: boolean;
-}) {
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: `rows.${index}.overtime`,
-  });
-  const lines = useWatch({
-    control: form.control,
-    name: `rows.${index}.overtime`,
-  });
-  const categories = [
-    { value: NO_CATEGORY, label: "No category" },
-    ...sheet.labourCategories.map((item) => ({
-      value: item.id,
-      label: item.name,
-    })),
-  ];
-  // A category the line already has but the picker no longer offers.
-  for (const line of lines)
-    if (
-      line.labourCategoryId !== "" &&
-      !categories.some((item) => item.value === line.labourCategoryId)
-    )
-      categories.push({
-        value: line.labourCategoryId,
-        label: "Other category",
-      });
-  return (
-    <div className="bg-muted/40 space-y-3 rounded-lg border p-3">
-      {fields.length === 0 ? (
-        <p className="text-muted-foreground text-sm">No overtime.</p>
-      ) : null}
-      {fields.map((field, line) => (
-        <div
-          key={field.id}
-          className="grid grid-cols-2 gap-2 sm:grid-cols-[minmax(8rem,1fr)_6rem_8rem_auto] sm:items-end"
-        >
-          {lines[line]?.fromTimes === true ? (
-            <p className="text-muted-foreground col-span-2 flex flex-wrap items-center gap-2 text-xs sm:col-span-4">
-              <Badge variant="secondary">From times</Badge>
-              Follows check-in and check-out. Change the hours to set them
-              yourself.
-            </p>
-          ) : null}
-          <div className="col-span-2 space-y-1 sm:col-span-1">
-            <Label
-              htmlFor={`ot-${row.key}-${String(line)}-category`}
-              className="text-xs"
-            >
-              Labour Category
-            </Label>
-            <SimpleSelect
-              id={`ot-${row.key}-${String(line)}-category`}
-              label={`${row.label} overtime ${String(line + 1)} category`}
-              value={categoryValue(lines[line]?.labourCategoryId)}
-              items={categories}
-              onChange={(value) => {
-                form.setValue(
-                  `rows.${index}.overtime.${line}.labourCategoryId`,
-                  value === NO_CATEGORY ? "" : value,
-                  { shouldDirty: true },
-                );
-              }}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label
-              htmlFor={`ot-${row.key}-${String(line)}-hours`}
-              className="text-xs"
-              required={lines[line]?.fromTimes !== true}
-            >
-              Hours
-            </Label>
-            <Input
-              id={`ot-${row.key}-${String(line)}-hours`}
-              aria-label={`${row.label} overtime ${String(line + 1)} hours`}
-              aria-required={lines[line]?.fromTimes !== true}
-              inputMode="decimal"
-              className="h-11"
-              value={lines[line]?.hours ?? ""}
-              onChange={(event) => {
-                form.setValue(
-                  `rows.${index}.overtime.${line}.hours`,
-                  event.target.value,
-                  { shouldDirty: true },
-                );
-                // Typed hours no longer follow the times (ADR CM-0011).
-                if (lines[line]?.fromTimes === true)
-                  form.setValue(
-                    `rows.${index}.overtime.${line}.fromTimes`,
-                    false,
-                    { shouldDirty: true },
-                  );
-              }}
-            />
-          </div>
-          <div className="space-y-1">
-            <Label
-              htmlFor={
-                financial ? `ot-${row.key}-${String(line)}-rate` : undefined
-              }
-              className="text-xs"
-            >
-              Rate / hour
-            </Label>
-            {financial ? (
-              <MoneyInput
-                id={`ot-${row.key}-${String(line)}-rate`}
-                aria-label={`${row.label} overtime ${String(line + 1)} rate`}
-                className="h-11"
-                value={lines[line]?.rate ?? ""}
-                onChange={(event) => {
-                  form.setValue(
-                    `rows.${index}.overtime.${line}.rate`,
-                    event.target.value,
-                    { shouldDirty: true },
-                  );
-                }}
-              />
-            ) : (
-              <p className="text-muted-foreground flex h-11 items-center text-sm">
-                Employee&apos;s OT wage
-              </p>
-            )}
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-11"
-            aria-label={`Remove ${row.label} overtime ${String(line + 1)}`}
-            onClick={() => {
-              remove(line);
-            }}
-          >
-            <Trash2 />
-          </Button>
-        </div>
-      ))}
-      <Button
-        type="button"
-        variant="outline"
-        className="h-10"
-        onClick={() => {
-          append(newOvertimeLine(row));
-        }}
-      >
-        <Plus /> Add overtime line
-      </Button>
-    </div>
-  );
 }
 
 /** Which Project a row of the company-wide sheet is for. */
@@ -463,7 +189,7 @@ function SheetRow({
   row: MarkingRow;
   sheet: MarkingSheet;
   date: string;
-  form: Form;
+  form: SheetForm;
   financial: boolean;
   selected: boolean;
   onSelect: (on: boolean) => void;
@@ -671,102 +397,6 @@ function SheetRow({
   );
 }
 
-function ClearDayDialog({
-  open,
-  onOpenChange,
-  clear,
-  date,
-  rows,
-  onCleared,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  clear: MarkingApi["clear"];
-  date: string;
-  rows: MarkingRow[];
-  onCleared: (count: number) => void;
-}) {
-  const [error, setError] = useState<string>();
-  return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>
-            Clear {rows.length} Employee{rows.length === 1 ? "" : "s"}&apos;
-            day?
-          </AlertDialogTitle>
-          <AlertDialogDescription>
-            Their attendance for {date} is removed and its wages are taken off
-            their balances.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <FormAlert message={error} />
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={clear.isPending}
-            onClick={() => {
-              const groups = new Map<string | null, ClearGroup>();
-              for (const row of rows) {
-                if (row.attendance == null) continue;
-                const group = groups.get(row.projectId) ?? {
-                  projectId: row.projectId,
-                  employeeIds: [],
-                  expected: {},
-                };
-                groups.set(row.projectId, group);
-                group.employeeIds.push(row.employeeId);
-                group.expected[row.employeeId] = row.attendance.updatedAt;
-              }
-              clear.mutate([...groups.values()], {
-                onSuccess: () => {
-                  onOpenChange(false);
-                  onCleared(rows.length);
-                },
-                onError: (failure) => {
-                  setError(
-                    failure instanceof QueryHttpError
-                      ? failure.message
-                      : "Something went wrong. Please try again.",
-                  );
-                },
-              });
-            }}
-          >
-            Clear day
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}
-
-/** The row an error is about, by its `details` Employee and Project. */
-function errorRow(
-  rows: readonly MarkingRow[],
-  details: unknown,
-): MarkingRow | undefined {
-  if (
-    details == null ||
-    typeof details !== "object" ||
-    !("employeeId" in details)
-  )
-    return undefined;
-  const { employeeId } = details;
-  const own = rows.filter((row) => row.employeeId === employeeId);
-  const projectId = "projectId" in details ? details.projectId : undefined;
-  return own.find((row) => row.projectId === projectId) ?? own[0];
-}
-
-/** `details.field` when it names one of the row's time fields. */
-function timesFieldOf(details: unknown): TimesField | undefined {
-  if (details != null && typeof details === "object" && "field" in details)
-    return isTimesField(details.field) ? details.field : undefined;
-  return undefined;
-}
-
 /**
  * The marking sheet for one date: a row per Employee with status buttons,
  * Paid Leave on Leave, shift and overtime lines; check-in, check-out and
@@ -797,31 +427,8 @@ export function EmployeeMarkingSheet({
   onSaved: (message: string) => void;
 }) {
   const financial = sheet.totals.earned != null;
-  const { control, setValue, handleSubmit, getValues } =
-    useForm<EmployeeSheetFormValues>({
-      resolver: zodResolver(employeeSheetFormSchema),
-      defaultValues: employeeSheetDefaults(sheet),
-    });
-  const apply: Form["apply"] = (index, change) => {
-    const before = getValues(`rows.${index}`);
-    const after = change(before);
-    const dirty = { shouldDirty: true };
-    if (after.status !== before.status)
-      setValue(`rows.${index}.status`, after.status, dirty);
-    if (after.isPaidLeave !== before.isPaidLeave)
-      setValue(`rows.${index}.isPaidLeave`, after.isPaidLeave, dirty);
-    if (after.shift !== before.shift)
-      setValue(`rows.${index}.shift`, after.shift, dirty);
-    if (after.checkIn !== before.checkIn)
-      setValue(`rows.${index}.checkIn`, after.checkIn, dirty);
-    if (after.checkOut !== before.checkOut)
-      setValue(`rows.${index}.checkOut`, after.checkOut, dirty);
-    if (after.breakMinutes !== before.breakMinutes)
-      setValue(`rows.${index}.breakMinutes`, after.breakMinutes, dirty);
-    if (JSON.stringify(after.overtime) !== JSON.stringify(before.overtime))
-      setValue(`rows.${index}.overtime`, after.overtime, dirty);
-  };
-  const form: Form = { control, setValue, apply };
+  const { form, handleSubmit, getValues } = useSheetForm(sheet);
+  const { control, apply } = form;
   const rows = useWatch({ control, name: "rows" });
   const { mark, clear } = api;
   const company = sheet.employees.some((row) => row.place != null);
@@ -926,42 +533,7 @@ export function EmployeeMarkingSheet({
       });
     },
     (errors) => {
-      const found: Record<string, RowError> = {};
-      const values = getValues();
-      type LineError = {
-        hours?: { message?: string };
-        rate?: { message?: string };
-      };
-      type FieldErrors = {
-        overtime?: { message?: string } & Partial<Record<number, LineError>>;
-      } & Partial<Record<TimesField, { message?: string }>>;
-      const fieldErrors = (errors.rows ?? []) as unknown as Partial<
-        Record<number, FieldErrors>
-      >;
-      values.rows.forEach((draft, index) => {
-        const rowError = fieldErrors[index];
-        if (rowError == null) return;
-        const field = TIMES_FIELDS.find(
-          (name) => rowError[name]?.message != null,
-        );
-        if (field != null) {
-          found[draft.key] = {
-            message: rowError[field]?.message ?? "Check the times.",
-            field,
-          };
-          return;
-        }
-        const lines = draft.overtime.map((_, at) => rowError.overtime?.[at]);
-        const line = lines.find((item) => item != null);
-        found[draft.key] = {
-          message:
-            rowError.overtime?.message ??
-            line?.hours?.message ??
-            line?.rate?.message ??
-            "Check this row.",
-        };
-      });
-      setRowErrors(found);
+      setRowErrors(sheetRowErrors(getValues(), errors));
       setFormError("Some rows need fixing.");
     },
   );

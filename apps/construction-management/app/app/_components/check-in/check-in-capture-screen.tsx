@@ -2,12 +2,8 @@
 
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, CircleAlert, WifiOff } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { parseAsString, useQueryState } from "nuqs";
 import {
   Suspense,
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -17,7 +13,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { Alert, AlertDescription, AlertTitle } from "@repo/ui/components/alert";
-import { Button, buttonVariants } from "@repo/ui/components/button";
+import { Button } from "@repo/ui/components/button";
 import { Label } from "@repo/ui/components/label";
 import {
   Select,
@@ -41,13 +37,12 @@ import {
 } from "@/src/queries/check-ins";
 import { QueryHttpError } from "@/src/queries/http";
 
-import { CheckInAvatar } from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-avatar";
+import { CheckInAvatar } from "@/app/app/_components/check-in/check-in-avatar";
 import {
   ACTION_LABELS,
-  checkInFindPath,
   personLine,
   stateSentence,
-} from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-format";
+} from "@/app/app/_components/check-in/check-in-format";
 
 import { CameraCaptureError } from "@/app/app/_components/camera/camera-frame";
 import { CaptureCameraPanel } from "@/app/app/_components/camera/capture-camera-panel";
@@ -63,7 +58,6 @@ import {
   useCamera,
   type CapturedPhoto,
 } from "@/app/app/_components/camera/use-camera";
-import type { AppHref } from "@/lib/page-href";
 
 export const PRIVACY_LINE =
   "A photo and this device's location are saved with the entry.";
@@ -128,23 +122,6 @@ function useEscape(onEscape: () => void) {
   }, [onEscape]);
 }
 
-function BackLink({ href }: { href: AppHref }) {
-  return (
-    <Link
-      href={href}
-      replace
-      className={buttonVariants({
-        variant: "ghost",
-        size: "lg",
-        className: "-ml-3 px-3",
-      })}
-    >
-      <ArrowLeft aria-hidden="true" />
-      Back
-    </Link>
-  );
-}
-
 function ProblemAlert({
   problem,
   onRetake,
@@ -175,19 +152,29 @@ function ProblemAlert({
   );
 }
 
+/** Who is checked in and where, and how the screen is left. */
+export type CheckInCaptureProps = {
+  /** Null: an Employee on no Project (ADR CM-0058). */
+  projectId: string | null;
+  kind: CheckInKind;
+  personId: string;
+  /** Where the screen was opened from, in words: "search", "list". */
+  backTo: string;
+  /** Left without an entry. Must not change between renders. */
+  onBack: () => void;
+  /** After an entry was confirmed. Must not change between renders. */
+  onDone: () => void;
+};
+
 function Capture({
   projectId,
   kind,
   personId,
-  back,
+  backTo,
+  onBack,
+  onDone,
   labelId,
-}: {
-  projectId: string;
-  kind: CheckInKind;
-  personId: string;
-  back: AppHref;
-  labelId: string;
-}) {
+}: CheckInCaptureProps & { labelId: string }) {
   const { data, dataUpdatedAt } = useSuspenseQuery(
     checkInPersonQuery(projectId, kind, personId),
   );
@@ -204,7 +191,6 @@ function Capture({
     };
   }, []);
   const record = useRecordCheckIn();
-  const router = useRouter();
 
   const defaultAction: CheckInAction =
     person.state.status === "in" ? "check_out" : "check_in";
@@ -217,14 +203,7 @@ function Capture({
     photo: CapturedPhoto;
   } | null>(null);
 
-  const finish = useCallback(() => {
-    router.replace(checkInFindPath(projectId));
-  }, [router, projectId]);
-  const leave = useCallback(() => {
-    if (done == null) router.replace(back);
-    else finish();
-  }, [done, router, back, finish]);
-  useEscape(leave);
+  useEscape(done == null ? onBack : onDone);
 
   const send = (input: RecordCheckInInput, photo: CapturedPhoto) => {
     setProblem(null);
@@ -420,7 +399,8 @@ function Capture({
               : done.photo.previewUrl
           }
           timeZone={timeZone}
-          onDone={finish}
+          backTo={backTo}
+          onDone={onDone}
         />
       )}
     </>
@@ -474,17 +454,7 @@ function Screen({
  * or Check Out, the location and today's entries; the photo is taken at
  * the moment of submitting.
  */
-export function CheckInCaptureScreen({
-  projectId,
-  kind,
-  personId,
-}: {
-  projectId: string;
-  kind: CheckInKind;
-  personId: string;
-}) {
-  const [q] = useQueryState("q", parseAsString.withDefault(""));
-  const back = checkInFindPath(projectId, q);
+export function CheckInCaptureScreen(props: CheckInCaptureProps) {
   const labelId = useId();
   const isClient = useIsClient();
   if (!isClient) return null;
@@ -496,16 +466,19 @@ export function CheckInCaptureScreen({
         )}
       >
         <header className="flex items-center">
-          <BackLink href={back} />
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            className="-ml-3 px-3"
+            onClick={props.onBack}
+          >
+            <ArrowLeft aria-hidden="true" />
+            Back
+          </Button>
         </header>
         <Suspense fallback={<CaptureSkeleton />}>
-          <Capture
-            projectId={projectId}
-            kind={kind}
-            personId={personId}
-            back={back}
-            labelId={labelId}
-          />
+          <Capture {...props} labelId={labelId} />
         </Suspense>
       </div>
     </Screen>,

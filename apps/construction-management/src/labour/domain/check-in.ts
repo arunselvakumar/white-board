@@ -423,6 +423,39 @@ export function compareWithFence(
   return { outsideFence: true, metresOutside: Math.max(1, Math.round(beyond)) };
 }
 
+/**
+ * The Branch or Site a location was taken at: the nearest one it is inside
+ * of, by the fence rule above; null when it is inside none (ADR CM-0058).
+ */
+export function placeNameAt(
+  fix: DeviceFix | null,
+  fences: readonly SiteFence[],
+): string | null {
+  if (fix == null) return null;
+  let nearest: { name: string; metres: number } | null = null;
+  for (const fence of fences) {
+    if (compareWithFence(fence, fix)?.outsideFence !== false) continue;
+    const metres = haversineMetres(fence, fix);
+    if (nearest == null || metres < nearest.metres)
+      nearest = { name: fence.name, metres };
+  }
+  return nearest?.name ?? null;
+}
+
+/**
+ * The entries a day's In and Out come from: the first Check In, and the
+ * last entry when it is a Check Out. Oldest first; live entries only.
+ */
+export function dayEnds<Entry extends Pick<LiveEntry, "action">>(
+  entries: readonly Entry[],
+): { checkIn: Entry | null; checkOut: Entry | null } {
+  const last = entries.at(-1);
+  return {
+    checkIn: entries.find((entry) => entry.action === "check_in") ?? null,
+    checkOut: last?.action === "check_out" ? last : null,
+  };
+}
+
 /** A void needs a reason a person can read later. */
 export function voidReason(raw: string): string {
   const reason = raw.trim();

@@ -28,6 +28,7 @@ import {
   dayEffect,
   dayKeptNote,
   decideEntry,
+  defaultAction,
   personState,
   readDeviceFix,
   timesFromEntries,
@@ -69,7 +70,8 @@ export type CheckInPersonRecord = {
 export type CheckInEntry = {
   id: string;
   workspaceId: string;
-  projectId: string;
+  /** Null: an Employee checked in under no Project (ADR CM-0058). */
+  projectId: string | null;
   kind: CheckInPersonKind;
   personId: string;
   action: CheckInAction;
@@ -106,8 +108,8 @@ export type PersonStanding = { last: LiveEntry | null; entriesToday: number };
  * written one at a time.
  */
 export type CheckInTransaction = {
-  /** The person's last live entry on the Project. */
-  lastLive(projectId: string): Promise<LiveEntry | null>;
+  /** The person's last live entry on the Project, or under none (null). */
+  lastLive(projectId: string | null): Promise<LiveEntry | null>;
   entry(id: string): Promise<CheckInEntry | null>;
   /** The entry, its photo's `stored_files` row and the audit event. */
   insert(
@@ -122,18 +124,22 @@ export type CheckInTransaction = {
     audit: AuditEvent,
   ): Promise<boolean>;
   /** The person's live entries of an attendance day on the Project, oldest first. */
-  liveEntriesOn(projectId: string, date: CalendarDate): Promise<LiveEntry[]>;
+  liveEntriesOn(
+    projectId: string | null,
+    date: CalendarDate,
+  ): Promise<LiveEntry[]>;
   /** The Employee, share-locked against a delete; null when deleted. */
   employee(employeeId: string): Promise<AttendanceEmployee | null>;
-  onProject(
+  /** At the place that day: on the Project, or (null) on none at all. */
+  isAt(
     employeeId: string,
-    projectId: string,
+    projectId: string | null,
     date: CalendarDate,
   ): Promise<boolean>;
   /** The live day, its row locked until the transaction ends. */
   day(
     employeeId: string,
-    projectId: string,
+    projectId: string | null,
     date: CalendarDate,
   ): Promise<StoredLabourDay | null>;
   /** As the sheet saves a day: row, overtime, ledger and audit. */
@@ -154,10 +160,14 @@ export type CheckInStore = {
     person: CheckInPersonRecord;
     employee: AttendanceEmployee;
   } | null>;
-  employeeOnProject(
+  /**
+   * Whether the Employee was at the place on `date`: on the Project, or,
+   * for null, joined and on no live Project (ADR CM-0058).
+   */
+  employeeIsAt(
     workspaceId: string,
     employeeId: string,
-    projectId: string,
+    projectId: string | null,
     date: CalendarDate,
   ): Promise<boolean>;
   /** Active Employees on the Project on `date`, whatever their Role. */
@@ -181,10 +191,10 @@ export type CheckInStore = {
     workspaceId: string,
     projectId: string,
   ): Promise<CheckInPersonRecord[]>;
-  /** Where one person stands on the Project. */
+  /** Where one person stands on the Project, or under none (null). */
   standing(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     person: { kind: CheckInPersonKind; id: string },
     today: CalendarDate,
   ): Promise<PersonStanding>;
@@ -202,7 +212,7 @@ export type CheckInStore = {
   /** A person's entries of these attendance days, oldest first, voided ones too. */
   entriesOf(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     person: { kind: CheckInPersonKind; id: string },
     dates: readonly CalendarDate[],
   ): Promise<CheckInEntry[]>;
@@ -252,7 +262,7 @@ export type CheckInPersonReadModel = {
 
 export type CheckInEntryReadModel = {
   id: string;
-  projectId: string;
+  projectId: string | null;
   kind: CheckInPersonKind;
   personId: string;
   personName: string;
@@ -304,7 +314,8 @@ export type CheckInViewer = {
 export type RecordCheckInInput = {
   workspaceId: string;
   userId: string;
-  projectId: string;
+  /** Null checks in an Employee who is on no Project (ADR CM-0058). */
+  projectId: string | null;
   kind: CheckInPersonKind;
   personId: string;
   action: CheckInAction;
@@ -405,6 +416,24 @@ export class CheckInHandlers {
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
+  private async assertPlace(
+    workspaceId: string,
+    projectId: string | null,
+    kind: CheckInPersonKind,
+  ): Promise<void> {
+    if (projectId != null) {
+      await this.assertProject(workspaceId, projectId);
+      return;
+    }
+    // A Vendor is checked in at a Project they are assigned to.
+    if (kind !== "employee")
+      throw new DomainError(
+        "PROJECT_REQUIRED",
+        "Choose the Project to check a Vendor in.",
+        { details: { field: "projectId" } },
+      );
+  }
+
   private async assertProject(
     workspaceId: string,
     projectId: string,
@@ -416,12 +445,12 @@ export class CheckInHandlers {
 
   private async context(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
   ): Promise<CheckInContext & { fence: SiteFence | null }> {
     const now = this.clock();
     const [timeZone, fence] = await Promise.all([
       this.store.timeZone(workspaceId),
-      this.fences.ofProject(workspaceId, projectId),
+      projectId == null ? null : this.fences.ofProject(workspaceId, projectId),
     ]);
     return {
       now,
@@ -454,14 +483,17 @@ export class CheckInHandlers {
   /**
    * The person, refused unless they may be checked in on the Project on
    * `date`: a live, active Employee on the Project that day; a live, active
-   * Vendor assigned to it.
+   * Vendor assigned to it. Under no Project, an Employee who was on none, or
+   * whose day already began there (`last`): put on a Project since, they
+   * can still be checked out.
    */
   private async checkable(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     kind: CheckInPersonKind,
     personId: string,
     date: CalendarDate,
+    last: LiveEntry | null,
   ): Promise<{
     person: CheckInPersonRecord;
     employee: AttendanceEmployee | null;
@@ -476,19 +508,13 @@ export class CheckInHandlers {
           `${person.name} is inactive. Activate them on their Employee page to check them in.`,
         );
       if (
-        !(await this.store.employeeOnProject(
-          workspaceId,
-          personId,
-          projectId,
-          date,
-        ))
+        !beganThere(projectId, last, date) &&
+        !(await this.store.employeeIsAt(workspaceId, personId, projectId, date))
       )
-        throw new DomainError(
-          "EMPLOYEE_NOT_ON_PROJECT",
-          `${person.name} is not on this Project.`,
-        );
+        throw notAtPlace(person.name, projectId);
       return { person, employee };
     }
+    if (projectId == null) throw new Error("unreachable");
     const found = await this.store.vendor(workspaceId, personId, projectId);
     if (found == null)
       throw notFound("VENDOR_NOT_FOUND", "This Vendor was not found.");
@@ -531,7 +557,7 @@ export class CheckInHandlers {
 
   private async personNow(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     person: CheckInPersonRecord,
     now: Date,
     today: CalendarDate,
@@ -635,7 +661,7 @@ export class CheckInHandlers {
     tx: CheckInTransaction,
     input: {
       employeeId: string;
-      projectId: string;
+      projectId: string | null;
       date: CalendarDate;
       cause: CheckInAction | "void";
       timeZone: string;
@@ -765,7 +791,7 @@ export class CheckInHandlers {
     day: CheckInDayReadModel | null;
   }> {
     const { workspaceId, projectId, kind, personId, action } = input;
-    await this.assertProject(workspaceId, projectId);
+    await this.assertPlace(workspaceId, projectId, kind);
     const photo = readPhoto(input.photo);
     const fix = readDeviceFix(input.location ?? {});
     const { now, timeZone, today, fence } = await this.context(
@@ -775,12 +801,17 @@ export class CheckInHandlers {
     const who = { kind, id: personId };
 
     // A first look without the lock: a refusal or a repeat uploads nothing.
+    const { last } = await this.store.standing(
+      workspaceId,
+      projectId,
+      who,
+      today,
+    );
     let peek: EntryDecision | DomainError;
     try {
       peek = decideEntry({
         action,
-        last: (await this.store.standing(workspaceId, projectId, who, today))
-          .last,
+        last,
         now,
         today,
       });
@@ -794,6 +825,7 @@ export class CheckInHandlers {
       kind,
       personId,
       peek instanceof DomainError ? today : peek.attendanceDate,
+      last,
     );
     if (peek instanceof DomainError) throw peek;
     if (peek.kind === "repeat")
@@ -818,21 +850,20 @@ export class CheckInHandlers {
         // entries are written in the order their times say, however long
         // a photo took to upload.
         const at = this.clock();
+        const previous = await tx.lastLive(projectId);
         const decision = decideEntry({
           action,
-          last: await tx.lastLive(projectId),
+          last: previous,
           now: at,
           today: todayIn(timeZone, at),
         });
         if (decision.kind === "repeat") return { repeated: decision.entryId };
         if (
           kind === "employee" &&
-          !(await tx.onProject(personId, projectId, decision.attendanceDate))
+          !beganThere(projectId, previous, decision.attendanceDate) &&
+          !(await tx.isAt(personId, projectId, decision.attendanceDate))
         )
-          throw new DomainError(
-            "EMPLOYEE_NOT_ON_PROJECT",
-            `${found.person.name} is not on this Project.`,
-          );
+          throw notAtPlace(found.person.name, projectId);
         const entry: CheckInEntry = {
           id: newId(at.getTime()),
           workspaceId,
@@ -922,7 +953,7 @@ export class CheckInHandlers {
   /** The answer to a repeat: the entry already there; nothing was written. */
   private async repeatOf(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     person: CheckInPersonRecord,
     entryId: string,
     now: Date,
@@ -1028,7 +1059,7 @@ export class CheckInHandlers {
     if (entry.kind === "employee") {
       const found = await this.store.employee(workspaceId, entry.personId);
       if (found != null) return found.person;
-    } else {
+    } else if (entry.projectId != null) {
       const found = await this.store.vendor(
         workspaceId,
         entry.personId,
@@ -1122,7 +1153,7 @@ export class CheckInHandlers {
    */
   async capture(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     kind: CheckInPersonKind,
     personId: string,
     viewer: CheckInViewer,
@@ -1133,7 +1164,7 @@ export class CheckInHandlers {
         entries: CheckInEntryReadModel[];
       }
   > {
-    await this.assertProject(workspaceId, projectId);
+    await this.assertPlace(workspaceId, projectId, kind);
     const { fence: _fence, ...context } = await this.context(
       workspaceId,
       projectId,
@@ -1157,6 +1188,7 @@ export class CheckInHandlers {
       kind,
       personId,
       openDate ?? today,
+      standing.last,
     );
     const [role, entries] = await Promise.all([
       this.roleOf(workspaceId, found.person),
@@ -1171,6 +1203,65 @@ export class CheckInHandlers {
       ...context,
       ...viewer,
       person: this.personModel(found.person, role, standing, now, today),
+      entries: await this.entryModels(workspaceId, entries),
+    };
+  }
+
+  /**
+   * One Employee's entries of any attendance day at one place, oldest first,
+   * voided ones included, and what may be recorded next: null when the day
+   * is neither today nor still open, or they may not be checked in there
+   * (ADR CM-0058). Unlike the capture screen it refuses nobody, so a past
+   * day stays readable after the Employee left the Project.
+   */
+  async employeeDay(
+    workspaceId: string,
+    projectId: string | null,
+    employeeId: string,
+    rawDate: string,
+    viewer: CheckInViewer,
+  ): Promise<
+    CheckInContext &
+      CheckInViewer & {
+        date: CalendarDate;
+        next: CheckInAction | null;
+        entries: CheckInEntryReadModel[];
+      }
+  > {
+    const date = assertCalendarDate(rawDate, "DATE_INVALID");
+    const { fence: _fence, ...context } = await this.context(
+      workspaceId,
+      projectId,
+    );
+    const { now, today } = context;
+    const who = { kind: "employee" as const, id: employeeId };
+    const [{ last }, entries] = await Promise.all([
+      this.store.standing(workspaceId, projectId, who, today),
+      this.store.entriesOf(workspaceId, projectId, who, [date]),
+    ]);
+    const state = personState(last, now, today);
+    const openDate = state.status === "in" ? state.attendanceDate : null;
+    let next: CheckInAction | null = null;
+    if (date === today || date === openDate)
+      try {
+        await this.assertPlace(workspaceId, projectId, "employee");
+        await this.checkable(
+          workspaceId,
+          projectId,
+          "employee",
+          employeeId,
+          openDate ?? today,
+          last,
+        );
+        next = defaultAction(state);
+      } catch (error) {
+        if (!(error instanceof DomainError)) throw error;
+      }
+    return {
+      ...context,
+      ...viewer,
+      date,
+      next,
       entries: await this.entryModels(workspaceId, entries),
     };
   }
@@ -1253,11 +1344,11 @@ export class CheckInHandlers {
    */
   async recordPhoto(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     kind: CheckInPersonKind,
     personId: string,
   ): Promise<StoredObject> {
-    await this.assertProject(workspaceId, projectId);
+    await this.assertPlace(workspaceId, projectId, kind);
     let photoKey: string | null;
     if (kind === "employee") {
       const found = await this.store.employee(workspaceId, personId);
@@ -1268,13 +1359,13 @@ export class CheckInHandlers {
       );
       // Today or yesterday: a night shift's Employee is still shown.
       const on =
-        (await this.store.employeeOnProject(
+        (await this.store.employeeIsAt(
           workspaceId,
           personId,
           projectId,
           today,
         )) ||
-        (await this.store.employeeOnProject(
+        (await this.store.employeeIsAt(
           workspaceId,
           personId,
           projectId,
@@ -1283,6 +1374,7 @@ export class CheckInHandlers {
       if (!on) throw photoNotFound();
       photoKey = found.person.photoKey;
     } else {
+      if (projectId == null) throw photoNotFound();
       const found = await this.store.vendor(workspaceId, personId, projectId);
       if (found == null)
         throw notFound("VENDOR_NOT_FOUND", "This Vendor was not found.");
@@ -1294,6 +1386,31 @@ export class CheckInHandlers {
     if (object == null) throw photoNotFound();
     return object;
   }
+}
+
+/**
+ * Their day under no Project already began: it is finished there even if
+ * they were put on a Project meanwhile (as the sheet lets its day be
+ * changed, ADR CM-0057 §4).
+ */
+function beganThere(
+  projectId: string | null,
+  last: LiveEntry | null,
+  date: CalendarDate,
+): boolean {
+  return projectId == null && last?.attendanceDate === date;
+}
+
+function notAtPlace(name: string, projectId: string | null): DomainError {
+  return projectId == null
+    ? new DomainError(
+        "EMPLOYEE_NOT_WITHOUT_PROJECT",
+        `${name} is on a Project, or has not joined yet. Reload to see where to check them in.`,
+      )
+    : new DomainError(
+        "EMPLOYEE_NOT_ON_PROJECT",
+        `${name} is not on this Project.`,
+      );
 }
 
 function employeeNotFound(): DomainError {

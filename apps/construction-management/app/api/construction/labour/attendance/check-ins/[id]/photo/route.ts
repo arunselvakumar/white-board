@@ -1,5 +1,4 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import {
   isResponse,
   requireCompanySession,
@@ -7,7 +6,10 @@ import {
 import { imageResponse } from "@/app/api/_lib/uploads";
 
 import { ConstructionLabourCheckInParamsModel } from "../../check-in-models";
-import { checkInHandlers as handlers } from "../../handlers";
+import {
+  checkInHandlers as handlers,
+  requireCheckInAccess,
+} from "../../handlers";
 
 export const dynamic = "force-dynamic";
 
@@ -28,9 +30,11 @@ export async function GET(
     const signedIn = await requireCompanySession(request);
     if (isResponse(signedIn)) return signedIn;
     const entry = await handlers.find(signedIn.workspaceId, id);
-    const session = await requireAccess(request, "labour.attendance", "read", {
-      projectId: entry.projectId,
-    });
+    const session = await requireCheckInAccess(
+      request,
+      "read",
+      entry.projectId,
+    );
     if (isResponse(session)) return session;
     return imageResponse(await handlers.photo(session.workspaceId, id));
   } catch (error) {

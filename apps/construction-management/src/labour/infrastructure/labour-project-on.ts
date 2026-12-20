@@ -39,6 +39,51 @@ export async function onProjectOn(
 }
 
 /**
+ * Whether the Employee was under no Project on `date` (ADR CM-0058), by the
+ * company-wide sheet's rule (ADR CM-0057): joined by then, and on no live
+ * Project. A deleted Project counts as none.
+ */
+export async function onNoProjectOn(
+  db: Pick<
+    PrismaClient | Prisma.TransactionClient,
+    | "constructionLabourEmployee"
+    | "constructionLabourEmployeeTransfer"
+    | "constructionProjectsProject"
+  >,
+  workspaceId: string,
+  employeeId: string,
+  date: CalendarDate,
+): Promise<boolean> {
+  const day = calendarDateToDb(date);
+  const joined = await db.constructionLabourEmployee.findFirst({
+    where: {
+      id: employeeId,
+      workspaceId,
+      deletedAt: null,
+      joiningDate: { lte: day },
+    },
+    select: { id: true },
+  });
+  if (joined == null) return false;
+  const rows = await db.constructionLabourEmployeeTransfer.findMany({
+    where: { workspaceId, employeeId, transferDate: { lte: day } },
+    orderBy: [{ transferDate: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: { fromProjectId: true, toProjectId: true },
+  });
+  const on = new Set<string>();
+  for (const { fromProjectId, toProjectId } of rows) {
+    if (fromProjectId != null) on.delete(fromProjectId);
+    if (toProjectId != null) on.add(toProjectId);
+  }
+  if (on.size === 0) return true;
+  const live = await db.constructionProjectsProject.findFirst({
+    where: { workspaceId, id: { in: [...on] }, deletedAt: null },
+    select: { id: true },
+  });
+  return live == null;
+}
+
+/**
  * The active Employees on a Project on `date`, whatever their Role (ADR
  * CM-0055 §3): joined by then, and the latest history row on or before it
  * that names the Project moves them onto it. Their other Projects do not

@@ -9,9 +9,9 @@ import type { RecordCheckInResult } from "@/src/queries/check-ins";
 import {
   fenceSentence,
   formatTime,
-} from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-format";
+} from "@/app/app/_components/check-in/check-in-format";
 
-/** How long the confirmation stays before going back to the search. */
+/** How long the confirmation stays before going back. */
 export const CONFIRMATION_MS = 4000;
 
 /** "Checked in at 10:02 am", or "Already recorded at 10:02 am" for a repeat. */
@@ -33,12 +33,15 @@ export function CaptureConfirmation({
   result,
   photoUrl,
   timeZone,
+  backTo,
   onDone,
 }: {
   result: RecordCheckInResult;
   /** Null when there is no photo to show (a repeat of an entry whose photo is gone). */
   photoUrl: string | null;
   timeZone: string;
+  /** Where Done goes, in words. */
+  backTo: string;
   onDone: () => void;
 }) {
   const done = useRef<HTMLButtonElement>(null);
@@ -56,7 +59,7 @@ export function CaptureConfirmation({
         ref={done}
         type="button"
         variant="ghost"
-        aria-label="Done, back to the search"
+        aria-label={`Done, back to the ${backTo}`}
         className="absolute inset-0 size-full rounded-none hover:bg-transparent focus-visible:ring-0"
         onClick={onDone}
       />
@@ -89,7 +92,7 @@ export function CaptureConfirmation({
           </p>
         )}
         <p className="text-muted-foreground text-sm">
-          Tap anywhere to go back to the search.
+          Tap anywhere to go back to the {backTo}.
         </p>
       </div>
     </div>

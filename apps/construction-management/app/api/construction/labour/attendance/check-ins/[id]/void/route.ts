@@ -1,11 +1,9 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import {
   isResponse,
   requireCompanySession,
 } from "@/app/api/_lib/require-session";
 
-import { can } from "@/src/shared-kernel/access";
 import { forbidden } from "@/src/shared-kernel/domain-error";
 
 import {
@@ -15,9 +13,11 @@ import {
 } from "../../check-in-models";
 import {
   checkInHandlers as handlers,
+  requireCheckInAccess,
   toDayResponse,
   toEntryResponse,
   toPersonResponse,
+  viewerOf,
 } from "../../handlers";
 
 export const dynamic = "force-dynamic";
@@ -49,18 +49,15 @@ export async function POST(
     const signedIn = await requireCompanySession(request);
     if (isResponse(signedIn)) return signedIn;
     const entry = await handlers.find(signedIn.workspaceId, id);
-    const session = await requireAccess(
+    const session = await requireCheckInAccess(
       request,
-      "labour.attendance",
       "delete",
-      { projectId: entry.projectId },
+      entry.projectId,
     );
     if (isResponse(session)) return session;
     if (
       entry.kind === "employee" &&
-      !can(session.access, "labour.attendance", "update", {
-        projectId: entry.projectId,
-      })
+      !viewerOf(session.access, entry.projectId).canVoidEmployee
     )
       throw forbidden(
         "PERMISSION_DENIED",

@@ -176,3 +176,16 @@ export function VendorOvertimeSkeleton() {
     </div>
   );
 }
+
+/** One Employee's day in the side panel: the photo button, then the form. */
+export function EmployeeDaySkeleton() {
+  return (
+    <SkeletonGroup label="Loading the day" className="space-y-4 px-4">
+      <SkeletonText size="base" width="8rem" />
+      <Skeleton className="h-12 w-full rounded-lg" />
+      <SkeletonText size="base" width="6rem" />
+      <Skeleton className="h-11 w-full rounded-lg" />
+      <Skeleton className="h-11 w-full rounded-lg" />
+    </SkeletonGroup>
+  );
+}

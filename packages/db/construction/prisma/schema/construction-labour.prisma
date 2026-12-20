@@ -317,7 +317,8 @@ enum ConstructionLabourCheckInAction {
 model ConstructionLabourCheckInEvent {
   id             String                              @id @db.Uuid
   workspaceId    String                              @map("workspace_id")
-  projectId      String                              @map("project_id") @db.Uuid
+  /// Null: an Employee checked in under no Project (ADR CM-0058).
+  projectId      String?                             @map("project_id") @db.Uuid
   personKind     ConstructionLabourCheckInPersonKind @map("person_kind")
   /// An Employee or a Vendor row, by `person_kind`.
   personId       String                              @map("person_id") @db.Uuid

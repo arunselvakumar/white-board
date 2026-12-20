@@ -123,7 +123,7 @@ type CheckInSqlRow = {
   eff: string;
   recorded_at: Date;
   rank: number;
-  project_id: string;
+  project_id: string | null;
   person_kind: CheckInPersonKind;
   person_id: string;
   action: CheckInAction;
@@ -467,8 +467,14 @@ export class PrismaLabourActivity implements LabourActivitySource {
   }
 
   async checkIns(window: PersonCheckInWindow): Promise<CheckInActivityRow[]> {
-    const { visibleProjectIds: visible, projectId, person } = window;
-    if (visible?.length === 0) return [];
+    const { visibleProjectIds: visible, noProject, projectId, person } = window;
+    if (visible?.length === 0 && !noProject) return [];
+    const places = [
+      visible == null
+        ? Prisma.sql`e.project_id IS NOT NULL`
+        : Prisma.sql`e.project_id = ANY(${[...visible]}::uuid[])`,
+      ...(noProject ? [Prisma.sql`e.project_id IS NULL`] : []),
+    ];
     const rows = await this.db.$queryRaw<CheckInSqlRow[]>(
       checkInSql(
         LABOUR_ACTIVITY_RANK.check_in,
@@ -476,7 +482,7 @@ export class PrismaLabourActivity implements LabourActivitySource {
           AND e.person_kind = ${person.kind}::construction_labour.check_in_person_kind
           AND e.person_id = ${person.id}::uuid
           ${projectId == null ? Prisma.empty : Prisma.sql`AND e.project_id = ${projectId}::uuid`}
-          ${visible == null ? Prisma.empty : Prisma.sql`AND e.project_id = ANY(${visible}::uuid[])`}`,
+          AND (${Prisma.join(places, " OR ")})`,
         window,
       ),
     );

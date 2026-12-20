@@ -53,7 +53,8 @@ const projectChangeActivityEntry = z.object({
 const checkInActivityEntry = z.object({
   ...base,
   kind: z.literal("check_in"),
-  project,
+  /** Null: checked in under no Project (ADR CM-0058). */
+  project: project.nullable(),
   ...checkInActivityFields,
 });
 

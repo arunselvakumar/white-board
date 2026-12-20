@@ -38,7 +38,11 @@ import {
   saveDayInTx,
   toAttendanceEmployee,
 } from "./labour-attendance-store";
-import { activeEmployeeIdsOn, onProjectOn } from "./labour-project-on";
+import {
+  activeEmployeeIdsOn,
+  onNoProjectOn,
+  onProjectOn,
+} from "./labour-project-on";
 import { lockLiveParties } from "./party-locks";
 
 type Row = Prisma.ConstructionLabourCheckInEventGetPayload<object>;
@@ -168,6 +172,19 @@ const EMPLOYEE_PERSON = {
   photoKey: true,
 } as const;
 
+/** On the Project that day or, for null, on none (ADR CM-0058). */
+async function isAt(
+  db: PrismaClient | Prisma.TransactionClient,
+  workspaceId: string,
+  employeeId: string,
+  projectId: string | null,
+  date: CalendarDate,
+): Promise<boolean> {
+  if (projectId == null)
+    return onNoProjectOn(db, workspaceId, employeeId, date);
+  return (await onProjectOn(db, [employeeId], projectId, date)).has(employeeId);
+}
+
 /** The person's entries are serialised on this lock (ADR CM-0043 §2). */
 function lockKey(person: Person): string {
   return `construction_labour.check_in:${person.kind}:${person.id}`;
@@ -268,10 +285,8 @@ function transaction(
       });
       return row == null ? null : toAttendanceEmployee(row);
     },
-    async onProject(employeeId, projectId, date) {
-      return (await onProjectOn(tx, [employeeId], projectId, date)).has(
-        employeeId,
-      );
+    isAt(employeeId, projectId, date) {
+      return isAt(tx, workspaceId, employeeId, projectId, date);
     },
     day(employeeId, projectId, date) {
       return lockedDayInTx(tx, { workspaceId, employeeId, projectId, date });
@@ -311,16 +326,14 @@ export class PrismaCheckInStore implements CheckInStore {
     return { person: employeePerson(row), employee: toAttendanceEmployee(row) };
   }
 
-  async employeeOnProject(
-    _workspaceId: string,
+  employeeIsAt(
+    workspaceId: string,
     employeeId: string,
-    projectId: string,
+    projectId: string | null,
     date: CalendarDate,
   ): Promise<boolean> {
     // The Employee was read for this Company first.
-    return (await onProjectOn(this.db, [employeeId], projectId, date)).has(
-      employeeId,
-    );
+    return isAt(this.db, workspaceId, employeeId, projectId, date);
   }
 
   async employeesOn(
@@ -376,7 +389,7 @@ export class PrismaCheckInStore implements CheckInStore {
 
   async standing(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     person: Person,
     today: CalendarDate,
   ): Promise<PersonStanding> {
@@ -450,7 +463,7 @@ export class PrismaCheckInStore implements CheckInStore {
 
   async entriesOf(
     workspaceId: string,
-    projectId: string,
+    projectId: string | null,
     person: Person,
     dates: readonly CalendarDate[],
   ): Promise<CheckInEntry[]> {

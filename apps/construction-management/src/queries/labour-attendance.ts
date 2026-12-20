@@ -1,9 +1,11 @@
 import {
+  infiniteQueryOptions,
   queryOptions,
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
 
+import type { ListConstructionLabourAttendanceRegisterResponseModel } from "@/app/api/construction/labour/attendance/labour/company/register/register-models";
 import type {
   ClearConstructionLabourCompanyAttendanceRequestModel,
   ClearConstructionLabourEmployeeAttendanceRequestModel,
@@ -40,6 +42,10 @@ export type MarkCompanyDayInput =
   MarkConstructionLabourCompanyAttendanceRequestModel;
 export type ClearCompanyDayInput =
   ClearConstructionLabourCompanyAttendanceRequestModel;
+/** The attendance list (ADR CM-0058). */
+export type AttendanceRegister =
+  ListConstructionLabourAttendanceRegisterResponseModel;
+export type AttendanceRegisterRow = AttendanceRegister["items"][number];
 export type AttendanceStatus = EmployeeAttendanceDay["status"];
 
 export const LABOUR_ATTENDANCE_API =
@@ -83,6 +89,53 @@ export function companySheetQuery(date: string) {
         `${LABOUR_ATTENDANCE_API}/company/sheet?${search({ date })}`,
       ),
   });
+}
+
+export type AttendanceRegisterFilter = {
+  from: string;
+  to: string;
+  status: AttendanceStatus | "not_marked" | null;
+  /** An id, "none", or null for every one. */
+  departmentId: string | null;
+  projectId: string | null;
+  q: string;
+};
+
+function registerParams(filter: AttendanceRegisterFilter): string {
+  return search({
+    from: filter.from,
+    to: filter.to,
+    status: filter.status ?? undefined,
+    departmentId: filter.departmentId ?? undefined,
+    projectId: filter.projectId ?? undefined,
+    q: filter.q.trim(),
+  });
+}
+
+/**
+ * The attendance list: a date's Employees, marked or not, or the marked
+ * days of a range, 50 at a time ("Load more"). A single date is refreshed
+ * every minute, so the list follows the people being checked in.
+ */
+export function attendanceRegisterQuery(filter: AttendanceRegisterFilter) {
+  const params = registerParams(filter);
+  return infiniteQueryOptions({
+    queryKey: [...LABOUR_ATTENDANCE_KEY, "register", params],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      apiJson<AttendanceRegister>(
+        `${LABOUR_ATTENDANCE_API}/company/register?${params}${pageParam == null ? "" : `&after=${encodeURIComponent(pageParam)}`}`,
+      ),
+    getNextPageParam: (last) => last.nextCursor,
+    refetchInterval: filter.from === filter.to ? 60_000 : false,
+  });
+}
+
+/** The same list as Excel (Attendance Export). */
+export function attendanceRegisterExportUrl(
+  filter: AttendanceRegisterFilter,
+): string {
+  return `${LABOUR_ATTENDANCE_API}/company/register/export?${registerParams(filter)}`;
 }
 
 /** The month grid of a Project, or of every Employee (`projectId` null). */

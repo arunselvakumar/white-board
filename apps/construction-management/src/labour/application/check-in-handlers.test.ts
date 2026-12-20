@@ -83,7 +83,7 @@ function setup() {
   } as unknown as ObjectStorage;
   const tx: Partial<CheckInTransaction> = {
     lastLive: () => Promise.resolve(null),
-    onProject: () => Promise.resolve(true),
+    isAt: () => Promise.resolve(true),
     insert: () => Promise.resolve(),
     liveEntriesOn: () =>
       Promise.resolve([
@@ -117,7 +117,7 @@ function setup() {
         },
         employee: EMPLOYEE,
       }),
-    employeeOnProject: () => Promise.resolve(true),
+    employeeIsAt: () => Promise.resolve(true),
     inPerson: (_workspaceId, _person, work) => work(tx as CheckInTransaction),
   };
   const handlers = new CheckInHandlers(

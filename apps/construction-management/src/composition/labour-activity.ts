@@ -114,7 +114,11 @@ export type LabourActivityEntry = EntryBase &
         project: ActivityProject | null;
         status: AttendanceLabel;
       }
-    | ({ kind: "check_in"; project: ActivityProject } & ActivityCheckIn)
+    | ({
+        kind: "check_in";
+        /** Null: checked in under no Project (ADR CM-0058). */
+        project: ActivityProject | null;
+      } & ActivityCheckIn)
   );
 
 export const LABOUR_ACTIVITY_TYPES = [
@@ -243,6 +247,8 @@ export class LabourActivityService {
             ...window,
             person: { kind: "employee", id: employeeId },
             visibleProjectIds: checkInProjectIds(access),
+            // Whoever may open the Employee sees these, with Attendance Read.
+            noProject: can(access, CHECK_IN_MENU, "read"),
           })
         : none,
       wants("profile") ? this.source.profile({ ...window, timeZone }) : none,
@@ -359,7 +365,7 @@ function toEntry(
       return {
         ...base,
         kind: row.kind,
-        project: project(row.projectId),
+        project: row.projectId == null ? null : project(row.projectId),
         ...activityCheckIn(row),
       };
   }
