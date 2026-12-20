@@ -30,6 +30,7 @@ import {
   resolveProjects,
   visibleProjectIds,
   type ActivityPage,
+  type ActivityProject,
   type ActorNames,
   type LabourActivityEntry,
   type ProjectNames,
@@ -51,10 +52,11 @@ export type PersonActivityFilter = {
  * An entry of a Vendor's feed (ADR CM-0044 §7): the Employee feed's shapes for the same facts. Project changes carry no
  * remark, so it is always null.
  */
-export type PersonActivityEntry = Extract<
-  LabourActivityEntry,
-  { kind: "project_added" | "project_removed" | "check_in" }
->;
+export type PersonActivityEntry =
+  | Extract<LabourActivityEntry, { kind: "project_added" | "project_removed" }>
+  | (Extract<LabourActivityEntry, { kind: "check_in" }> & {
+      project: ActivityProject;
+    });
 
 /** Ranks within one day and recorded time; higher shows first. */
 const RANK = {
@@ -168,6 +170,8 @@ async function personFeed(
           ...window,
           person,
           visibleProjectIds: checkInProjectIds(access),
+          // A Vendor is only ever checked in at a Project.
+          noProject: false,
         })
       : Promise.resolve([]),
   ]);
@@ -188,7 +192,8 @@ async function personFeed(
         date: row.key.date,
         recordedAt: row.key.recordedAt,
         by: names.get(row.by) ?? null,
-        project: project(row.projectId),
+        // Never null here: `noProject` is off.
+        project: project(row.projectId ?? ""),
       };
       return row.kind === "check_in"
         ? { ...base, kind: row.kind, ...activityCheckIn(row) }

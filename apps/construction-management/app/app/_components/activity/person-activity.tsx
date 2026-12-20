@@ -59,6 +59,12 @@ export function ProjectName({ project }: { project: ActivityProject }) {
   );
 }
 
+/** An Employee's check-in entry, which may be under no Project (ADR CM-0058). */
+type EmployeeCheckInEntry = Omit<
+  Extract<PersonActivityEntry, { kind: "check_in" }>,
+  "project"
+> & { project: ActivityProject | null };
+
 /** How a check-in entry's line starts (ADR CM-0044 §2). */
 const CHECKED_START: Record<
   Extract<PersonActivityEntry, { kind: "check_in" }>["action"],
@@ -73,7 +79,7 @@ const CHECKED_START: Record<
  * Company's time zone. The same on every person's feed.
  */
 export function personActivityItem(
-  entry: PersonActivityEntry,
+  entry: PersonActivityEntry | EmployeeCheckInEntry,
   timeZone: string,
 ): ActivityFeedItem {
   const base = {
@@ -113,14 +119,21 @@ export function personActivityItem(
         ...base,
         ...checkInActivityParts(
           entry,
-          `${CHECKED_START[entry.action]} at ${entry.project.name} · ${time}`,
+          `${CHECKED_START[entry.action]} ${entry.project == null ? "without a Project" : `at ${entry.project.name}`} · ${time}`,
         ),
         title: (
           <>
             <strong className="font-medium">
               {CHECKED_START[entry.action]}
             </strong>{" "}
-            at <ProjectName project={entry.project} /> · {time}
+            {entry.project == null ? (
+              "without a Project"
+            ) : (
+              <>
+                at <ProjectName project={entry.project} />
+              </>
+            )}{" "}
+            · {time}
           </>
         ),
       };

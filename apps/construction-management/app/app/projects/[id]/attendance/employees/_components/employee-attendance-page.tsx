@@ -22,10 +22,8 @@ import {
   useMarkEmployeeDay,
 } from "@/src/queries/labour-attendance";
 
-import {
-  AttendanceDayPicker,
-  localToday,
-} from "@/app/app/_components/attendance/attendance-day";
+import { AttendanceDayPicker } from "@/app/app/_components/attendance/attendance-day";
+import { localToday } from "@/app/app/_components/attendance/attendance-period";
 import {
   EmployeeMarkingSheet,
   NO_FILTERS,

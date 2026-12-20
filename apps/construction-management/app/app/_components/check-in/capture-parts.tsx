@@ -21,7 +21,7 @@ import {
   formatClockTime,
   formatLongDate,
   formatTime,
-} from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-format";
+} from "@/app/app/_components/check-in/check-in-format";
 import { CheckInPhoto } from "@/app/app/_components/check-in/check-in-photo";
 
 /**

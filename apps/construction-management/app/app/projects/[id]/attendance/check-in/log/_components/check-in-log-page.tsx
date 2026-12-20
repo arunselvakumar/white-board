@@ -42,10 +42,10 @@ import {
   formatCalendarDate,
   formatTime,
   kindFromSegment,
-} from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-format";
+} from "@/app/app/_components/check-in/check-in-format";
 
 import { CheckInLogSkeleton } from "./check-in-log-skeletons";
-import { VoidEntryDialog } from "./void-entry-dialog";
+import { VoidEntryDialog } from "@/app/app/_components/check-in/void-entry-dialog";
 
 const LOG_KINDS = ["all", "employee", "vendor"] as const;
 type LogKind = (typeof LOG_KINDS)[number];

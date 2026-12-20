@@ -61,6 +61,8 @@ export type LabourActivityWindow = PersonActivityWindow & {
 
 /** Whose check-in entries one person's feed reads. */
 export type PersonCheckInWindow = PersonActivityWindow & {
+  /** Entries under no Project too (ADR CM-0058). */
+  noProject: boolean;
   person: { kind: CheckInPersonKind; id: string };
 };
 
@@ -126,7 +128,8 @@ export type CheckInActivityRow = {
   key: ActivityKey;
   kind: "check_in";
   action: CheckInAction;
-  projectId: string;
+  /** Null: checked in under no Project (ADR CM-0058). */
+  projectId: string | null;
   person: { kind: CheckInPersonKind; id: string };
   /** False once retention removed the photo. */
   hasPhoto: boolean;
@@ -220,7 +223,7 @@ export type LabourActivitySource = {
   /**
    * One person's check-in entries on `visibleProjectIds`, which the
    * composition sets to the Projects where the viewer has Attendance Read
-   * (ADR CM-0044 §4).
+   * (ADR CM-0044 §4), and with `noProject` those under no Project.
    */
   checkIns(window: PersonCheckInWindow): Promise<CheckInActivityRow[]>;
   /** The live Vendor, or null. */

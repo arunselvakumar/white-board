@@ -24,7 +24,7 @@ import { useVoidCheckIn, type CheckInEntry } from "@/src/queries/check-ins";
 import {
   ACTION_LABELS,
   formatTime,
-} from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-format";
+} from "@/app/app/_components/check-in/check-in-format";
 
 /** As the API's: 1 to 200 characters. */
 export const VOID_REASON_MAX = 200;
@@ -54,7 +54,8 @@ export function VoidEntryDialog({
   onClose,
   onVoided,
 }: {
-  projectId: string;
+  /** The entry's Project; null: none. */
+  projectId: string | null;
   /** The entry to void; null keeps the dialog closed. */
   entry: CheckInEntry | null;
   timeZone: string;
@@ -101,7 +102,7 @@ export function VoidEntryDialog({
         if (!open && !voiding.isPending) onClose();
       }}
     >
-      <DialogContent className="grid-cols-1 sm:max-w-md">
+      <DialogContent forceOverlay className="grid-cols-1 sm:max-w-md">
         <form
           noValidate
           className="flex min-w-0 flex-col gap-4"

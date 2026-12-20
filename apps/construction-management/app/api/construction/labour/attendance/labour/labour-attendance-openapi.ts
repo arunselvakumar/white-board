@@ -28,6 +28,16 @@ import {
   SetConstructionLabourEmployeeAttendancePaidLeaveRequestModel,
 } from "./labour-attendance-models";
 
+import { XLSX_CONTENT_TYPE } from "@/src/labour/infrastructure/employee-workbook";
+
+import {
+  ATTENDANCE_REGISTER_PATH,
+  ConstructionLabourAttendanceRegisterRowResponseModel,
+  ExportConstructionLabourAttendanceRegisterRequestModel,
+  ListConstructionLabourAttendanceRegisterRequestModel,
+  ListConstructionLabourAttendanceRegisterResponseModel,
+} from "./company/register/register-models";
+
 const LABOUR = ["Construction · Labour"];
 
 const READ_ERRORS = [
@@ -60,6 +70,8 @@ export const labourAttendanceOpenApiComponents: OpenApiComponents = {
   MarkConstructionLabourCompanyAttendanceRequestModel,
   MarkConstructionLabourCompanyAttendanceResponseModel,
   ClearConstructionLabourCompanyAttendanceRequestModel,
+  ConstructionLabourAttendanceRegisterRowResponseModel,
+  ListConstructionLabourAttendanceRegisterResponseModel,
 };
 
 /**
@@ -184,6 +196,30 @@ export const labourAttendanceOpenApiOperations: OpenApiOperation[] = [
     successStatus: StatusCodes.OK,
     successDescription: "The month grid",
     successSchema: GetConstructionLabourEmployeeAttendanceMonthResponseModel,
+    errors: READ_ERRORS,
+  },
+  {
+    method: "get",
+    path: ATTENDANCE_REGISTER_PATH,
+    summary:
+      "The attendance list: on one date every Employee, marked or not; over a range the marked days, newest first. In, Out, how long and where each was recorded, by status, Department, Project and name (DATE_RANGE_INVALID, DATE_RANGE_TOO_LONG 400)",
+    tags: LABOUR,
+    query: ListConstructionLabourAttendanceRegisterRequestModel,
+    successStatus: StatusCodes.OK,
+    successDescription: "The rows and the Departments to filter by",
+    successSchema: ListConstructionLabourAttendanceRegisterResponseModel,
+    errors: READ_ERRORS,
+  },
+  {
+    method: "get",
+    path: `${ATTENDANCE_REGISTER_PATH}/export`,
+    summary:
+      "The attendance list as Excel, every row of the filters (needs Attendance export)",
+    tags: LABOUR,
+    query: ExportConstructionLabourAttendanceRegisterRequestModel,
+    successStatus: StatusCodes.OK,
+    successDescription: "The workbook",
+    successBinaryContentTypes: [XLSX_CONTENT_TYPE],
     errors: READ_ERRORS,
   },
 ];

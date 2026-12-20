@@ -1,7 +1,10 @@
 import { Skeleton } from "@repo/ui/components/skeleton";
 import { SkeletonGroup, SkeletonText } from "@repo/ui/components/skeleton-kit";
 
-import { KIND_PLURALS, KIND_ORDER } from "./check-in-format";
+import {
+  KIND_PLURALS,
+  KIND_ORDER,
+} from "@/app/app/_components/check-in/check-in-format";
 
 const WIDTHS = ["58%", "44%", "66%", "50%"];
 

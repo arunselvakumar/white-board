@@ -1,13 +1,15 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 import { imageResponse } from "@/app/api/_lib/uploads";
 
 import {
   ConstructionLabourCheckInPersonPhotoParamsModel,
-  ListConstructionLabourCheckInPeopleRequestModel,
+  GetConstructionLabourCheckInRecordPhotoRequestModel,
 } from "../../../../check-in-models";
-import { checkInHandlers as handlers } from "../../../../handlers";
+import {
+  checkInHandlers as handlers,
+  requireCheckInAccess,
+} from "../../../../handlers";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +28,12 @@ export async function GET(
         await context.params,
       ),
     );
-    const { projectId } = parseOrThrow(
-      ListConstructionLabourCheckInPeopleRequestModel.safeParse(
+    const { projectId = null } = parseOrThrow(
+      GetConstructionLabourCheckInRecordPhotoRequestModel.safeParse(
         Object.fromEntries(new URL(request.url).searchParams),
       ),
     );
-    const session = await requireAccess(request, "labour.attendance", "read", {
-      projectId,
-    });
+    const session = await requireCheckInAccess(request, "read", projectId);
     if (isResponse(session)) return session;
     return imageResponse(
       await handlers.recordPhoto(

@@ -21,6 +21,12 @@ const action = z.enum(ACTIONS);
 const instant = z.iso.datetime();
 const ref = z.object({ id: z.string(), name: z.string() });
 
+/** Left out: an Employee on no Project (ADR CM-0058). */
+const placeQuery = z
+  .uuid()
+  .optional()
+  .describe("The Project; left out for an Employee on no Project.");
+
 /**
  * A photo as base64 (no `data:` prefix). 1 MB of image is about 1.4 million
  * characters; the server checks the decoded bytes.
@@ -34,9 +40,20 @@ export const ListConstructionLabourCheckInPeopleRequestModel = z.object({
 });
 
 export const GetConstructionLabourCheckInPersonRequestModel = z.object({
-  projectId: z.uuid(),
+  projectId: placeQuery,
   kind,
   personId: z.uuid(),
+});
+
+export const GetConstructionLabourCheckInRecordPhotoRequestModel = z.object({
+  projectId: placeQuery,
+});
+
+export const GetConstructionLabourCheckInEmployeeDayRequestModel = z.object({
+  projectId: placeQuery,
+  employeeId: z.uuid(),
+  /** The attendance day, `YYYY-MM-DD`. */
+  date: z.iso.date(),
 });
 
 export const ListConstructionLabourCheckInEntriesRequestModel = z
@@ -57,7 +74,10 @@ export const ListConstructionLabourCheckInEntriesRequestModel = z
   });
 
 export const RecordConstructionLabourCheckInRequestModel = z.object({
-  projectId: z.uuid(),
+  projectId: z
+    .uuid()
+    .nullable()
+    .describe("The Project, or null for an Employee on no Project."),
   kind,
   /** An Employee (any Role, ADR CM-0055) or a Vendor, by `kind`. */
   personId: z.uuid(),
@@ -157,7 +177,8 @@ export type ListConstructionLabourCheckInPeopleResponseModel = z.infer<
 
 export const ConstructionLabourCheckInEntryResponseModel = z.object({
   id: z.uuid(),
-  projectId: z.uuid(),
+  /** Null: checked in under no Project (ADR CM-0058). */
+  projectId: z.uuid().nullable(),
   kind,
   personId: z.uuid(),
   personName: z.string(),
@@ -198,6 +219,23 @@ export const GetConstructionLabourCheckInPersonResponseModel = z.object({
 
 export type GetConstructionLabourCheckInPersonResponseModel = z.infer<
   typeof GetConstructionLabourCheckInPersonResponseModel
+>;
+
+export const GetConstructionLabourCheckInEmployeeDayResponseModel = z.object({
+  ...context,
+  /** The attendance day asked for. */
+  date: z.iso.date(),
+  /**
+   * What may be recorded next; null when the day is neither today nor still
+   * open, or the Employee may not be checked in there.
+   */
+  next: action.nullable(),
+  /** The day's entries, oldest first, voided ones too. */
+  entries: z.array(ConstructionLabourCheckInEntryResponseModel),
+});
+
+export type GetConstructionLabourCheckInEmployeeDayResponseModel = z.infer<
+  typeof GetConstructionLabourCheckInEmployeeDayResponseModel
 >;
 
 export const ListConstructionLabourCheckInEntriesResponseModel = z.object({

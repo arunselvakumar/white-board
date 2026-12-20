@@ -102,7 +102,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
         label: "All Employees",
         title: "Employee Attendance",
         description:
-          "Mark and see the day and the month of every Employee, at every Project or none.",
+          "Who came when: take every Employee's attendance with a photo or by hand, at every Project or none.",
         icon: HardHat,
         ticket: "CM-0057",
       },

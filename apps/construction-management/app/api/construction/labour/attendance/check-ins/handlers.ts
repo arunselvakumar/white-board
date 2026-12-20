@@ -6,7 +6,13 @@ import type {
   CheckInViewer,
 } from "@/src/labour/application/check-in-handlers";
 import { createCheckInHandlers } from "@/src/labour/infrastructure/check-in-factory";
-import { can, type MemberAccess } from "@/src/shared-kernel/access";
+import {
+  requireAccess,
+  type AccessSession,
+} from "@/app/api/_lib/require-access";
+import { isResponse } from "@/app/api/_lib/require-session";
+import { can, type Flag, type MemberAccess } from "@/src/shared-kernel/access";
+import { forbidden } from "@/src/shared-kernel/domain-error";
 
 import type {
   ConstructionLabourCheckInDayResponseModel,
@@ -17,17 +23,40 @@ import type {
 /** One set of Check-In handlers for every route. */
 export const checkInHandlers = createCheckInHandlers();
 
-/** What the member may do on the Project's Check-In. */
+/**
+ * `requireAccess` for Attendance at a place: the Project, or none (null).
+ * Employees on no Project also need Employees Read, as on the company-wide
+ * sheet (ADR CM-0057 §3, CM-0058).
+ */
+export async function requireCheckInAccess(
+  request: Request,
+  flag: Flag,
+  projectId: string | null,
+): Promise<AccessSession | Response> {
+  const session = await requireAccess(request, "labour.attendance", flag, {
+    projectId: projectId ?? undefined,
+  });
+  if (isResponse(session)) return session;
+  if (projectId == null && !can(session.access, "masters.labours", "read"))
+    throw forbidden(
+      "PERMISSION_DENIED",
+      "You do not have permission to do this. Ask the Owner to change your Permission Matrix.",
+    );
+  return session;
+}
+
+/** What the member may do with Check-In at the place (null: no Project). */
 export function viewerOf(
   access: MemberAccess,
-  projectId: string,
+  projectId: string | null,
 ): CheckInViewer {
+  const at = { projectId: projectId ?? undefined };
   return {
-    canCheckIn: can(access, "labour.attendance", "create", { projectId }),
-    canVoid: can(access, "labour.attendance", "delete", { projectId }),
+    canCheckIn: can(access, "labour.attendance", "create", at),
+    canVoid: can(access, "labour.attendance", "delete", at),
     canVoidEmployee:
-      can(access, "labour.attendance", "delete", { projectId }) &&
-      can(access, "labour.attendance", "update", { projectId }),
+      can(access, "labour.attendance", "delete", at) &&
+      can(access, "labour.attendance", "update", at),
   };
 }
 

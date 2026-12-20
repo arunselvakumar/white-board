@@ -11,6 +11,7 @@ import {
   CHECK_INS_PATH,
   type ConstructionLabourCheckInEntryResponseModel,
   type ConstructionLabourCheckInPersonResponseModel,
+  type GetConstructionLabourCheckInEmployeeDayResponseModel,
   type GetConstructionLabourCheckInPersonResponseModel,
   type ListConstructionLabourCheckInEntriesResponseModel,
   type ListConstructionLabourCheckInPeopleResponseModel,
@@ -27,6 +28,9 @@ export { CHECK_IN_NAME_SEARCH_MAX, CHECK_INS_PATH };
 export type CheckInPeople = ListConstructionLabourCheckInPeopleResponseModel;
 export type CheckInPerson = ConstructionLabourCheckInPersonResponseModel;
 export type CheckInPersonView = GetConstructionLabourCheckInPersonResponseModel;
+/** An Employee's entries of one day, and what may be recorded next. */
+export type CheckInEmployeeDay =
+  GetConstructionLabourCheckInEmployeeDayResponseModel;
 export type CheckInEntry = ConstructionLabourCheckInEntryResponseModel;
 export type CheckInLogPage = ListConstructionLabourCheckInEntriesResponseModel;
 export type CheckInKind = CheckInPerson["kind"];
@@ -38,12 +42,14 @@ export type VoidCheckInResult = VoidConstructionLabourCheckInResponseModel;
 /** Every Check-In query key starts here. */
 export const CHECK_INS_KEY = ["labour", "check-ins"] as const;
 
-/** Keys of one Project's Check-In reads, for invalidation. */
+/** Keys of one Project's Check-In reads (null: no Project), for invalidation. */
 const projectKeys = {
   people: (projectId: string) =>
     [...CHECK_INS_KEY, "people", projectId] as const,
-  person: (projectId: string, kind: CheckInKind, personId: string) =>
+  person: (projectId: string | null, kind: CheckInKind, personId: string) =>
     [...CHECK_INS_KEY, "person", projectId, kind, personId] as const,
+  employeeDay: (projectId: string | null, employeeId: string) =>
+    [...CHECK_INS_KEY, "employee-day", projectId, employeeId] as const,
   log: (projectId: string) => [...CHECK_INS_KEY, "log", projectId] as const,
 };
 
@@ -73,7 +79,7 @@ export function checkInPeopleQuery(projectId: string) {
 
 /** One person, their state and today's entries: the capture screen. */
 export function checkInPersonQuery(
-  projectId: string,
+  projectId: string | null,
   kind: CheckInKind,
   personId: string,
 ) {
@@ -82,6 +88,23 @@ export function checkInPersonQuery(
     queryFn: () =>
       apiJson<CheckInPersonView>(
         `${CHECK_INS_PATH}/person?${search({ projectId, kind, personId })}`,
+      ),
+    // Another device may have checked them in since: read afresh each time.
+    staleTime: 0,
+  });
+}
+
+/** The entries behind one Employee's day at a Project, or under none. */
+export function checkInEmployeeDayQuery(
+  projectId: string | null,
+  employeeId: string,
+  date: string,
+) {
+  return queryOptions({
+    queryKey: [...projectKeys.employeeDay(projectId, employeeId), date],
+    queryFn: () =>
+      apiJson<CheckInEmployeeDay>(
+        `${CHECK_INS_PATH}/employee-day?${search({ projectId, employeeId, date })}`,
       ),
     // Another device may have checked them in since: read afresh each time.
     staleTime: 0,
@@ -122,7 +145,7 @@ export function checkInPhotoUrl(entryId: string): string {
 
 /** The Employee's or Vendor's photo from their record; 404 when none. */
 export function checkInPersonPhotoUrl(
-  projectId: string,
+  projectId: string | null,
   kind: CheckInKind,
   personId: string,
 ): string {
@@ -153,33 +176,26 @@ export function voidCheckIn(input: {
 }
 
 /**
- * After an entry or a void: the lists, the person and the log of the
- * Project, and its Employee attendance, since an Employee's day follows their
- * entries (ADR CM-0043 §3).
+ * After an entry or a void: the person, the lists and the log of the
+ * Project, and Employee attendance, since an Employee's day follows their
+ * entries (ADR CM-0043 §3): the Project's sheet and the company-wide ones.
  */
 function invalidateAfter(
   queryClient: QueryClient,
-  projectId: string,
+  projectId: string | null,
   person: { kind: CheckInKind; id: string },
 ) {
-  return Promise.all([
-    queryClient.invalidateQueries({ queryKey: projectKeys.people(projectId) }),
-    queryClient.invalidateQueries({
-      queryKey: projectKeys.person(projectId, person.kind, person.id),
-    }),
-    queryClient.invalidateQueries({ queryKey: projectKeys.log(projectId) }),
-    queryClient.invalidateQueries({
-      queryKey: LABOUR_ATTENDANCE_KEY,
-      // Sheet and month keys hold the id; list keys hold `projectId=<id>`.
-      predicate: (query) =>
-        query.queryKey.some(
-          (part) =>
-            part === projectId ||
-            (typeof part === "string" &&
-              new URLSearchParams(part).get("projectId") === projectId),
-        ),
-    }),
-  ]);
+  const keys = [
+    projectKeys.person(projectId, person.kind, person.id),
+    projectKeys.employeeDay(projectId, person.id),
+    ...(projectId == null
+      ? []
+      : [projectKeys.people(projectId), projectKeys.log(projectId)]),
+    ...(person.kind === "employee" ? [LABOUR_ATTENDANCE_KEY] : []),
+  ];
+  return Promise.all(
+    keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+  );
 }
 
 /**
@@ -206,7 +222,7 @@ export function useRecordCheckIn() {
   });
 }
 
-export function useVoidCheckIn(projectId: string) {
+export function useVoidCheckIn(projectId: string | null) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: voidCheckIn,

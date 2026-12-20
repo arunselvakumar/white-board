@@ -1,5 +1,4 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 
 import {
@@ -8,6 +7,7 @@ import {
 } from "../check-in-models";
 import {
   checkInHandlers as handlers,
+  requireCheckInAccess,
   toContextResponse,
   toEntryResponse,
   toPersonResponse,
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
  * (refused as recording refuses them), where they stand, and their
  * entries of today's attendance day and of a still open earlier one,
  * oldest first, voided ones included. Needs Attendance read on the
- * Project.
+ * Project; without one, Employees read as well (ADR CM-0058).
  */
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -30,16 +30,15 @@ export async function GET(request: Request): Promise<Response> {
         Object.fromEntries(new URL(request.url).searchParams),
       ),
     );
-    const session = await requireAccess(request, "labour.attendance", "read", {
-      projectId: model.projectId,
-    });
+    const projectId = model.projectId ?? null;
+    const session = await requireCheckInAccess(request, "read", projectId);
     if (isResponse(session)) return session;
     const found = await handlers.capture(
       session.workspaceId,
-      model.projectId,
+      projectId,
       model.kind,
       model.personId,
-      viewerOf(session.access, model.projectId),
+      viewerOf(session.access, projectId),
     );
     const body: GetConstructionLabourCheckInPersonResponseModel = {
       ...toContextResponse(found),

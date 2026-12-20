@@ -323,7 +323,7 @@ export async function clearDayInTx(
 }
 
 /**
- * The live day of an Employee on a Project and date, its row locked until
+ * The live day of an Employee on a Project (or none) and date, its row locked until
  * the transaction ends, or null.
  */
 export async function lockedDayInTx(
@@ -331,7 +331,8 @@ export async function lockedDayInTx(
   input: {
     workspaceId: string;
     employeeId: string;
-    projectId: string;
+    /** Null: the day under no Project. */
+    projectId: string | null;
     date: CalendarDate;
   },
 ): Promise<StoredLabourDay | null> {
@@ -339,7 +340,7 @@ export async function lockedDayInTx(
     SELECT id::text AS id FROM construction_labour.employee_attendance
     WHERE workspace_id = ${input.workspaceId}
       AND employee_id = ${input.employeeId}::uuid
-      AND project_id = ${input.projectId}::uuid
+      AND project_id IS NOT DISTINCT FROM ${input.projectId}::uuid
       AND attendance_date = ${calendarDateToDb(input.date)}
       AND deleted_at IS NULL
     FOR UPDATE`);

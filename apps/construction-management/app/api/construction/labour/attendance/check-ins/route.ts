@@ -16,6 +16,7 @@ import {
 } from "./check-in-models";
 import {
   checkInHandlers as handlers,
+  requireCheckInAccess,
   toContextResponse,
   toDayResponse,
   toEntryResponse,
@@ -86,7 +87,8 @@ export async function GET(request: Request): Promise<Response> {
  * is one. 201 with the entry; 200 with `repeated` when the same action
  * was recorded in the last two minutes (nothing is written). An Employee's
  * entry writes their attendance day in the same transaction. Needs
- * Attendance create on the Project.
+ * Attendance create on the Project; with `projectId` null (an Employee on
+ * no Project, ADR CM-0058) Employees read as well.
  */
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -95,11 +97,10 @@ export async function POST(request: Request): Promise<Response> {
         await request.json(),
       ),
     );
-    const session = await requireAccess(
+    const session = await requireCheckInAccess(
       request,
-      "labour.attendance",
       "create",
-      { projectId: model.projectId },
+      model.projectId,
     );
     if (isResponse(session)) return session;
     const recorded = await handlers.record({

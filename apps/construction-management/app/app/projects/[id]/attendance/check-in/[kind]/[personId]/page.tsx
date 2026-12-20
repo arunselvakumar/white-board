@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { kindFromSegment } from "@/app/app/projects/[id]/attendance/check-in/_components/check-in-format";
-import { CheckInCaptureScreen } from "@/app/app/projects/[id]/attendance/check-in/[kind]/[personId]/_components/check-in-capture-screen";
+import { kindFromSegment } from "@/app/app/_components/check-in/check-in-format";
+import { ProjectCheckInCapture } from "@/app/app/projects/[id]/attendance/check-in/[kind]/[personId]/_components/project-check-in-capture";
 
 export const metadata: Metadata = { title: "Check-In" };
 
@@ -18,7 +18,7 @@ export default async function ProjectCheckInCapturePage({
   const personKind = kindFromSegment(kind);
   if (personKind == null || !UUID.test(personId)) notFound();
   return (
-    <CheckInCaptureScreen
+    <ProjectCheckInCapture
       projectId={id}
       kind={personKind}
       personId={personId.toLowerCase()}

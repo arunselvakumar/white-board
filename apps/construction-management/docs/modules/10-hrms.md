@@ -37,7 +37,7 @@ HRMS menu (Workspace → HRMS):
    - Team Leaves
 2. **Attendance**
    - My Attendance: Check In / Check Out with geo-fence, Open Attendance, Add Missed Checkout, Add Backdated Attendance
-   - All Employees: every Employee's day and month, on a Project or not ([ADR CM-0057](../adr/CM-0057-every-employees-attendance-in-hrms.md)); the Employees' register of module 08, not HRMS's
+   - All Employees: every Employee's day as a list, with photo check-in or marking by hand, and their month, on a Project or not ([ADR CM-0057](../adr/CM-0057-every-employees-attendance-in-hrms.md), [CM-0058](../adr/CM-0058-attendance-list-and-check-in-without-a-project.md)); the Employees' register of module 08, not HRMS's
    - Team Attendance
    - Attendance Approvals
 3. **Leave**
