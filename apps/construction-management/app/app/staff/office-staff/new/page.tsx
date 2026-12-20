@@ -5,7 +5,7 @@ import { AddTeamMemberSkeleton } from "@/app/app/staff/office-staff/_components/
 import { QuerySuspense } from "@/components/query-suspense";
 import { RolesNoAccess } from "@/app/app/staff/_components/roles-no-access";
 
-import { viewerFlags } from "../../../_lib/viewer-can";
+import { viewerCan, viewerFlags } from "../../../_lib/viewer-can";
 
 export const metadata: Metadata = { title: "Add Staff" };
 
@@ -15,9 +15,9 @@ export default async function Page({
 }: {
   searchParams: Promise<{ roleId?: string | string[] }>;
 }) {
-  const can = await viewerFlags("organization.team_members", [
-    "create",
-    "financial",
+  const [can, canAddRole] = await Promise.all([
+    viewerFlags("organization.team_members", ["create", "financial"]),
+    viewerCan("organization.roles", "create"),
   ]);
   if (!can.create) return <RolesNoAccess what="adding Staff" />;
   const { roleId } = await searchParams;
@@ -25,6 +25,7 @@ export default async function Page({
     <QuerySuspense fallback={<AddTeamMemberSkeleton />}>
       <AddTeamMember
         canSeeSalary={can.financial}
+        canAddRole={canAddRole}
         roleId={typeof roleId === "string" ? roleId : undefined}
       />
     </QuerySuspense>

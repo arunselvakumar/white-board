@@ -32,6 +32,7 @@ import {
 
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
+import type { RecordActions } from "@/lib/record-actions";
 import { QueryHttpError } from "@/src/queries/http";
 import { projectOptionsQuery } from "@/src/queries/projects";
 import {
@@ -60,10 +61,15 @@ function browserToday(): string {
   return todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
 }
 
-/** Manage Sequence IDs: one module at a time, its rules and their format. */
+/**
+ * Manage Sequence IDs: one module at a time, its rules and their format,
+ * changed as the Role allows.
+ */
 export function SequenceIdsManager({
+  actions,
   today = browserToday(),
 }: {
+  actions: RecordActions;
   today?: string;
 }) {
   const { data } = useSuspenseQuery(sequenceRulesQuery);
@@ -89,7 +95,7 @@ export function SequenceIdsManager({
     queryClient.invalidateQueries({ queryKey: sequenceRulesQuery.queryKey });
   const remove = useMutation({ mutationFn: deleteSequenceRule });
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       disabled={!canAdd}
@@ -101,7 +107,7 @@ export function SequenceIdsManager({
       <Plus aria-hidden="true" />
       Add rule
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -145,9 +151,11 @@ export function SequenceIdsManager({
 
         {rules.length > 0 && hasDefault && (
           <p className="text-muted-foreground text-sm">
-            {openProjects.length > 0
-              ? "This module has its rule for All projects. Add a rule for a single Project to number its documents its own way."
-              : "This module has its rule for All projects, and every Project has its own rule."}
+            {openProjects.length > 0 && !actions.create
+              ? "This module has its rule for All projects."
+              : openProjects.length > 0
+                ? "This module has its rule for All projects. Add a rule for a single Project to number its documents its own way."
+                : "This module has its rule for All projects, and every Project has its own rule."}
           </p>
         )}
 
@@ -168,7 +176,9 @@ export function SequenceIdsManager({
                     1,
                   )}
                 </span>{" "}
-                until you add a rule.
+                {actions.create
+                  ? "until you add a rule."
+                  : "until a rule is added."}
               </>
             }
             className="bg-card border"
@@ -203,34 +213,38 @@ export function SequenceIdsManager({
                   </p>
                 </div>
                 <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setError(undefined);
-                      setEditing(rule);
-                    }}
-                  >
-                    Edit
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    disabled={rule.issued}
-                    title={
-                      rule.issued
-                        ? "Numbers have been issued from this rule"
-                        : undefined
-                    }
-                    onClick={() => {
-                      setError(undefined);
-                      setDeleting(rule);
-                    }}
-                  >
-                    Delete
-                  </Button>
+                  {actions.update ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setError(undefined);
+                        setEditing(rule);
+                      }}
+                    >
+                      Edit
+                    </Button>
+                  ) : null}
+                  {actions.delete ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      disabled={rule.issued}
+                      title={
+                        rule.issued
+                          ? "Numbers have been issued from this rule"
+                          : undefined
+                      }
+                      onClick={() => {
+                        setError(undefined);
+                        setDeleting(rule);
+                      }}
+                    >
+                      Delete
+                    </Button>
+                  ) : null}
                 </div>
               </li>
             ))}

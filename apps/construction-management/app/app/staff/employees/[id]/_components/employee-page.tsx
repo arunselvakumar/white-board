@@ -25,6 +25,7 @@ import {
 import { projectsLabel } from "@/app/app/staff/employees/_components/employee-projects";
 import { SignInBadge } from "@/app/app/staff/employees/_components/employee-sign-in";
 import { PersonAttendance } from "@/app/app/_components/person-attendance/person-attendance";
+import { RoleFieldset } from "@/components/view-only";
 import { EMPLOYEES_PATH } from "@/lib/staff-nav";
 import {
   employeeQuery,
@@ -62,13 +63,19 @@ function Meta({ employee }: { employee: EmployeeResponse }) {
  * An Employee's page (ADR CM-0055 §5, CM-0051): Details (Edit Employee's
  * form, with Photo & documents), Attendance and Activity, the tab kept in
  * the address (`?tab=activity`). Details stays mounted while another tab
- * shows, so typed changes survive a tab switch.
+ * shows, so typed changes survive a tab switch. Without `canUpdate` the
+ * Details can only be read.
  */
 export function EmployeePage({
   id,
+  canUpdate,
+  canAddCategory,
   now,
 }: {
   id: string;
+  canUpdate: boolean;
+  /** Labour Categories Create. */
+  canAddCategory: boolean;
   /** For stories: what "Today" is in the feed. */
   now?: Date;
 }) {
@@ -79,7 +86,7 @@ export function EmployeePage({
   );
   return (
     <FormPage
-      title={`Edit ${data.name}`}
+      title={canUpdate ? `Edit ${data.name}` : data.name}
       watermark="Employees"
       meta={<Meta employee={data} />}
     >
@@ -104,7 +111,11 @@ export function EmployeePage({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="details" keepMounted className="pt-4">
-          <EditEmployeeDetails employee={data} />
+          <EditEmployeeDetails
+            employee={data}
+            canUpdate={canUpdate}
+            canAddCategory={canAddCategory}
+          />
         </TabsContent>
         <TabsContent value="attendance" className="pt-4">
           <PersonAttendance
@@ -141,8 +152,12 @@ function PasswordNotice({ outcome }: { outcome: PasswordOutcome }) {
 /** Edit Employee's files and form: the Employee page's Details tab. */
 export function EditEmployeeDetails({
   employee,
+  canUpdate,
+  canAddCategory,
 }: {
   employee: EmployeeResponse;
+  canUpdate: boolean;
+  canAddCategory: boolean;
 }) {
   const update = useUpdateEmployee(employee.id);
   const [settingPassword, setSettingPassword] = useState(false);
@@ -155,31 +170,39 @@ export function EditEmployeeDetails({
   };
   return (
     <div className="space-y-6">
-      <EmployeeFiles employee={employee} />
-      <EmployeeForm
-        key={employee.updatedAt}
-        employee={employee}
-        mode={mode}
-        defaults={employeeFormDefaults(employee)}
-        saving={update.isPending}
-        onSetPassword={() => {
-          setOutcome(null);
-          setSettingPassword(true);
-        }}
-        signInNotice={
-          outcome == null ? null : <PasswordNotice outcome={outcome} />
-        }
-        onSave={async (values) => {
-          await update.mutateAsync(
-            updateEmployeePayload(values, {
-              ...mode,
-              expectedUpdatedAt: employee.updatedAt,
-            }),
-          );
-          return EMPLOYEES_PATH;
-        }}
-      />
-      {employee.signIn?.canSetPassword === true && (
+      <EmployeeFiles employee={employee} canUpdate={canUpdate} />
+      <RoleFieldset canUpdate={canUpdate}>
+        <EmployeeForm
+          key={employee.updatedAt}
+          employee={employee}
+          mode={mode}
+          readOnly={!canUpdate}
+          canAddCategory={canAddCategory}
+          defaults={employeeFormDefaults(employee)}
+          saving={update.isPending}
+          onSetPassword={
+            canUpdate
+              ? () => {
+                  setOutcome(null);
+                  setSettingPassword(true);
+                }
+              : undefined
+          }
+          signInNotice={
+            outcome == null ? null : <PasswordNotice outcome={outcome} />
+          }
+          onSave={async (values) => {
+            await update.mutateAsync(
+              updateEmployeePayload(values, {
+                ...mode,
+                expectedUpdatedAt: employee.updatedAt,
+              }),
+            );
+            return EMPLOYEES_PATH;
+          }}
+        />
+      </RoleFieldset>
+      {canUpdate && employee.signIn?.canSetPassword === true && (
         <SetPasswordDialog
           employee={employee}
           open={settingPassword}

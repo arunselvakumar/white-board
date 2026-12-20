@@ -1,5 +1,6 @@
 import type { ApiClient } from "./ApiClient";
 import { todayInIndia } from "./dates";
+import { lookupId } from "./masters";
 import { roleId } from "./organization";
 
 export { todayInIndia } from "./dates";
@@ -63,4 +64,30 @@ export async function markEmployeeAttendance(
       status: input.status ?? "present",
     })),
   });
+}
+
+/** A Vendor with one shift that supplies Masons at ₹900 a day. */
+export async function createVendor(
+  api: ApiClient,
+  input: { projectIds?: string[]; name?: string } = {},
+): Promise<{ id: string; name: string }> {
+  const name = input.name ?? unique("Lakshmi Labour Contractors");
+  const created = await api.post<{ id: string }>(`${LABOUR}/vendors`, {
+    name,
+    joiningDate: todayInIndia(-30),
+    projectIds: input.projectIds ?? [],
+    shifts: [
+      {
+        name: "Day",
+        rates: [
+          {
+            labourCategoryId: await lookupId(api, "labour-categories", "Mason"),
+            ratePerDay: 900_00,
+            overtimePerHour: 100_00,
+          },
+        ],
+      },
+    ],
+  });
+  return { id: created.id, name };
 }

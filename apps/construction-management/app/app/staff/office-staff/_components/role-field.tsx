@@ -40,6 +40,8 @@ export function RoleField({
   value,
   onChange,
   error,
+  canAddRole,
+  disabled = false,
   previewOpen = true,
 }: {
   id: string;
@@ -47,6 +49,10 @@ export function RoleField({
   value: string | null;
   onChange: (roleId: string) => void;
   error?: string;
+  /** Role Management Create: offers Add a Role when there are none. */
+  canAddRole: boolean;
+  /** The Role is shown but cannot be changed. */
+  disabled?: boolean;
   /** Whether "What this Role may do" starts open. */
   previewOpen?: boolean;
 }) {
@@ -63,6 +69,7 @@ export function RoleField({
           <Select
             items={items}
             value={value}
+            disabled={disabled}
             onValueChange={(next) => {
               if (next != null) onChange(next);
             }}
@@ -100,13 +107,19 @@ export function RoleField({
           {roles.length === 0 && (
             <p className="text-muted-foreground text-xs">
               No Roles yet.{" "}
-              <Link
-                href={`${ROLES_PATH}/new`}
-                className="text-primary underline underline-offset-4"
-              >
-                Add a Role
-              </Link>{" "}
-              first.
+              {canAddRole ? (
+                <>
+                  <Link
+                    href={`${ROLES_PATH}/new`}
+                    className="text-primary underline underline-offset-4"
+                  >
+                    Add a Role
+                  </Link>{" "}
+                  first.
+                </>
+              ) : (
+                "Ask the Owner to add one first."
+              )}
             </p>
           )}
         </div>

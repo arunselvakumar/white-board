@@ -26,13 +26,16 @@ const TABS = ["details", "attendance", "activity"] as const;
  * A Vendor's page (ADR CM-0044 §7, CM-0051): Details (Edit Vendor's
  * form), Attendance (the headcount they supplied) and Activity, the tab
  * kept in the address (`?tab=activity`). Details stays mounted while
- * another tab shows, so typed changes survive a tab switch.
+ * another tab shows, so typed changes survive a tab switch. Without
+ * `canUpdate` the Details can only be read.
  */
 export function VendorPage({
   id,
+  canUpdate,
   now,
 }: {
   id: string;
+  canUpdate: boolean;
   /** For stories: what "Today" is in the feed. */
   now?: Date;
 }) {
@@ -42,7 +45,10 @@ export function VendorPage({
     parseAsStringLiteral(TABS).withDefault("details"),
   );
   return (
-    <FormPage title={`Edit ${data.name}`} watermark="Vendors">
+    <FormPage
+      title={canUpdate ? `Edit ${data.name}` : data.name}
+      watermark="Vendors"
+    >
       <Tabs
         value={tab}
         onValueChange={(next: (typeof TABS)[number]) => {
@@ -64,7 +70,7 @@ export function VendorPage({
           </TabsTrigger>
         </TabsList>
         <TabsContent value="details" keepMounted className="pt-4">
-          <EditVendorDetails vendor={data} />
+          <EditVendorDetails vendor={data} canUpdate={canUpdate} />
         </TabsContent>
         <TabsContent value="attendance" className="pt-4">
           <PersonAttendance

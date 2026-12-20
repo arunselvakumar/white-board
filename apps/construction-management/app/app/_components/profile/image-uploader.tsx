@@ -46,6 +46,7 @@ export function ImageUploader({
   shape,
   hint,
   disabled = false,
+  readOnly = false,
   camera = false,
   onUpload,
   onRemove,
@@ -58,6 +59,8 @@ export function ImageUploader({
   shape: "square" | "circle";
   hint: string;
   disabled?: boolean;
+  /** Shows the image alone: the viewer may not change it. */
+  readOnly?: boolean;
   /** Offer Take photo beside Upload: for photos of people. */
   camera?: boolean;
   onUpload: (file: File) => Promise<unknown>;
@@ -115,69 +118,71 @@ export function ImageUploader({
         </AvatarFallback>
       </Avatar>
       {/* `relative`: the hidden file input stays inside, not off the page. */}
-      <div className="relative min-w-0 flex-1 space-y-2">
-        <Input
-          ref={input}
-          type="file"
-          accept={IMAGE_CONTENT_TYPES.join(",")}
-          aria-label={`Choose ${noun} file`}
-          className="sr-only"
-          tabIndex={-1}
-          disabled={disabled}
-          onChange={(event) => {
-            choose(event.target.files?.[0]);
-            event.target.value = "";
-          }}
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={disabled || busy != null}
-            onClick={() => input.current?.click()}
-          >
-            <ImageUp />
-            {busy === "upload"
-              ? "Uploading…"
-              : hasImage
-                ? `Replace ${noun}`
-                : `Upload ${noun}`}
-          </Button>
-          {camera && (
+      {readOnly ? null : (
+        <div className="relative min-w-0 flex-1 space-y-2">
+          <Input
+            ref={input}
+            type="file"
+            accept={IMAGE_CONTENT_TYPES.join(",")}
+            aria-label={`Choose ${noun} file`}
+            className="sr-only"
+            tabIndex={-1}
+            disabled={disabled}
+            onChange={(event) => {
+              choose(event.target.files?.[0]);
+              event.target.value = "";
+            }}
+          />
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={disabled || busy != null}
-              onClick={() => {
-                setError(null);
-                setTaking(true);
-              }}
+              onClick={() => input.current?.click()}
             >
-              <Camera />
-              Take {noun}
+              <ImageUp />
+              {busy === "upload"
+                ? "Uploading…"
+                : hasImage
+                  ? `Replace ${noun}`
+                  : `Upload ${noun}`}
             </Button>
-          )}
-          {hasImage && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              disabled={disabled || busy != null}
-              onClick={() => {
-                void run("remove", onRemove);
-              }}
-            >
-              <Trash2 />
-              {busy === "remove" ? "Removing…" : `Remove ${noun}`}
-            </Button>
-          )}
+            {camera && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={disabled || busy != null}
+                onClick={() => {
+                  setError(null);
+                  setTaking(true);
+                }}
+              >
+                <Camera />
+                Take {noun}
+              </Button>
+            )}
+            {hasImage && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={disabled || busy != null}
+                onClick={() => {
+                  void run("remove", onRemove);
+                }}
+              >
+                <Trash2 />
+                {busy === "remove" ? "Removing…" : `Remove ${noun}`}
+              </Button>
+            )}
+          </div>
+          <p className="text-muted-foreground text-xs">{hint}</p>
+          <FormAlert message={error ?? undefined} />
         </div>
-        <p className="text-muted-foreground text-xs">{hint}</p>
-        <FormAlert message={error ?? undefined} />
-      </div>
-      {camera && (
+      )}
+      {camera && !readOnly && (
         <TakePhotoDialog
           open={taking}
           onOpenChange={setTaking}

@@ -17,6 +17,7 @@ import type { GetConstructionOrganizationBackdatedEntryPolicyResponseModel } fro
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   backdatedEntryPolicyQuery,
@@ -76,9 +77,9 @@ const MODULE_LABELS = new Map<string, string>(
 
 /**
  * Back-dated Entry settings: default limits, module overrides, Financial
- * Closing Date.
+ * Closing Date. Without `canUpdate` they can only be read.
  */
-export function BackdatedEntryForm() {
+export function BackdatedEntryForm({ canUpdate }: { canUpdate: boolean }) {
   const [{ data: policy }, { data: roles }] = useSuspenseQueries({
     queries: [backdatedEntryPolicyQuery, roleOptionsQuery],
   });
@@ -133,142 +134,156 @@ export function BackdatedEntryForm() {
           meta="How far back your team may date new entries and edit old ones. 0 days means no limit; the Owner is never limited by days."
         />
 
-        <form
-          noValidate
-          className="space-y-8"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit(submit)(event);
-          }}
-        >
-          <section
-            aria-labelledby="backdated-defaults"
-            className="bg-card space-y-4 rounded-xl border p-6"
+        <RoleFieldset canUpdate={canUpdate}>
+          <form
+            noValidate
+            className="space-y-8"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit(submit)(event);
+            }}
           >
-            <div className="space-y-1">
-              <h2 id="backdated-defaults" className="text-lg font-semibold">
-                Default limits
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Apply to every module set to Global. With no override Roles, the
-                limit is a hard block for everyone but the Owner.
-              </p>
-            </div>
-            <BackdatedLimitFields
-              idPrefix="default"
-              control={form.control}
-              register={form.register}
-              errors={errors}
-              roles={roles}
-            />
-          </section>
+            <section
+              aria-labelledby="backdated-defaults"
+              className="bg-card space-y-4 rounded-xl border p-6"
+            >
+              <div className="space-y-1">
+                <h2 id="backdated-defaults" className="text-lg font-semibold">
+                  Default limits
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  Apply to every module set to Global. With no override Roles,
+                  the limit is a hard block for everyone but the Owner.
+                </p>
+              </div>
+              <BackdatedLimitFields
+                idPrefix="default"
+                control={form.control}
+                register={form.register}
+                errors={errors}
+                roles={roles}
+              />
+            </section>
 
-          <section
-            aria-labelledby="backdated-modules"
-            className="bg-card space-y-4 rounded-xl border p-6"
-          >
-            <div className="space-y-1">
-              <h2 id="backdated-modules" className="text-lg font-semibold">
-                Module overrides
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Give a module its own limits. The date checked is the
-                entry&apos;s own date, not when it was typed in.
-              </p>
-            </div>
-            <div className="space-y-6">
-              {BACKDATED_MODULE_GROUPS.map((group) => (
-                <div key={group.key} className="space-y-2">
-                  <h3 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">
-                    {group.label}
-                  </h3>
-                  <ul className="bg-card divide-y rounded-lg border">
-                    {BACKDATED_MODULES.filter(
-                      (item) => item.group === group.key,
-                    ).map((item) => {
-                      const setting = modules[item.key];
-                      return (
-                        <li
-                          key={item.key}
-                          className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium">{item.label}</p>
-                            <p className="text-muted-foreground text-sm">
-                              {setting == null
-                                ? null
-                                : moduleSummary(setting, defaults)}
-                            </p>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Override ${item.label}`}
-                            onClick={() => {
-                              setEditing(item.key);
-                            }}
+            <section
+              aria-labelledby="backdated-modules"
+              className="bg-card space-y-4 rounded-xl border p-6"
+            >
+              <div className="space-y-1">
+                <h2 id="backdated-modules" className="text-lg font-semibold">
+                  Module overrides
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  Give a module its own limits. The date checked is the
+                  entry&apos;s own date, not when it was typed in.
+                </p>
+              </div>
+              <div className="space-y-6">
+                {BACKDATED_MODULE_GROUPS.map((group) => (
+                  <div key={group.key} className="space-y-2">
+                    <h3 className="text-muted-foreground text-xs font-semibold tracking-[0.12em] uppercase">
+                      {group.label}
+                    </h3>
+                    <ul className="bg-card divide-y rounded-lg border">
+                      {BACKDATED_MODULES.filter(
+                        (item) => item.group === group.key,
+                      ).map((item) => {
+                        const setting = modules[item.key];
+                        return (
+                          <li
+                            key={item.key}
+                            className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
                           >
-                            {setting?.mode === "custom" ? "Edit" : "Override"}
-                          </Button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium">
+                                {item.label}
+                              </p>
+                              <p className="text-muted-foreground text-sm">
+                                {setting == null
+                                  ? null
+                                  : moduleSummary(setting, defaults)}
+                              </p>
+                            </div>
+                            {canUpdate ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                aria-label={`Override ${item.label}`}
+                                onClick={() => {
+                                  setEditing(item.key);
+                                }}
+                              >
+                                {setting?.mode === "custom"
+                                  ? "Edit"
+                                  : "Override"}
+                              </Button>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
 
-          <section
-            aria-labelledby="backdated-closing"
-            className="bg-card space-y-4 rounded-xl border p-6"
-          >
-            <div className="space-y-1">
-              <h2 id="backdated-closing" className="text-lg font-semibold">
-                Financial closing date
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Locks the books: entries dated on or before this date cannot be
-                created or edited by anyone, the Owner included.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="financial-closing-date">Closed up to</Label>
-              <div className="flex flex-wrap items-center gap-2">
-                <Input
-                  id="financial-closing-date"
-                  type="date"
-                  className="h-10 w-48"
-                  {...form.register("financialClosingDate")}
-                />
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => {
-                    form.setValue("financialClosingDate", "", {
-                      shouldDirty: true,
-                    });
-                  }}
-                >
-                  Clear
+            <section
+              aria-labelledby="backdated-closing"
+              className="bg-card space-y-4 rounded-xl border p-6"
+            >
+              <div className="space-y-1">
+                <h2 id="backdated-closing" className="text-lg font-semibold">
+                  Financial closing date
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  Locks the books: entries dated on or before this date cannot
+                  be created or edited by anyone, the Owner included.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="financial-closing-date">Closed up to</Label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    id="financial-closing-date"
+                    type="date"
+                    className="h-10 w-48"
+                    {...form.register("financialClosingDate")}
+                  />
+                  {canUpdate ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => {
+                        form.setValue("financialClosingDate", "", {
+                          shouldDirty: true,
+                        });
+                      }}
+                    >
+                      Clear
+                    </Button>
+                  ) : null}
+                </div>
+                <FieldError message={errors.financialClosingDate?.message} />
+              </div>
+            </section>
+
+            <FormAlert message={errors.root?.message} />
+
+            {canUpdate ? (
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <p role="status" className="text-muted-foreground text-sm">
+                  {saved && !form.formState.isDirty ? "Changes saved." : ""}
+                </p>
+                <Button type="submit" disabled={mutation.isPending}>
+                  {mutation.isPending ? "Saving…" : "Save changes"}
                 </Button>
               </div>
-              <FieldError message={errors.financialClosingDate?.message} />
-            </div>
-          </section>
-
-          <FormAlert message={errors.root?.message} />
-
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <p role="status" className="text-muted-foreground text-sm">
-              {saved && !form.formState.isDirty ? "Changes saved." : ""}
-            </p>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </div>
-        </form>
+            ) : (
+              <ViewOnlyNote />
+            )}
+          </form>
+        </RoleFieldset>
 
         {editing != null && editingSetting != null && (
           <BackdatedModuleDialog

@@ -61,13 +61,16 @@ export type StaffFilesApi = {
 /**
  * Photo & documents, the first card on Edit Employee and Edit Vendor. The
  * photo is taken with the camera or uploaded; each change saves at once.
+ * Without `canUpdate` they can only be looked at.
  */
 export function StaffFiles({
   owner,
   api,
+  canUpdate,
 }: {
   owner: { id: string; name: string; photoUrl: string | null };
   api: StaffFilesApi;
+  canUpdate: boolean;
 }) {
   const queryClient = useQueryClient();
   const refresh = () =>
@@ -112,6 +115,7 @@ export function StaffFiles({
         noun="photo"
         shape="circle"
         camera
+        readOnly={!canUpdate}
         imageUrl={owner.photoUrl}
         fallback={initials(owner.name) || "?"}
         hint={PHOTO_HINT}
@@ -128,28 +132,32 @@ export function StaffFiles({
         {/* `relative`: the hidden file input stays inside, not off the page. */}
         <div className="relative flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-medium">Other documents</h3>
-          <Input
-            ref={input}
-            type="file"
-            accept={DOCUMENT_CONTENT_TYPES.join(",")}
-            aria-label="Choose document file"
-            className="sr-only"
-            tabIndex={-1}
-            onChange={(event) => {
-              choose(event.target.files?.[0]);
-              event.target.value = "";
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={add.isPending}
-            onClick={() => input.current?.click()}
-          >
-            <Upload aria-hidden="true" />
-            {add.isPending ? "Uploading…" : "Add document"}
-          </Button>
+          {canUpdate ? (
+            <>
+              <Input
+                ref={input}
+                type="file"
+                accept={DOCUMENT_CONTENT_TYPES.join(",")}
+                aria-label="Choose document file"
+                className="sr-only"
+                tabIndex={-1}
+                onChange={(event) => {
+                  choose(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={add.isPending}
+                onClick={() => input.current?.click()}
+              >
+                <Upload aria-hidden="true" />
+                {add.isPending ? "Uploading…" : "Add document"}
+              </Button>
+            </>
+          ) : null}
         </div>
         {documents.isPending ? (
           <StaffDocumentsSkeleton />
@@ -159,7 +167,11 @@ export function StaffFiles({
             tone="blue"
             size="md"
             title="No documents yet."
-            description="Add an ID card, bank passbook or licence (PDF, PNG, JPEG or WebP, up to 10 MB)."
+            description={
+              canUpdate
+                ? "Add an ID card, bank passbook or licence (PDF, PNG, JPEG or WebP, up to 10 MB)."
+                : undefined
+            }
             className="bg-card text-muted-foreground rounded-lg border border-dashed p-4 text-sm"
           />
         ) : (
@@ -187,19 +199,21 @@ export function StaffFiles({
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {size(document.bytes)}
                 </span>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${document.fileName}`}
-                  disabled={remove.isPending}
-                  onClick={() => {
-                    setError(undefined);
-                    remove.mutate(document.id);
-                  }}
-                >
-                  <Trash2 />
-                </Button>
+                {canUpdate ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${document.fileName}`}
+                    disabled={remove.isPending}
+                    onClick={() => {
+                      setError(undefined);
+                      remove.mutate(document.id);
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>
