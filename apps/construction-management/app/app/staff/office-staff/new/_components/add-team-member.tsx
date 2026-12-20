@@ -69,10 +69,13 @@ type Created = TeamMember &
  */
 export function AddTeamMember({
   canSeeSalary,
+  canAddRole,
   roleId: suggestedRoleId,
 }: {
   /** Financial on Staff (ADR CM-0032). */
   canSeeSalary: boolean;
+  /** Role Management Create. */
+  canAddRole: boolean;
   /** `?roleId=`: picked on arrival when it is one of the Roles offered. */
   roleId?: string;
 }) {
@@ -193,6 +196,7 @@ export function AddTeamMember({
                   setRoleError(undefined);
                 }}
                 error={roleError}
+                canAddRole={canAddRole}
                 previewOpen={false}
               />
             }

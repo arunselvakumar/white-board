@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, type ReactNode } from "react";
@@ -24,6 +24,7 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { MobileField } from "@/components/auth/mobile-field";
 import { MoneyInput } from "@/components/money/money-input";
 import type { AppHref } from "@/lib/page-href";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import { VENDORS_PATH, vendorPagePath } from "@/lib/staff-nav";
 import { lookupListQuery } from "@/src/queries/masters";
@@ -36,7 +37,6 @@ import {
   useCreateVendor,
   vendorDocumentsQuery,
   useUpdateVendor,
-  vendorQuery,
   type VendorResponse,
 } from "@/src/queries/vendors";
 
@@ -103,6 +103,7 @@ function VendorForm({
   onSave,
   saving,
   photo,
+  readOnly = false,
 }: {
   vendor: VendorResponse | null;
   /** Resolves to where to go next, or the Vendors list when null. */
@@ -113,6 +114,8 @@ function VendorForm({
     value: PendingPhotoValue | null;
     onChange: (photo: PendingPhotoValue | null) => void;
   };
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   // Amounts come back null without the Financial flag; a new Vendor assumes it.
@@ -241,20 +244,25 @@ function VendorForm({
         errors={errors}
         categories={categories.choices}
         showAmounts={showAmounts}
+        readOnly={readOnly}
       />
 
       <FormAlert message={errors.root?.message} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Link
-          href={VENDORS_PATH}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Cancel
-        </Link>
-      </div>
+      {readOnly ? (
+        <ViewOnlyNote />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          <Link
+            href={VENDORS_PATH}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Cancel
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
@@ -308,32 +316,32 @@ export function NewVendorScreen() {
 }
 
 /** Photo & documents, then Edit Vendor's form: the Vendor page's Details tab. */
-export function EditVendorDetails({ vendor }: { vendor: VendorResponse }) {
+export function EditVendorDetails({
+  vendor,
+  canUpdate,
+}: {
+  vendor: VendorResponse;
+  canUpdate: boolean;
+}) {
   const update = useUpdateVendor(vendor.id);
   return (
     <div className="space-y-6">
-      <StaffFiles owner={vendor} api={VENDOR_FILES} />
-      <VendorForm
-        key={vendor.updatedAt}
-        vendor={vendor}
-        saving={update.isPending}
-        onSave={async (payload) => {
-          await update.mutateAsync({
-            ...payload,
-            expectedUpdatedAt: vendor.updatedAt,
-          });
-          return null;
-        }}
-      />
+      <StaffFiles owner={vendor} api={VENDOR_FILES} canUpdate={canUpdate} />
+      <RoleFieldset canUpdate={canUpdate}>
+        <VendorForm
+          key={vendor.updatedAt}
+          vendor={vendor}
+          readOnly={!canUpdate}
+          saving={update.isPending}
+          onSave={async (payload) => {
+            await update.mutateAsync({
+              ...payload,
+              expectedUpdatedAt: vendor.updatedAt,
+            });
+            return null;
+          }}
+        />
+      </RoleFieldset>
     </div>
-  );
-}
-
-export function EditVendorScreen({ id }: { id: string }) {
-  const { data } = useSuspenseQuery(vendorQuery(id));
-  return (
-    <FormPage title={`Edit ${data.name}`} watermark="Vendors">
-      <EditVendorDetails vendor={data} />
-    </FormPage>
   );
 }

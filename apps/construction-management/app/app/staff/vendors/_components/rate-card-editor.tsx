@@ -40,6 +40,8 @@ type EditorProps = {
   categories: readonly CategoryChoice[];
   /** False without the Financial flag: rates are hidden and kept as they are. */
   showAmounts: boolean;
+  /** Shown without Add and Remove: the viewer may not change the Vendor. */
+  readOnly: boolean;
 };
 
 function ShiftRates({
@@ -49,6 +51,7 @@ function ShiftRates({
   errors,
   categories,
   showAmounts,
+  readOnly,
 }: EditorProps & { shiftIndex: number }) {
   const rates = useFieldArray({ control, name: `shifts.${shiftIndex}.rates` });
   const chosen = useWatch({ control, name: `shifts.${shiftIndex}.rates` });
@@ -164,35 +167,39 @@ function ShiftRates({
                     />
                   </div>
                 )}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Remove ${label(rateIndex)}`}
-                  disabled={rates.fields.length === 1}
-                  onClick={() => {
-                    rates.remove(rateIndex);
-                  }}
-                >
-                  <Trash2 aria-hidden="true" />
-                </Button>
+                {readOnly ? null : (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${label(rateIndex)}`}
+                    disabled={rates.fields.length === 1}
+                    onClick={() => {
+                      rates.remove(rateIndex);
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" />
+                  </Button>
+                )}
               </div>
             </li>
           );
         })}
       </ul>
       <FieldError message={shiftErrors?.rates?.root?.message} />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={() => {
-          rates.append(emptyRate());
-        }}
-      >
-        <Plus aria-hidden="true" />
-        Add category
-      </Button>
+      {readOnly ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            rates.append(emptyRate());
+          }}
+        >
+          <Plus aria-hidden="true" />
+          Add category
+        </Button>
+      )}
     </div>
   );
 }
@@ -217,7 +224,7 @@ export function RateCardEditor(props: EditorProps) {
         <p className="text-muted-foreground text-sm">
           What the Vendor charges per head for a full day, and per overtime
           hour, for each Labour Category on each shift.
-          {props.showAmounts
+          {props.showAmounts || props.readOnly
             ? ""
             : " You can change shifts and categories; rates stay as they are."}
         </p>
@@ -228,8 +235,9 @@ export function RateCardEditor(props: EditorProps) {
           className="bg-card text-muted-foreground flex items-center gap-2 rounded-lg border border-dashed p-4 text-sm"
         >
           <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-          No rate card. Attendance cannot be recorded for this Vendor until you
-          add a shift with at least one Labour Category.
+          {props.readOnly
+            ? "No rate card. Attendance cannot be recorded for this Vendor until a shift with at least one Labour Category is added."
+            : "No rate card. Attendance cannot be recorded for this Vendor until you add a shift with at least one Labour Category."}
         </p>
       )}
       {shifts.fields.map((field, shiftIndex) => {
@@ -275,18 +283,20 @@ export function RateCardEditor(props: EditorProps) {
                   {...register(`shifts.${shiftIndex}.endTime`)}
                 />
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-10"
-                aria-label={`Remove Shift ${String(shiftIndex + 1)}`}
-                onClick={() => {
-                  shifts.remove(shiftIndex);
-                }}
-              >
-                <Trash2 aria-hidden="true" />
-              </Button>
+              {props.readOnly ? null : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-10"
+                  aria-label={`Remove Shift ${String(shiftIndex + 1)}`}
+                  onClick={() => {
+                    shifts.remove(shiftIndex);
+                  }}
+                >
+                  <Trash2 aria-hidden="true" />
+                </Button>
+              )}
             </div>
             <FieldError
               message={
@@ -299,16 +309,18 @@ export function RateCardEditor(props: EditorProps) {
           </fieldset>
         );
       })}
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          shifts.append(emptyShift(shifts.fields.length));
-        }}
-      >
-        <Plus aria-hidden="true" />
-        Add shift
-      </Button>
+      {props.readOnly ? null : (
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            shifts.append(emptyShift(shifts.fields.length));
+          }}
+        >
+          <Plus aria-hidden="true" />
+          Add shift
+        </Button>
+      )}
     </section>
   );
 }

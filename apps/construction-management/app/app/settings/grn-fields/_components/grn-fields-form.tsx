@@ -15,6 +15,7 @@ import { Switch } from "@repo/ui/components/switch";
 
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   grnFieldSettingQuery,
@@ -39,8 +40,11 @@ function toValues(setting: GrnFieldSettingData): Values {
   };
 }
 
-/** Which optional Goods Receipt fields are shown and printed. */
-export function GrnFieldsForm() {
+/**
+ * Which optional Goods Receipt fields are shown and printed. Without
+ * `canUpdate` they can only be read.
+ */
+export function GrnFieldsForm({ canUpdate }: { canUpdate: boolean }) {
   const { data } = useSuspenseQuery(grnFieldSettingQuery);
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(false);
@@ -77,78 +81,87 @@ export function GrnFieldsForm() {
           meta="Choose which optional fields a Goods Receipt shows. Hidden fields are neither shown on the form nor printed."
         />
 
-        <form
-          noValidate
-          className="space-y-8"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit(submit)(event);
-          }}
-        >
-          {GRN_FIELD_GROUPS.map((group) => {
-            const fields = data.fields.filter((field) => field.group === group);
-            if (fields.length === 0) return null;
-            const headingId = `grn-group-${group}`;
-            return (
-              <section
-                key={group}
-                aria-labelledby={headingId}
-                className="space-y-3"
-              >
-                <h2 id={headingId} className="text-base font-semibold">
-                  {GRN_FIELD_GROUP_LABELS[group]}
-                </h2>
-                <ul className="bg-card divide-y rounded-xl border">
-                  {fields.map((field) => {
-                    const id = `grn-field-${field.key}`;
-                    return (
-                      <li
-                        key={field.key}
-                        className="flex items-center justify-between gap-4 px-4 py-3"
-                      >
-                        <Label htmlFor={id} className="min-w-0 font-normal">
-                          {field.label}
-                        </Label>
-                        <Controller
-                          name={`shown.${field.key}`}
-                          control={form.control}
-                          render={({ field: control }) => (
-                            <div className="flex shrink-0 items-center gap-3">
-                              <span
-                                aria-hidden="true"
-                                className="text-muted-foreground w-12 text-right text-sm"
-                              >
-                                {control.value ? "Shown" : "Hidden"}
-                              </span>
-                              <Switch
-                                id={id}
-                                checked={control.value}
-                                onCheckedChange={(checked) => {
-                                  control.onChange(checked);
-                                }}
-                              />
-                            </div>
-                          )}
-                        />
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
+        <RoleFieldset canUpdate={canUpdate}>
+          <form
+            noValidate
+            className="space-y-8"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit(submit)(event);
+            }}
+          >
+            {GRN_FIELD_GROUPS.map((group) => {
+              const fields = data.fields.filter(
+                (field) => field.group === group,
+              );
+              if (fields.length === 0) return null;
+              const headingId = `grn-group-${group}`;
+              return (
+                <section
+                  key={group}
+                  aria-labelledby={headingId}
+                  className="space-y-3"
+                >
+                  <h2 id={headingId} className="text-base font-semibold">
+                    {GRN_FIELD_GROUP_LABELS[group]}
+                  </h2>
+                  <ul className="bg-card divide-y rounded-xl border">
+                    {fields.map((field) => {
+                      const id = `grn-field-${field.key}`;
+                      return (
+                        <li
+                          key={field.key}
+                          className="flex items-center justify-between gap-4 px-4 py-3"
+                        >
+                          <Label htmlFor={id} className="min-w-0 font-normal">
+                            {field.label}
+                          </Label>
+                          <Controller
+                            name={`shown.${field.key}`}
+                            control={form.control}
+                            render={({ field: control }) => (
+                              <div className="flex shrink-0 items-center gap-3">
+                                <span
+                                  aria-hidden="true"
+                                  className="text-muted-foreground w-12 text-right text-sm"
+                                >
+                                  {control.value ? "Shown" : "Hidden"}
+                                </span>
+                                <Switch
+                                  id={id}
+                                  checked={control.value}
+                                  disabled={!canUpdate}
+                                  onCheckedChange={(checked) => {
+                                    control.onChange(checked);
+                                  }}
+                                />
+                              </div>
+                            )}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
 
-          <FormAlert message={errors.root?.message} />
+            <FormAlert message={errors.root?.message} />
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <p role="status" className="text-muted-foreground text-sm">
-              {saved && !form.formState.isDirty ? "Changes saved." : ""}
-            </p>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </div>
-        </form>
+            {canUpdate ? (
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <p role="status" className="text-muted-foreground text-sm">
+                  {saved && !form.formState.isDirty ? "Changes saved." : ""}
+                </p>
+                <Button type="submit" disabled={mutation.isPending}>
+                  {mutation.isPending ? "Saving…" : "Save changes"}
+                </Button>
+              </div>
+            ) : (
+              <ViewOnlyNote />
+            )}
+          </form>
+        </RoleFieldset>
       </div>
     </div>
   );

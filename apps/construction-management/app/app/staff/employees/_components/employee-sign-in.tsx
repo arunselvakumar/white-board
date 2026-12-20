@@ -64,6 +64,7 @@ export function EmployeeSignInCard({
   mobile,
   onSetPassword,
   notice,
+  readOnly = false,
 }: {
   form: UseFormReturn<EmployeeFormValues>;
   /** The Role chosen on the form, which their sign-in uses. */
@@ -75,6 +76,8 @@ export function EmployeeSignInCard({
   onSetPassword?: () => void;
   /** What Set password did, under the status. */
   notice?: ReactNode;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const [canSignIn, typed, password] = useWatch({
     control: form.control,
@@ -116,6 +119,7 @@ export function EmployeeSignInCard({
               id="employee-can-sign-in"
               aria-describedby="employee-can-sign-in-hint"
               checked={field.value}
+              disabled={readOnly}
               onCheckedChange={(on) => {
                 field.onChange(on);
                 if (!on) form.clearErrors(["password", "mobile"]);

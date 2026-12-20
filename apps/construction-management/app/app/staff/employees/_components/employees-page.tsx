@@ -67,6 +67,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
 import { formatPaise } from "@/components/money/money-input";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import { EMPLOYEES_PATH, employeePagePath } from "@/lib/staff-nav";
 import { departmentsQuery } from "@/src/queries/departments";
@@ -140,8 +141,17 @@ function FilterSelect({
   );
 }
 
-/** The Employees register by Project, Department, Role and Grade, with transfer and import. */
-export function EmployeesPage() {
+/**
+ * What the viewer's Role allows on Employees. Transfer is its own flag, on
+ * a Project's Employees (`labour.labour`).
+ */
+export type EmployeeActions = RecordActions & { transfer: boolean };
+
+/**
+ * The Employees register by Project, Department, Role and Grade, with
+ * transfer and import. Each action shows only when the Role allows it.
+ */
+export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<EmployeeListFilter["status"]>("all");
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -183,12 +193,12 @@ export function EmployeesPage() {
       });
     };
 
-  const addLink = (
+  const addLink = actions.create ? (
     <Link href={`${EMPLOYEES_PATH}/new`} className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Add Employee
     </Link>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -198,16 +208,18 @@ export function EmployeesPage() {
           meta="Your own people on site: Role, wages, Projects and transfers."
           actions={
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setImporting(true);
-                }}
-              >
-                <Upload aria-hidden="true" />
-                Import
-              </Button>
+              {actions.create ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setImporting(true);
+                  }}
+                >
+                  <Upload aria-hidden="true" />
+                  Import
+                </Button>
+              ) : null}
               <a
                 href={employeeExportUrl(filter)}
                 download
@@ -300,6 +312,7 @@ export function EmployeesPage() {
         </div>
         <Suspense fallback={<EmployeeRowsSkeleton />}>
           <EmployeeRows
+            actions={actions}
             filter={{ ...filter, cursor }}
             onPage={(next) => {
               startTransition(() => {
@@ -313,7 +326,9 @@ export function EmployeesPage() {
             }}
           />
         </Suspense>
-        <ImportDialog open={importing} onOpenChange={setImporting} />
+        {actions.create ? (
+          <ImportDialog open={importing} onOpenChange={setImporting} />
+        ) : null}
       </div>
     </div>
   );
@@ -353,14 +368,17 @@ function wageText(employee: EmployeeResponse): string {
 }
 
 function EmployeeRows({
+  actions,
   filter,
   onPage,
   addLink,
   onImport,
   className,
 }: {
+  actions: EmployeeActions;
   filter: EmployeeListFilter;
   onPage: (cursor: EmployeeListFilter["cursor"]) => void;
+  /** Absent when the viewer may not add. */
   addLink: ReactNode;
   onImport: () => void;
   className?: string;
@@ -399,11 +417,13 @@ function EmployeeRows({
         description={
           filtered
             ? "Try another name, status, Project, category, Department, Role or Grade."
-            : "Add the people on your own roll with their Role and wage, or import them from Excel."
+            : actions.create
+              ? "Add the people on your own roll with their Role and wage, or import them from Excel."
+              : undefined
         }
         className="bg-card border"
         actions={
-          filtered ? undefined : (
+          filtered || !actions.create ? undefined : (
             <>
               {addLink}
               <Button type="button" variant="outline" onClick={onImport}>
@@ -465,15 +485,18 @@ function EmployeeRows({
         <Table aria-label="Employees">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-10">
-                <Checkbox
-                  aria-label="Select all on this page"
-                  checked={allSelected}
-                  onCheckedChange={(on) => {
-                    for (const item of data.items) toggle(item, on);
-                  }}
-                />
-              </TableHead>
+              {/* Ticked rows are transferred together. */}
+              {actions.transfer ? (
+                <TableHead className="w-10">
+                  <Checkbox
+                    aria-label="Select all on this page"
+                    checked={allSelected}
+                    onCheckedChange={(on) => {
+                      for (const item of data.items) toggle(item, on);
+                    }}
+                  />
+                </TableHead>
+              ) : null}
               <TableHead>Name</TableHead>
               <TableHead>Employee Id</TableHead>
               <TableHead>Role</TableHead>
@@ -495,15 +518,17 @@ function EmployeeRows({
                 key={employee.id}
                 data-state={selected.has(employee.id) ? "selected" : undefined}
               >
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Select ${employee.name}`}
-                    checked={selected.has(employee.id)}
-                    onCheckedChange={(on) => {
-                      toggle(employee, on);
-                    }}
-                  />
-                </TableCell>
+                {actions.transfer ? (
+                  <TableCell>
+                    <Checkbox
+                      aria-label={`Select ${employee.name}`}
+                      checked={selected.has(employee.id)}
+                      onCheckedChange={(on) => {
+                        toggle(employee, on);
+                      }}
+                    />
+                  </TableCell>
+                ) : null}
                 <TableCell className="font-medium">
                   <Link
                     href={employeePagePath(employee.id)}
@@ -561,18 +586,22 @@ function EmployeeRows({
                       <MoreHorizontal />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem
-                        render={<Link href={employeePagePath(employee.id)} />}
-                      >
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setTransferring([employee]);
-                        }}
-                      >
-                        Transfer
-                      </DropdownMenuItem>
+                      {actions.update ? (
+                        <DropdownMenuItem
+                          render={<Link href={employeePagePath(employee.id)} />}
+                        >
+                          Edit
+                        </DropdownMenuItem>
+                      ) : null}
+                      {actions.transfer ? (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setTransferring([employee]);
+                          }}
+                        >
+                          Transfer
+                        </DropdownMenuItem>
+                      ) : null}
                       <DropdownMenuItem
                         onClick={() => {
                           setHistory(employee);
@@ -580,29 +609,37 @@ function EmployeeRows({
                       >
                         Transfer history
                       </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setError(undefined);
-                          setPending({
-                            kind: employee.isActive ? "deactivate" : "activate",
-                            employee,
-                          });
-                          setConfirming(true);
-                        }}
-                      >
-                        {employee.isActive ? "Deactivate" : "Activate"}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => {
-                          setError(undefined);
-                          setPending({ kind: "delete", employee });
-                          setConfirming(true);
-                        }}
-                      >
-                        Delete
-                      </DropdownMenuItem>
+                      {actions.update ? (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setError(undefined);
+                            setPending({
+                              kind: employee.isActive
+                                ? "deactivate"
+                                : "activate",
+                              employee,
+                            });
+                            setConfirming(true);
+                          }}
+                        >
+                          {employee.isActive ? "Deactivate" : "Activate"}
+                        </DropdownMenuItem>
+                      ) : null}
+                      {actions.delete ? (
+                        <>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => {
+                              setError(undefined);
+                              setPending({ kind: "delete", employee });
+                              setConfirming(true);
+                            }}
+                          >
+                            Delete
+                          </DropdownMenuItem>
+                        </>
+                      ) : null}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

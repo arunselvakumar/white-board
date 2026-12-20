@@ -5,7 +5,7 @@ import { NewEmployeeScreen } from "@/app/app/staff/employees/_components/employe
 import { EmployeeFormSkeleton } from "@/app/app/staff/employees/_components/employees-skeletons";
 import { QuerySuspense } from "@/components/query-suspense";
 
-import { viewerFlags } from "../../../_lib/viewer-can";
+import { viewerCan, viewerFlags } from "../../../_lib/viewer-can";
 
 export const metadata: Metadata = { title: "Add Employee" };
 
@@ -15,7 +15,10 @@ export default async function NewEmployeePage() {
   if (!can.create) return <RolesNoAccess what="adding Employees" />;
   return (
     <QuerySuspense fallback={<EmployeeFormSkeleton />}>
-      <NewEmployeeScreen canSeeBank={can.financial} />
+      <NewEmployeeScreen
+        canSeeBank={can.financial}
+        canAddCategory={await viewerCan("masters.labour_categories", "create")}
+      />
     </QuerySuspense>
   );
 }

@@ -28,6 +28,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { MobileField } from "@/components/auth/mobile-field";
 import { FormSection } from "@/components/forms/form-section";
+import { ViewOnlyNote } from "@/components/view-only";
 import { MoneyInput } from "@/components/money/money-input";
 import {
   ChoiceSelect,
@@ -270,6 +271,11 @@ function MobileInput({ form, locked }: { form: Form; locked: boolean }) {
   );
 }
 
+/** Under a field whose saved value is never shown in full. */
+function savedHint(masked: string, readOnly: boolean): string {
+  return readOnly ? `Saved: ${masked}.` : `Leave blank to keep ${masked}.`;
+}
+
 type Named = { id: string; name: string; description?: string | null };
 
 /** `items`, and the saved one while the list has not loaded it. */
@@ -437,6 +443,8 @@ export function EmployeeForm({
   photo,
   onSetPassword,
   signInNotice,
+  canAddCategory,
+  readOnly = false,
 }: {
   employee: EmployeeResponse | null;
   mode: EmployeeFormMode;
@@ -451,6 +459,10 @@ export function EmployeeForm({
   };
   onSetPassword?: () => void;
   signInNotice?: ReactNode;
+  /** Labour Categories Create: a new one can be added from the form. */
+  canAddCategory: boolean;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const form = useForm<EmployeeFormValues>({
@@ -636,7 +648,7 @@ export function EmployeeForm({
             hint={
               masked.aadhaar == null
                 ? undefined
-                : `Leave blank to keep ${masked.aadhaar}.`
+                : savedHint(masked.aadhaar, readOnly)
             }
           />
           <TextField
@@ -646,9 +658,7 @@ export function EmployeeForm({
             name="pan"
             placeholder={masked.pan ?? "ABCPE1234F"}
             hint={
-              masked.pan == null
-                ? undefined
-                : `Leave blank to keep ${masked.pan}.`
+              masked.pan == null ? undefined : savedHint(masked.pan, readOnly)
             }
           />
           <TextField
@@ -704,18 +714,20 @@ export function EmployeeForm({
             choices={categoryChoices}
             placeholder="Choose a Labour Category"
             action={
-              <Button
-                type="button"
-                variant="link"
-                size="xs"
-                className="h-auto px-0 text-sm font-medium"
-                aria-label="Add Labour Category"
-                onClick={() => {
-                  setAddingCategory(true);
-                }}
-              >
-                Add
-              </Button>
+              canAddCategory && !readOnly ? (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto px-0 text-sm font-medium"
+                  aria-label="Add Labour Category"
+                  onClick={() => {
+                    setAddingCategory(true);
+                  }}
+                >
+                  Add
+                </Button>
+              ) : undefined
             }
           />
           <div className="space-y-1.5">
@@ -811,7 +823,10 @@ export function EmployeeForm({
               hint={
                 masked.accountLast4 == null
                   ? undefined
-                  : `Leave blank to keep the account ending ${masked.accountLast4}.`
+                  : savedHint(
+                      `the account ending ${masked.accountLast4}`,
+                      readOnly,
+                    )
               }
             />
             <TextField
@@ -839,20 +854,25 @@ export function EmployeeForm({
         mobile={employee?.mobile ?? null}
         onSetPassword={onSetPassword}
         notice={signInNotice}
+        readOnly={readOnly}
       />
 
       <FormAlert message={errors.root?.message} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Link
-          href={EMPLOYEES_PATH}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Cancel
-        </Link>
-      </div>
+      {readOnly ? (
+        <ViewOnlyNote />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          <Link
+            href={EMPLOYEES_PATH}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Cancel
+          </Link>
+        </div>
+      )}
       <LabourCategorySheet
         open={addingCategory}
         onOpenChange={setAddingCategory}
@@ -938,7 +958,13 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
  * Add Employee: starts on Human Resources → Labour (ADR CM-0055 §2), with
  * the Bank card only for Financial on Employees.
  */
-export function NewEmployeeScreen({ canSeeBank }: { canSeeBank: boolean }) {
+export function NewEmployeeScreen({
+  canSeeBank,
+  canAddCategory,
+}: {
+  canSeeBank: boolean;
+  canAddCategory: boolean;
+}) {
   const create = useCreateEmployee();
   const { data: roles } = useSuspenseQuery(rolesQuery);
   const [photo, setPhoto] = useState<PendingPhotoValue | null>(null);
@@ -954,6 +980,7 @@ export function NewEmployeeScreen({ canSeeBank }: { canSeeBank: boolean }) {
         <EmployeeForm
           employee={null}
           mode={mode}
+          canAddCategory={canAddCategory}
           defaults={employeeFormDefaults(null, defaultRoleAssignment(roles))}
           saving={create.isPending}
           photo={{ value: photo, onChange: setPhoto }}
