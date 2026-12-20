@@ -57,6 +57,7 @@ import { cn } from "@repo/ui/lib/utils";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   partiesQuery,
@@ -95,9 +96,15 @@ export function namesText(items: readonly { name: string }[]): string {
 
 /**
  * Contractors or Suppliers: search, status chips, the newest first in
- * pages, row actions.
+ * pages, and the row actions the Role allows.
  */
-export function PartiesPage({ list }: { list: PartyList }) {
+export function PartiesPage({
+  list,
+  actions,
+}: {
+  list: PartyList;
+  actions: RecordActions;
+}) {
   const screen = PARTY_SCREENS[list];
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<PartyListFilter["status"]>("all");
@@ -106,12 +113,12 @@ export function PartiesPage({ list }: { list: PartyList }) {
   // Filter and page changes keep the old rows on screen, dimmed (ADR-0047).
   const [isPending, startTransition] = useTransition();
 
-  const addLink = (
+  const addLink = actions.create ? (
     <Link href={screen.newPath} className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Add {screen.label}
     </Link>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -155,6 +162,7 @@ export function PartiesPage({ list }: { list: PartyList }) {
         <Suspense fallback={<PartyRowsSkeleton screen={screen} />}>
           <PartyRows
             screen={screen}
+            actions={actions}
             filter={{ search: deferredSearch, status, cursor }}
             onPage={(next) => {
               startTransition(() => {
@@ -204,14 +212,17 @@ function contactText(party: Party): string {
 
 function PartyRows({
   screen,
+  actions,
   filter,
   onPage,
   addLink,
   className,
 }: {
   screen: PartyScreen;
+  actions: RecordActions;
   filter: PartyListFilter;
   onPage: (cursor: PartyListFilter["cursor"]) => void;
+  /** Absent when the viewer may not add. */
   addLink: ReactNode;
   className?: string;
 }) {
@@ -234,12 +245,19 @@ function PartyRows({
         title={
           filtered ? `No ${screen.plural} match` : `No ${screen.plural} yet`
         }
-        description={filtered ? "Try another name or status." : screen.empty}
+        description={
+          filtered
+            ? "Try another name or status."
+            : actions.create
+              ? screen.empty
+              : undefined
+        }
         className="bg-card border"
         actions={filtered ? undefined : addLink}
       />
     );
 
+  const hasMenu = actions.update || actions.delete;
   const confirm =
     pending == null
       ? null
@@ -259,9 +277,11 @@ function PartyRows({
               <TableHead className="hidden md:table-cell">GST state</TableHead>
               <TableHead>Projects</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead className="w-12">
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {hasMenu ? (
+                <TableHead className="w-12">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              ) : null}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -294,52 +314,66 @@ function PartyRows({
                     <Badge variant="outline">Inactive</Badge>
                   )}
                 </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Actions for ${party.name}`}
-                        />
-                      }
-                    >
-                      <MoreHorizontal />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem
-                        render={<Link href={partyEditPath(screen, party.id)} />}
+                {hasMenu ? (
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Actions for ${party.name}`}
+                          />
+                        }
                       >
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setError(undefined);
-                          setPending({
-                            kind: party.isActive ? "deactivate" : "activate",
-                            party,
-                          });
-                          setConfirming(true);
-                        }}
-                      >
-                        {party.isActive ? "Deactivate" : "Activate"}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => {
-                          setError(undefined);
-                          setPending({ kind: "delete", party });
-                          setConfirming(true);
-                        }}
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+                        <MoreHorizontal />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        {actions.update ? (
+                          <>
+                            <DropdownMenuItem
+                              render={
+                                <Link href={partyEditPath(screen, party.id)} />
+                              }
+                            >
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setError(undefined);
+                                setPending({
+                                  kind: party.isActive
+                                    ? "deactivate"
+                                    : "activate",
+                                  party,
+                                });
+                                setConfirming(true);
+                              }}
+                            >
+                              {party.isActive ? "Deactivate" : "Activate"}
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                        {actions.update && actions.delete ? (
+                          <DropdownMenuSeparator />
+                        ) : null}
+                        {actions.delete ? (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => {
+                              setError(undefined);
+                              setPending({ kind: "delete", party });
+                              setConfirming(true);
+                            }}
+                          >
+                            Delete
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>

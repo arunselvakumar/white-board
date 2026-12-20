@@ -83,3 +83,23 @@ export async function createContractor(
   });
   return { id: created.id, name };
 }
+
+/** An Other Party (a landlord, a consultant), on no Project. */
+export async function createOtherParty(
+  api: ApiClient,
+  name = unique("Meena Landlord"),
+): Promise<{ id: string; name: string }> {
+  const created = await api.post<{ id: string }>(
+    "/api/construction/finance/other-parties",
+    { name },
+  );
+  return { id: created.id, name };
+}
+
+/** Terms & Conditions to pick on Purchase Orders. */
+export async function createTerms(
+  api: ApiClient,
+  input: { title: string; body: string },
+): Promise<void> {
+  await api.post(`${MASTERS}/terms-conditions`, input);
+}

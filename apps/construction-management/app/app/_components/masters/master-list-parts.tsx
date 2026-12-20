@@ -77,7 +77,7 @@ export function MasterEmpty({
 }: {
   icon: Icon;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   tone?: EmptyStateTone;
 }) {
@@ -117,14 +117,14 @@ export function MasterRow({
   seedLabel?: string;
   disabled: boolean;
   busy: boolean;
-  /** Absent for seed rows, which cannot be renamed. */
+  /** Absent for seed rows, and when the viewer may not edit the row. */
   onEdit?: () => void;
   editLabel: string;
   /** Menu items after the edit item, e.g. "Assign Projects". */
   moreActions?: readonly { label: string; onSelect: () => void }[];
   /** Absent when the viewer may not disable or enable the row. */
   onToggle?: () => void;
-  /** Absent for seed rows, which cannot be deleted. */
+  /** Absent for seed rows, and when the viewer may not delete the row. */
   onDelete?: () => void;
 }) {
   return (

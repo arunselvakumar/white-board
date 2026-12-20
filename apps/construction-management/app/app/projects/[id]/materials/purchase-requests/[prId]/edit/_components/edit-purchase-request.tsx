@@ -12,10 +12,12 @@ import { PurchaseRequestWizard } from "@/app/app/projects/[id]/materials/purchas
 export function EditPurchaseRequest({
   projectId,
   id,
+  canCreateMaterials,
   today,
 }: {
   projectId: string;
   id: string;
+  canCreateMaterials: boolean;
   today?: string;
 }) {
   const { data } = useSuspenseQuery(purchaseRequestQuery(id));
@@ -35,6 +37,7 @@ export function EditPurchaseRequest({
       <h2 className="text-lg font-semibold">Edit {data.number}</h2>
       <PurchaseRequestWizard
         projectId={projectId}
+        canCreateMaterials={canCreateMaterials}
         existing={data}
         {...(today == null ? {} : { today })}
       />

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { viewerCan } from "@/app/app/_lib/viewer-can";
 import { QuerySuspense } from "@/components/query-suspense";
 import { EditPurchaseRequest } from "@/app/app/projects/[id]/materials/purchase-requests/[prId]/edit/_components/edit-purchase-request";
 import {
@@ -15,6 +16,7 @@ export default async function Page({
   params: Promise<{ id: string; prId: string }>;
 }) {
   const { id, prId } = await params;
+  const canCreateMaterials = await viewerCan("masters.materials", "create");
   return (
     <QuerySuspense
       fallback={
@@ -23,7 +25,11 @@ export default async function Page({
         </EditDocumentSkeleton>
       }
     >
-      <EditPurchaseRequest projectId={id} id={prId} />
+      <EditPurchaseRequest
+        projectId={id}
+        id={prId}
+        canCreateMaterials={canCreateMaterials}
+      />
     </QuerySuspense>
   );
 }

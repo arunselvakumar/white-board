@@ -31,6 +31,7 @@ import {
   gstStateLabel,
   gstinState,
 } from "@/app/app/masters/_components/parties/party-form-schema";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   otherPartyQuery,
@@ -54,9 +55,11 @@ import { ProjectsChecklistSkeleton } from "./other-parties-skeletons";
 function ProjectsChecklist({
   value,
   onChange,
+  readOnly,
 }: {
   value: string[];
   onChange: (ids: string[]) => void;
+  readOnly: boolean;
 }) {
   const { data } = useSuspenseQuery(projectOptionsQuery);
   if (data.items.length === 0)
@@ -81,6 +84,7 @@ function ProjectsChecklist({
       }))}
       value={value}
       onChange={onChange}
+      disabled={readOnly}
     />
   );
 }
@@ -93,10 +97,13 @@ export function OtherPartyForm({
   party,
   onSave,
   saving,
+  readOnly = false,
 }: {
   party: OtherParty | null;
   onSave: (payload: OtherPartyInput) => Promise<unknown>;
   saving: boolean;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const form = useForm<OtherPartyFormValues>({
@@ -212,7 +219,7 @@ export function OtherPartyForm({
                     <Select
                       items={items}
                       value={value === "" ? NO_STATE : value}
-                      disabled={lockedState != null}
+                      disabled={readOnly || lockedState != null}
                       onValueChange={(next) => {
                         if (next != null)
                           field.onChange(next === NO_STATE ? "" : next);
@@ -294,6 +301,7 @@ export function OtherPartyForm({
               <ProjectsChecklist
                 value={field.value}
                 onChange={field.onChange}
+                readOnly={readOnly}
               />
             )}
           />
@@ -302,17 +310,21 @@ export function OtherPartyForm({
       </section>
 
       <FormAlert message={errors.root?.message} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Link
-          href={OTHER_PARTIES_PATH}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Cancel
-        </Link>
-      </div>
+      {readOnly ? (
+        <ViewOnlyNote />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          <Link
+            href={OTHER_PARTIES_PATH}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Cancel
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
@@ -353,20 +365,38 @@ export function NewOtherPartyScreen() {
   );
 }
 
-/** The server answers 409 when someone saved the party since it loaded. */
-export function EditOtherPartyScreen({ id }: { id: string }) {
+/**
+ * The server answers 409 when someone saved the party since it loaded.
+ * Without `canUpdate` the same page, read-only.
+ */
+export function EditOtherPartyScreen({
+  id,
+  canUpdate,
+}: {
+  id: string;
+  canUpdate: boolean;
+}) {
   const { data } = useSuspenseQuery(otherPartyQuery(id));
   const update = useUpdateOtherParty(id);
   return (
-    <FormPage title={`Edit ${data.name}`} watermark="Other Parties">
-      <OtherPartyForm
-        key={data.updatedAt}
-        party={data}
-        saving={update.isPending || update.isSuccess}
-        onSave={(payload) =>
-          update.mutateAsync({ ...payload, expectedUpdatedAt: data.updatedAt })
-        }
-      />
+    <FormPage
+      title={canUpdate ? `Edit ${data.name}` : data.name}
+      watermark="Other Parties"
+    >
+      <RoleFieldset canUpdate={canUpdate}>
+        <OtherPartyForm
+          key={data.updatedAt}
+          party={data}
+          readOnly={!canUpdate}
+          saving={update.isPending || update.isSuccess}
+          onSave={(payload) =>
+            update.mutateAsync({
+              ...payload,
+              expectedUpdatedAt: data.updatedAt,
+            })
+          }
+        />
+      </RoleFieldset>
     </FormPage>
   );
 }

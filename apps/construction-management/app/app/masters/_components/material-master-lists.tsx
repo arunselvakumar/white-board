@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@repo/ui/components/select";
+import { cn } from "@repo/ui/lib/utils";
 
 import { formatMinor } from "@/src/shared-kernel/money";
 import {
@@ -30,6 +31,7 @@ import {
 } from "./material-master-dialogs";
 import { PagedMasterListScreen } from "./paged-master-list";
 import { pageHref } from "@/lib/page-href";
+import type { RecordActions } from "@/lib/record-actions";
 
 export const ITEM_TYPE_LABELS: Record<MaterialItem["itemType"], string> = {
   consumable: "Consumable",
@@ -37,9 +39,10 @@ export const ITEM_TYPE_LABELS: Record<MaterialItem["itemType"], string> = {
   asset: "Asset",
 };
 
-export function MeasurementUnitsList() {
+export function MeasurementUnitsList({ actions }: { actions: RecordActions }) {
   return (
     <PagedMasterListScreen
+      actions={actions}
       screen={{
         list: "measurement-units",
         singular: "Measurement Unit",
@@ -61,9 +64,14 @@ export function MeasurementUnitsList() {
   );
 }
 
-export function MaterialCategoriesList() {
+export function MaterialCategoriesList({
+  actions,
+}: {
+  actions: RecordActions;
+}) {
   return (
     <PagedMasterListScreen
+      actions={actions}
       screen={{
         list: "material-categories",
         singular: "Material Category",
@@ -97,9 +105,10 @@ export function MaterialCategoriesList() {
   );
 }
 
-export function TermsConditionsList() {
+export function TermsConditionsList({ actions }: { actions: RecordActions }) {
   return (
     <PagedMasterListScreen
+      actions={actions}
       screen={{
         list: "terms-conditions",
         singular: "Terms & Conditions",
@@ -113,8 +122,14 @@ export function TermsConditionsList() {
           "It will no longer be offered on Purchase Orders. POs already raised keep their copy.",
         searchLabel: "Search Terms & Conditions",
         name: (item) => item.title,
+        // Without Edit, the row is the only place to read the whole text.
         details: (item) => (
-          <p className="text-muted-foreground line-clamp-2 text-sm whitespace-pre-line">
+          <p
+            className={cn(
+              "text-muted-foreground text-sm whitespace-pre-line",
+              actions.update && "line-clamp-2",
+            )}
+          >
             {item.body}
           </p>
         ),
@@ -142,7 +157,7 @@ function materialDetails(item: MaterialItem): string {
 }
 
 /** Filters by category and Item Type. */
-export function MaterialsList() {
+export function MaterialsList({ actions }: { actions: RecordActions }) {
   const [categoryId, setCategoryId] = useState(ALL);
   const [itemType, setItemType] = useState(ALL);
   const { data: categories = [] } = useQuery(categoryOptionsQuery());
@@ -162,6 +177,7 @@ export function MaterialsList() {
   ];
   return (
     <PagedMasterListScreen
+      actions={actions}
       extra={{
         categoryId: categoryId === ALL ? undefined : categoryId,
         itemType: itemType === ALL ? undefined : itemType,
