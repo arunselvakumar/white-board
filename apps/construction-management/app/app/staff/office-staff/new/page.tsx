@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { AddTeamMember } from "@/app/app/staff/office-staff/new/_components/add-team-member";
 import { AddTeamMemberSkeleton } from "@/app/app/staff/office-staff/_components/team-members-skeletons";
 import { QuerySuspense } from "@/components/query-suspense";
-import { RolesNoAccess } from "@/app/app/staff/_components/roles-no-access";
+import { NoAccess } from "@/components/no-access";
 
 import { viewerCan, viewerFlags } from "../../../_lib/viewer-can";
 
@@ -19,7 +19,7 @@ export default async function Page({
     viewerFlags("organization.team_members", ["create", "financial"]),
     viewerCan("organization.roles", "create"),
   ]);
-  if (!can.create) return <RolesNoAccess what="adding Staff" />;
+  if (!can.create) return <NoAccess what="adding Staff" />;
   const { roleId } = await searchParams;
   return (
     <QuerySuspense fallback={<AddTeamMemberSkeleton />}>

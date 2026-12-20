@@ -1,8 +1,8 @@
 import { LockSimpleIcon } from "@phosphor-icons/react/ssr";
 import { EmptyState } from "@repo/ui/components/empty-state";
 
-/** A Role Management page the viewer's Role leaves out, said plainly. */
-export function RolesNoAccess({ what }: { what: string }) {
+/** A page the viewer's Role does not open, said plainly (ADR CM-0059). */
+export function NoAccess({ what = "this page" }: { what?: string }) {
   return (
     <div className="w-full max-w-4xl p-6">
       <EmptyState

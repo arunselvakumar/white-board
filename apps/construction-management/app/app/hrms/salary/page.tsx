@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { HRMS_PATH } from "@/lib/hrms-nav";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
+import { hrmsSectionHome } from "@/lib/hrms-nav";
 
-/** Salary opens on My Salary. */
-export default function HrmsSalaryPage() {
-  redirect(`${HRMS_PATH}/salary/my`);
+/** Salary opens on My Salary, or the first page in it the Role opens. */
+export default async function HrmsSalaryPage() {
+  redirect(hrmsSectionHome(await viewerMenuAccess(), "salary"));
 }

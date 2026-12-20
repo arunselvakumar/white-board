@@ -27,6 +27,7 @@ import {
   ListConstructionOrganizationDevicesResponseModel,
   SignOutConstructionOrganizationOtherDevicesResponseModel,
 } from "./me/devices/device-models";
+import { GetConstructionOrganizationMyMenuAccessResponseModel } from "./me/menu-access/get-my-menu-access-response-model";
 import {
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   OWNERSHIP_PATH,
@@ -50,6 +51,7 @@ export const accountOpenApiComponents: OpenApiComponents = {
   ConstructionOrganizationDeviceParamsModel,
   SignOutConstructionOrganizationOtherDevicesResponseModel,
   GetConstructionOrganizationMyAccountResponseModel,
+  GetConstructionOrganizationMyMenuAccessResponseModel,
   DeleteConstructionOrganizationMyAccountRequestModel,
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   TransferConstructionOrganizationOwnershipRequestModel,
@@ -135,6 +137,17 @@ export const accountOpenApiOperations: OpenApiOperation[] = [
     successDescription: "Owned Companies",
     successSchema: GetConstructionOrganizationMyAccountResponseModel,
     errors: UNAUTHENTICATED,
+  },
+  {
+    method: "get",
+    path: "/api/construction/organization/me/menu-access",
+    summary:
+      "What the caller's own Role opens, for the menus (ADR CM-0059). Every page and route still checks its own permission",
+    tags: ACCOUNT,
+    successStatus: StatusCodes.OK,
+    successDescription: "The caller's grants",
+    successSchema: GetConstructionOrganizationMyMenuAccessResponseModel,
+    errors: SESSION_ERRORS,
   },
   {
     method: "post",

@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { cn } from "@repo/ui/lib/utils";
 
+import { useMenuAccess } from "@/app/app/_components/app-shell/menu-access-context";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { HrmsAccessBoundary } from "@/app/app/hrms/_components/hrms-parts";
 import {
   HRMS_PATH,
-  HRMS_SECTIONS,
   activeHrmsPage,
   activeHrmsSection,
+  hrmsSections,
 } from "@/lib/hrms-nav";
 import { HrmsPageFallback } from "@/app/app/hrms/_components/hrms-skeletons";
 
@@ -28,6 +29,9 @@ export function HrmsShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() || HRMS_PATH;
   const section = activeHrmsSection(pathname);
   const page = activeHrmsPage(pathname);
+  // The tabs the Role opens (ADR CM-0059); the page keeps its own title.
+  const sections = hrmsSections(useMenuAccess());
+  const pages = sections.find((item) => item.key === section?.key)?.pages ?? [];
 
   return (
     <div className="flex min-h-0 w-full flex-1 flex-col">
@@ -43,7 +47,7 @@ export function HrmsShell({ children }: { children: ReactNode }) {
           className="-mx-6 overflow-x-auto border-b px-6 [contain:inline-size]"
         >
           <ul className="flex w-max gap-1">
-            {HRMS_SECTIONS.map((item) => {
+            {sections.map((item) => {
               const active = item.key === section?.key;
               return (
                 <li key={item.key}>
@@ -64,13 +68,13 @@ export function HrmsShell({ children }: { children: ReactNode }) {
             })}
           </ul>
         </nav>
-        {section != null && section.pages.length > 1 && (
+        {section != null && pages.length > 1 && (
           <nav
             aria-label={section.label}
             className="-mx-6 overflow-x-auto px-6 [contain:inline-size]"
           >
             <ul className="bg-secondary/70 inline-flex w-max gap-1 rounded-xl border p-1">
-              {section.pages.map((item) => {
+              {pages.map((item) => {
                 const active = item.href === page?.href;
                 return (
                   <li key={item.href}>

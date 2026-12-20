@@ -191,7 +191,6 @@ const DEFINITIONS = [
   // Master records. Staff, Role Management, Employees and Vendors sit in the
   // Human Resources category, like the sidebar (ADR CM-0034); Labour
   // Categories went back to Masters with the sidebar (ADR CM-0035).
-  ["masters.master_records", "Master Records", "master_records", "R", false],
   ["organization.team_members", "Staff", "human_resources", "CRUDF", false],
   ["masters.contractors", "Contractors", "master_records", "CRUD", false],
   ["masters.suppliers", "Supplier", "master_records", "CRUD", false],

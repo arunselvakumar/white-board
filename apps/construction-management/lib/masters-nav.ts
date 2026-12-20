@@ -18,6 +18,7 @@ import {
   Waves,
   type LucideIcon,
 } from "lucide-react";
+import { read, type MenuNeed } from "@/lib/menu-access";
 import type { AppHref } from "@/lib/page-href";
 
 export type MastersSection = {
@@ -27,6 +28,8 @@ export type MastersSection = {
   title: string;
   description: string;
   icon: LucideIcon;
+  /** What its list needs (ADR CM-0059). */
+  needs: MenuNeed;
 };
 
 export type MastersGroup = {
@@ -45,6 +48,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/contractors",
+        needs: read("masters.contractors"),
         label: "Contractors",
         title: "Contractors",
         description: "Parties that execute work, and their Projects.",
@@ -52,6 +56,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/suppliers",
+        needs: read("masters.suppliers"),
         label: "Suppliers",
         title: "Suppliers",
         description: "Parties you buy material from, and their Projects.",
@@ -59,6 +64,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/other-parties",
+        needs: read("masters.other_parties"),
         label: "Other Parties",
         title: "Other Parties",
         description:
@@ -72,6 +78,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/bank-accounts",
+        needs: read("masters.bank_accounts"),
         label: "Company's Bank A/C",
         title: "Company's Bank A/C",
         description:
@@ -80,6 +87,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/payment-categories",
+        needs: read("masters.payment_categories"),
         label: "Payment Categories",
         title: "Payment Categories",
         description:
@@ -93,6 +101,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/materials",
+        needs: read("masters.materials"),
         label: "Materials",
         title: "Materials",
         description:
@@ -101,6 +110,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/material-categories",
+        needs: read("masters.material_categories"),
         label: "Material Categories",
         title: "Material Categories",
         description:
@@ -109,6 +119,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/measurement-units",
+        needs: read("masters.units"),
         label: "Measurement Units",
         title: "Measurement Units",
         description: "Units Materials are counted in: Bag, kg, cum, sqft…",
@@ -116,6 +127,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/terms-conditions",
+        needs: read("masters.terms_conditions"),
         label: "Terms & Conditions",
         title: "Terms & Conditions",
         description: "Reusable terms you pick on Purchase Orders.",
@@ -123,6 +135,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/quotations",
+        needs: read("masters.quotations"),
         label: "View Quotations",
         title: "View Quotations",
         description:
@@ -136,6 +149,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/work-types",
+        needs: read("masters.work_types"),
         label: "Work Types",
         title: "Work Types",
         description: "What a crew does, and the materials it uses.",
@@ -143,6 +157,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/equipments",
+        needs: read("masters.equipments"),
         label: "Equipments",
         title: "Equipments",
         description:
@@ -157,6 +172,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/labour-categories",
+        needs: read("masters.labour_categories"),
         label: "Categories",
         title: "Labour Categories",
         description:
@@ -170,6 +186,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/issue-categories",
+        needs: read("masters.issue_categories"),
         label: "Issue Categories",
         title: "Issue Categories",
         description:
@@ -178,6 +195,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/tags",
+        needs: read("masters.tags"),
         label: "Tags",
         title: "Tags",
         description: "Labels you put on Tasks to find and filter them.",
@@ -190,6 +208,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
     sections: [
       {
         href: "/app/masters/amenities",
+        needs: read("masters.amenities"),
         label: "Amenities",
         title: "Amenities",
         description:
@@ -198,6 +217,7 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
       },
       {
         href: "/app/masters/common-developments",
+        needs: read("masters.common_developments"),
         label: "Common Developments",
         title: "Common Developments",
         description:

@@ -33,7 +33,6 @@ export function CompanyProfileScreen() {
         ) : (
           <CompanyProfileForm profile={profile} />
         )}
-        <div className="bg-border h-px w-full" />
         <AdvancedSettings />
       </div>
     </div>

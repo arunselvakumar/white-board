@@ -17,7 +17,10 @@ export const metadata: Metadata = { title: "Projects" };
 // The prefetch reads the request's Session cookie.
 export const dynamic = "force-dynamic";
 
-/** The Projects home; an HRMS Team Member has no Projects and lands in HRMS. */
+/**
+ * The Projects home, where sign-in lands. A Team Member whose menu has no
+ * Projects goes on to their own home (ADR CM-0059).
+ */
 export default async function ProjectsPage() {
   const home = await viewerHomePath();
   if (home !== APP_HOME) redirect(home);

@@ -11,11 +11,19 @@ import {
   visibleDepartments,
 } from "./departments-nav";
 import { HRMS_SECTIONS } from "./hrms-nav";
-import { FULL_MARKETING_ACCESS, NO_MARKETING_ACCESS } from "./marketing-nav";
+import {
+  NO_MENU_ACCESS,
+  OWNER_MENU_ACCESS,
+  type MenuAccess,
+} from "./menu-access";
+
+function role(grants: MenuAccess["grants"]): MenuAccess {
+  return { owner: false, grants };
+}
 
 describe("Departments (ADR CM-0046)", () => {
   it("puts Staff, then HRMS with one card per HRMS area, on Human Resources", () => {
-    const groups = humanResourcesGroups(true);
+    const groups = humanResourcesGroups(OWNER_MENU_ACCESS);
     expect(groups.map((group) => group.label)).toEqual(["Staff", "HRMS"]);
     expect(groups[0]?.sections.map((card) => card.label)).toEqual([
       "Employees",
@@ -31,34 +39,39 @@ describe("Departments (ADR CM-0046)", () => {
       expect(card.description).not.toBe("");
   });
 
-  it("leaves Office Staff and Role Management off without Team Members or Role Management Read", () => {
-    const labels = humanResourcesGroups(false)[0]?.sections.map(
-      (card) => card.label,
+  it("shows only the Human Resources cards the Role opens, and no empty group", () => {
+    const groups = humanResourcesGroups(
+      role({ "hrms.leaves": ["read"], "hrms.holidays": ["read"] }),
     );
-    expect(labels).toEqual(["Employees", "Vendor", "Grades"]);
+    expect(groups.map((group) => group.label)).toEqual(["HRMS"]);
+    // Holidays is a page of Configuration.
+    expect(groups[0]?.sections.map((card) => card.label)).toEqual([
+      "Leave",
+      "Configuration",
+    ]);
+    expect(humanResourcesGroups(NO_MENU_ACCESS)).toEqual([]);
   });
 
   it("shows Marketing's cards the Role opens, and no group without one", () => {
     expect(
-      marketingGroups({
-        ...NO_MARKETING_ACCESS,
-        visits: true,
-        companies: true,
-      })[0]?.sections.map((card) => card.label),
+      marketingGroups(
+        role({ "marketing.visits": ["read"], "marketing.companies": ["read"] }),
+      )[0]?.sections.map((card) => card.label),
     ).toEqual(["Visits", "Companies"]);
-    expect(marketingGroups(NO_MARKETING_ACCESS)).toEqual([]);
+    expect(marketingGroups(NO_MENU_ACCESS)).toEqual([]);
   });
 
-  it("lists Human Resources for everyone and Marketing only with one of its entries", () => {
-    const names = (marketing: typeof NO_MARKETING_ACCESS) =>
-      visibleDepartments({ canOpenStaffRoles: true, marketing }).map(
-        ({ department }) => department.label,
-      );
-    expect(names(FULL_MARKETING_ACCESS)).toEqual([
-      "Human Resources",
+  it("lists a department only with one of its screens", () => {
+    const names = (access: MenuAccess) =>
+      visibleDepartments(access).map(({ department }) => department.label);
+    expect(names(OWNER_MENU_ACCESS)).toEqual(["Human Resources", "Marketing"]);
+    expect(names(role({ "marketing.visits": ["read"] }))).toEqual([
       "Marketing",
     ]);
-    expect(names(NO_MARKETING_ACCESS)).toEqual(["Human Resources"]);
+    expect(names(role({ "masters.vendors": ["read"] }))).toEqual([
+      "Human Resources",
+    ]);
+    expect(names(role({ "projects.project": ["read"] }))).toEqual([]);
   });
 
   it("finds the department of its page and of every screen in it", () => {
@@ -89,7 +102,7 @@ describe("Departments (ADR CM-0046)", () => {
 });
 
 describe("a department's own sidebar menu (ADR CM-0047)", () => {
-  const ALL = { canOpenStaffRoles: true, marketing: FULL_MARKETING_ACCESS };
+  const ALL = OWNER_MENU_ACCESS;
 
   it("shows on the department's page and every one of its screens", () => {
     for (const path of [
@@ -106,8 +119,8 @@ describe("a department's own sidebar menu (ADR CM-0047)", () => {
       expect(departmentMenuAt(path, ALL)).toBeUndefined();
   });
 
-  it("keeps the main menu on Marketing's screens for a Role without Marketing", () => {
-    const access = { canOpenStaffRoles: false, marketing: NO_MARKETING_ACCESS };
+  it("keeps the main menu on the screens of a department the Role does not open", () => {
+    const access = role({ "masters.labours": ["read"] });
     expect(departmentMenuAt("/app/marketing/visits", access)).toBeUndefined();
     expect(departmentMenuAt("/app/staff/employees", access)?.department).toBe(
       HUMAN_RESOURCES,
@@ -115,7 +128,7 @@ describe("a department's own sidebar menu (ADR CM-0047)", () => {
   });
 
   it("lights the screen with the longest address the path is on", () => {
-    const groups = humanResourcesGroups(true);
+    const groups = humanResourcesGroups(OWNER_MENU_ACCESS);
     const at = (path: string) => departmentCardAt(groups, path)?.label;
     expect(at("/app/hrms")).toBe("Dashboard");
     expect(at("/app/hrms/attendance/team")).toBe("Attendance");
@@ -123,12 +136,12 @@ describe("a department's own sidebar menu (ADR CM-0047)", () => {
     expect(at("/app/staff/employees-old")).toBeUndefined();
     expect(at(HUMAN_RESOURCES.href)).toBeUndefined();
     expect(
-      departmentCardAt(marketingGroups(FULL_MARKETING_ACCESS), "/app/marketing")
+      departmentCardAt(marketingGroups(OWNER_MENU_ACCESS), "/app/marketing")
         ?.label,
     ).toBe("Dashboard");
     expect(
       departmentCardAt(
-        marketingGroups(FULL_MARKETING_ACCESS),
+        marketingGroups(OWNER_MENU_ACCESS),
         "/app/marketing/follow-ups/f1",
       )?.label,
     ).toBe("Follow-ups");

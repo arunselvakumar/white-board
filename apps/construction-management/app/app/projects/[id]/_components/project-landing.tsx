@@ -18,7 +18,7 @@ import { projectHomeQuery } from "@/src/queries/project-home";
 export function ProjectLanding({ id }: { id: string }) {
   const router = useRouter();
   const { data: home } = useSuspenseQuery(projectHomeQuery(id));
-  const target = firstProjectModulePath(id, projectNavGroups(home, undefined));
+  const target = firstProjectModulePath(id, projectNavGroups(home));
 
   useEffect(() => {
     if (target != null) router.replace(target);

@@ -1,18 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { visibleDepartments } from "@/lib/departments-nav";
-import {
-  FULL_MARKETING_ACCESS,
-  NO_MARKETING_ACCESS,
-} from "@/lib/marketing-nav";
+import { OWNER_MENU_ACCESS } from "@/lib/menu-access";
 
 import { departmentsMenuGroups, filterDepartments } from "./departments-menu";
 import { menuQuery } from "./menu-filter";
 
-const ALL = visibleDepartments({
-  canOpenStaffRoles: true,
-  marketing: FULL_MARKETING_ACCESS,
-});
+const ALL = visibleDepartments(OWNER_MENU_ACCESS);
 
 function shown(query: string, departments = ALL) {
   const match = filterDepartments(departments, menuQuery(query));
@@ -66,8 +60,8 @@ describe("the Departments search (ADR CM-0046)", () => {
   it("leaves Departments out when nothing matches, or the Role hides the match", () => {
     expect(shown("zzz")).toBeUndefined();
     const noRoles = visibleDepartments({
-      canOpenStaffRoles: false,
-      marketing: NO_MARKETING_ACCESS,
+      owner: false,
+      grants: { "masters.labours": ["read"] },
     });
     expect(shown("role management", noRoles)).toBeUndefined();
     expect(shown("visits", noRoles)).toBeUndefined();

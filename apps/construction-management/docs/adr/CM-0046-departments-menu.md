@@ -1,6 +1,6 @@
 # CM-0046 — Departments: Human Resources and Marketing as pages of cards
 
-- Status: accepted (2026-11-19, the owner asked for it and chose the options below); the sidebar on a department's screens is changed by [CM-0047](CM-0047-department-sidebar-menus.md)
+- Status: accepted (2026-11-19, the owner asked for it and chose the options below); the sidebar on a department's screens is changed by [CM-0047](CM-0047-department-sidebar-menus.md); amended by [CM-0059](CM-0059-menus-follow-the-role.md) (Human Resources shows only what the Role opens)
 - Partly superseded by [CM-0048](CM-0048-no-department-master.md) (no Department master): §5 no longer applies, as the name "Departments" is no longer shared with a Masters list.
 - Extended by [CM-0049](CM-0049-manage-departments.md): Manage Departments is a third row under Departments.
 - Date: 2026-11-19

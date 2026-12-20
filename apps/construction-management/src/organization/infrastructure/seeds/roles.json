@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "source": "Default Roles every new Company starts with (ADR CM-0030). The first eight are the Permission Templates the Designation seeds carried before Roles; Admin holds every supported cell (\"ALL\"); HRMS Staff is the HRMS default set. Companies edit their own copy. Marketing is the Marketing Person's Role (ADR CM-0040): Visits, Follow-ups and Companies, their own only.",
   "roles": [
     {
@@ -150,7 +150,6 @@
           "notification"
         ],
         "finance.payments": ["read"],
-        "masters.master_records": ["read"],
         "masters.contractors": ["read"],
         "masters.suppliers": ["read"],
         "masters.materials": ["read"],
@@ -234,7 +233,6 @@
           "notification"
         ],
         "procurement.material_transfers": ["create", "read", "notification"],
-        "masters.master_records": ["read"],
         "masters.contractors": ["read"],
         "masters.materials": ["read"],
         "masters.labours": ["read"],
@@ -325,7 +323,6 @@
           "report",
           "notification"
         ],
-        "masters.master_records": ["read"],
         "masters.materials": ["read"],
         "masters.material_categories": ["read"],
         "masters.units": ["read"],
@@ -389,7 +386,6 @@
           "view_all",
           "financial"
         ],
-        "masters.master_records": ["read"],
         "masters.bank_accounts": [
           "create",
           "read",
@@ -453,7 +449,6 @@
         ],
         "projects.gallery": ["read"],
         "reporting.project_dashboard": ["read"],
-        "masters.master_records": ["read"],
         "masters.contractors": ["read"],
         "masters.issue_categories": ["read"]
       }
@@ -488,7 +483,6 @@
         ],
         "projects.gallery": ["read"],
         "reporting.project_dashboard": ["read"],
-        "masters.master_records": ["read"],
         "masters.contractors": ["read"],
         "masters.issue_categories": ["read"]
       }

@@ -1,46 +1,35 @@
 import { APP_NAV, type AppNavItem } from "@/lib/app-nav";
-import { visibleDepartments } from "@/lib/departments-nav";
-import type { MarketingMenuAccess } from "@/lib/marketing-nav";
+import { MANAGE_DEPARTMENTS, visibleDepartments } from "@/lib/departments-nav";
 import { MASTERS_GROUPS } from "@/lib/masters-nav";
-import { APP_HOME } from "@/lib/safe-redirect";
+import {
+  openedGroups,
+  opens,
+  read,
+  type MenuAccess,
+  type MenuNeed,
+} from "@/lib/menu-access";
+import type { AppHref } from "@/lib/page-href";
+import { WORKSPACE_GROUPS } from "@/lib/workspace-nav";
 
 import type { AreaNavGroup } from "./area-nav-menu";
 import { departmentsMenuGroups, filterDepartments } from "./departments-menu";
 import { filterMenuArea, labelMatches, type AreaMatch } from "./menu-filter";
-import { WORKSPACE_GROUPS } from "./workspace-nav-menu";
-import type { AppHref } from "@/lib/page-href";
 
 /** Home (ADR CM-0039): the main menu on one page. */
 export const HOME_PATH = "/app";
 export const HOME_LABEL = "Main menu";
 
-/**
- * Where Home sends a User in the sidebar layout, which has the menu beside
- * every page already: the Dashboard, or Projects without Dashboard Read.
- */
-export function sidebarHomePath(canOpenDashboard: boolean): AppHref {
-  return canOpenDashboard ? "/app/dashboard" : APP_HOME;
-}
-
-/** What the viewer's Role lets the main menu show. */
-export type MainMenuAccess = {
-  /** Dashboard Read: without it the Dashboard is not in the menu. */
-  canOpenDashboard: boolean;
-  /** Team Members or Role Management Read (ADR CM-0030, ADR CM-0034). */
-  canOpenStaffRoles: boolean;
-  /** Departments Read: Manage Departments under Departments (ADR CM-0049). */
-  canManageDepartments: boolean;
-  /**
-   * The Marketing entries the Role opens; none leaves Marketing out of
-   * Departments (ADR CM-0040, ADR CM-0046).
-   */
-  marketing: MarketingMenuAccess;
-};
+/** What the areas that are one page need; the others show with an entry. */
+const DASHBOARD_NEED: MenuNeed = read("reporting.project_dashboard");
+const PROJECTS_NEED: MenuNeed = read("projects.project");
+const SETTINGS_NEED: MenuNeed = read("organization.settings");
 
 export type MainMenuArea = {
   item: AppNavItem;
   /** Where the area's own link goes. */
   href: AppHref;
+  /** The first screen in it the viewer may open. */
+  first: AppHref;
   /** The submenu; undefined for an area that is one page. */
   groups?: readonly AreaNavGroup[];
   /**
@@ -53,39 +42,51 @@ export type MainMenuArea = {
 
 /**
  * The main menu the viewer may see, in order: the one list behind the
- * sidebar's main menu and Home (ADR CM-0039).
+ * sidebar's main menu, Home (ADR CM-0039) and where a User lands. An entry
+ * the Role does not open is left out, and so is an area with none left (ADR
+ * CM-0059).
  */
-export function mainMenuAreas({
-  canOpenDashboard,
-  canOpenStaffRoles,
-  canManageDepartments,
-  marketing,
-}: MainMenuAccess): MainMenuArea[] {
+export function mainMenuAreas(access: MenuAccess): MainMenuArea[] {
+  const page = (item: AppNavItem, need: MenuNeed): MainMenuArea[] =>
+    opens(access, need) ? [{ item, href: item.href, first: item.href }] : [];
+  const area = (
+    item: AppNavItem,
+    all: typeof WORKSPACE_GROUPS | typeof MASTERS_GROUPS,
+  ): MainMenuArea[] => {
+    const groups = openedGroups(access, all);
+    const first = groups[0]?.sections[0]?.href;
+    return first == null ? [] : [{ item, href: item.href, first, groups }];
+  };
+
   return APP_NAV.flatMap((item): MainMenuArea[] => {
     switch (item.href) {
       case "/app/dashboard":
-        return canOpenDashboard ? [{ item, href: item.href }] : [];
+        return page(item, DASHBOARD_NEED);
+      case "/app/projects":
+        return page(item, PROJECTS_NEED);
       case "/app/departments": {
-        const departments = visibleDepartments({
-          canOpenStaffRoles,
-          marketing,
-        });
+        const departments = visibleDepartments(access);
+        const canManage = opens(access, MANAGE_DEPARTMENTS.needs);
+        const first =
+          departments[0]?.groups[0]?.sections[0]?.href ??
+          (canManage ? MANAGE_DEPARTMENTS.href : undefined);
+        if (first == null) return [];
         return [
           {
             item,
             href: item.href,
-            groups: departmentsMenuGroups(departments, canManageDepartments),
-            filter: (query) =>
-              filterDepartments(departments, query, canManageDepartments),
+            first,
+            groups: departmentsMenuGroups(departments, canManage),
+            filter: (query) => filterDepartments(departments, query, canManage),
           },
         ];
       }
       case "/app/workspace":
-        return [{ item, href: item.href, groups: WORKSPACE_GROUPS }];
+        return area(item, WORKSPACE_GROUPS);
       case "/app/masters":
-        return [{ item, href: item.href, groups: MASTERS_GROUPS }];
-      default:
-        return [{ item, href: item.href }];
+        return area(item, MASTERS_GROUPS);
+      case "/app/settings":
+        return page(item, SETTINGS_NEED);
     }
   });
 }

@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { Button } from "@repo/ui/components/button";
 import {
   Collapsible,
   CollapsibleContent,
@@ -55,6 +56,7 @@ import {
 import type { ProjectModuleKey } from "@/src/projects/domain/project-modules";
 import { projectTypeLabel } from "@/src/projects/domain/project-type";
 import { BOOKINGS_TABS } from "@/src/queries/sales-units";
+import { QueryHttpError } from "@/src/queries/http";
 import { projectHomeQuery } from "@/src/queries/project-home";
 import { projectQuery } from "@/src/queries/projects";
 
@@ -66,6 +68,14 @@ import {
 } from "./menu-filter";
 
 type SubLink = { href: AppHref; label: string };
+
+/** A Project the viewer may not open, or is not on: the page says so. */
+function isDenied(error: Error | null): boolean {
+  return (
+    error instanceof QueryHttpError &&
+    (error.status === 403 || error.status === 404)
+  );
+}
 
 /**
  * Under a menu search query: `all` when the module (or its heading)
@@ -86,7 +96,7 @@ type EntryProps = {
 
 /**
  * Every tab a module can fold out, by label, for the menu search. The
- * submenu itself may show fewer once the viewer's access loads.
+ * submenu itself shows only those the viewer may read.
  */
 function submenuLabels(key: ProjectModuleKey): readonly { label: string }[] {
   switch (key) {
@@ -163,14 +173,14 @@ export function ProjectNavMenu({
   buttonClassName: string;
 }) {
   // The shell sits outside the page's Suspense boundary: plain reads, never suspend.
-  const { data: project, isPending: projectPending } = useQuery(
-    projectQuery(projectId),
-  );
-  const { data: home, isPending: homePending } = useQuery(
-    projectHomeQuery(projectId),
-  );
-  const loading = projectPending && homePending;
-  const groups = loading ? [] : projectNavGroups(home, project?.structure);
+  const { data: project } = useQuery(projectQuery(projectId));
+  const {
+    data: home,
+    isPending: loading,
+    error,
+    refetch,
+  } = useQuery(projectHomeQuery(projectId));
+  const groups = projectNavGroups(home);
   const current = activeProjectSegment(
     pathname,
     projectId,
@@ -238,6 +248,20 @@ export function ProjectNavMenu({
               ))}
             </SidebarMenu>
           </SidebarGroup>
+        ) : home == null && !isDenied(error) ? (
+          <div className="text-sidebar-foreground/55 space-y-2 px-6 py-2 text-sm">
+            <p>Couldn&apos;t load this Project&apos;s menu.</p>
+            <Button
+              type="button"
+              variant="link"
+              className="text-sidebar-foreground h-auto p-0"
+              onClick={() => {
+                void refetch();
+              }}
+            >
+              Try again
+            </Button>
+          </div>
         ) : shown.length === 0 && groups.length > 0 ? (
           <p className="text-sidebar-foreground/55 px-6 py-2 text-sm">
             {noMatchMessage(query)}
@@ -380,12 +404,13 @@ function ProjectNavItem({
   submenu?: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    links: readonly SubLink[];
+    /** `null` while the viewer's access loads. */
+    links: readonly SubLink[] | null;
   };
 }) {
   const href = projectModuleHref(projectId, section.key);
   const Icon = PROJECT_MODULE_ICONS[section.key];
-  const currentLink = submenu?.links.find((link) => isOn(pathname, link.href));
+  const currentLink = submenu?.links?.find((link) => isOn(pathname, link.href));
 
   const button = (
     <SidebarMenuButton
@@ -408,10 +433,9 @@ function ProjectNavItem({
   const links =
     filter == null || filter.all
       ? submenu.links
-      : submenu.links.filter((link) => labelMatches(link.label, filter.query));
-  // The matching tab is one the viewer may not read: the module alone.
-  if (links.length === 0 && filter != null && !filter.all)
-    return <SidebarMenuItem>{button}</SidebarMenuItem>;
+      : submenu.links?.filter((link) => labelMatches(link.label, filter.query));
+  // No tab to show, or the matching one is not the viewer's: the module alone.
+  if (links?.length === 0) return <SidebarMenuItem>{button}</SidebarMenuItem>;
 
   return (
     <SidebarMenuItem>
@@ -419,7 +443,12 @@ function ProjectNavItem({
         <SubmenuRow button={button} label={section.label} open={submenu.open} />
         <CollapsibleContent>
           <SidebarMenuSub aria-label={section.label} className={SUBMENU_CLASS}>
-            {links.map((link) => {
+            {links == null && (
+              <SidebarMenuSubItem>
+                <MenuSkeleton width="60%" />
+              </SidebarMenuSubItem>
+            )}
+            {links?.map((link) => {
               const linkActive = link === currentLink;
               return (
                 <SidebarMenuSubItem key={link.href}>

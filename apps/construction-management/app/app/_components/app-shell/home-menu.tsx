@@ -10,16 +10,17 @@ import { Input } from "@repo/ui/components/input";
 import { PageWatermark } from "@repo/ui/components/page-watermark";
 import { EmptyState } from "@repo/ui/components/empty-state";
 
+import type { AppHref } from "@/lib/page-href";
+
 import { APP_NAV_ICONS } from "./app-nav-icons";
 import type { AreaNavGroup } from "./area-nav-menu";
 import {
   HOME_LABEL,
   filterMainMenu,
   mainMenuAreas,
-  sidebarHomePath,
-  type MainMenuAccess,
   type MainMenuArea,
 } from "./main-menu-areas";
+import { useMenuAccess } from "./menu-access-context";
 import { MENU_FOCUS_RING, MenuIconChip } from "./menu-card";
 import { menuQuery, noMatchMessage } from "./menu-filter";
 import { readMenuLayout, useMenuLayout } from "./menu-layout";
@@ -27,13 +28,12 @@ import { readMenuLayout, useMenuLayout } from "./menu-layout";
 /**
  * Home (ADR CM-0039): the main menu on one page, in the full-page menu
  * layout only. In the sidebar layout the menu is already beside the page,
- * so Home shows nothing and opens the Dashboard (Projects without
- * Dashboard Read): the User never sees the menu twice.
+ * so Home shows nothing and opens `sidebarHome`: the User never sees the
+ * menu twice.
  */
-export function HomeMenu(access: MainMenuAccess) {
+export function HomeMenu({ sidebarHome }: { sidebarHome: AppHref }) {
   const layout = useMenuLayout();
   const router = useRouter();
-  const sidebarHome = sidebarHomePath(access.canOpenDashboard);
   useEffect(() => {
     // The stored choice, not `layout`: while the page hydrates the hook
     // says `sidebar` for everyone, and a User who picked the full page
@@ -42,7 +42,7 @@ export function HomeMenu(access: MainMenuAccess) {
   }, [layout, router, sidebarHome]);
 
   if (layout === "sidebar") return null;
-  return <MainMenuPage {...access} />;
+  return <MainMenuPage />;
 }
 
 /**
@@ -52,10 +52,12 @@ export function HomeMenu(access: MainMenuAccess) {
  * sidebar's search rule, so the two never differ. Every tile is a link to
  * its page.
  */
-function MainMenuPage(access: MainMenuAccess) {
+function MainMenuPage() {
+  const access = useMenuAccess();
   const { company } = useActiveCompany();
   const [query, setQuery] = useState("");
-  const rows = filterMainMenu(mainMenuAreas(access), menuQuery(query));
+  const all = mainMenuAreas(access);
+  const rows = filterMainMenu(all, menuQuery(query));
   const pages = rows.filter((row) => row.match == null);
   const areas = rows.filter((row) => row.match != null);
 
@@ -98,7 +100,11 @@ function MainMenuPage(access: MainMenuAccess) {
               icon={MagnifyingGlassIcon}
               tone="neutral"
               size="md"
-              title={noMatchMessage(query)}
+              title={
+                all.length === 0
+                  ? "Your Role does not open any menu yet."
+                  : noMatchMessage(query)
+              }
             />
           )}
           {pages.length > 0 && (

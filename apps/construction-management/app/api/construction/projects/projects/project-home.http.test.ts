@@ -195,7 +195,6 @@ describe("Project home HTTP (CM-411)", () => {
       "documents",
       "resources",
       "attendance",
-      "payments",
     ]);
     expect(seen.canHideModules).toBe(false);
     const notOn = await getHome(
@@ -218,6 +217,36 @@ describe("Project home HTTP (CM-411)", () => {
       params(kumari),
     );
     expect(forbidden.status).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("shows a hub with any one of its tabs' menus, and only then (ADR CM-0059)", async () => {
+    const owner = await ownerWithCompany();
+    const kumari = await create(owner.cookie, { name: "Kumari Heights" });
+    const hubs = async (grants: Parameters<typeof memberWith>[1]) => {
+      const member = await memberWith(owner, {
+        "projects.project": ["read"],
+        ...grants,
+      });
+      await putOn(member.memberId, [kumari]);
+      const seen = keys(await home(member.cookie, kumari));
+      return ["materials", "payments", "equipment_usage"].filter((key) =>
+        seen.includes(key),
+      );
+    };
+    expect(await hubs({ "procurement.purchase_orders": ["read"] })).toEqual([
+      "materials",
+    ]);
+    expect(await hubs({ "labour.vendor": ["read"] })).toEqual(["payments"]);
+    expect(await hubs({ "masters.equipments": ["read"] })).toEqual([
+      "equipment_usage",
+    ]);
+    // Neither opens a tab.
+    expect(
+      await hubs({
+        "procurement.manage_materials": ["read"],
+        "finance.payments": ["read"],
+      }),
+    ).toEqual([]);
   });
 
   it("hides modules on the Project for everyone, with the Project's Update flag", async () => {

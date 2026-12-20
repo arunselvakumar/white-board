@@ -19,6 +19,12 @@ import {
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
+import {
+  opened,
+  read,
+  type MenuAccess,
+  type MenuNeed,
+} from "@/lib/menu-access";
 import type { AppHref } from "@/lib/page-href";
 
 /** Where HRMS lives: Human Resources → HRMS (ADR CM-0034; Workspace → HRMS before it). */
@@ -34,6 +40,8 @@ export type HrmsPage = {
   icon: LucideIcon;
   /** The M3 ticket that builds the screen. */
   ticket: string;
+  /** What the page's own read needs (ADR CM-0059). */
+  needs: MenuNeed;
 };
 
 export type HrmsSectionKey =
@@ -71,6 +79,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     pages: [
       {
         href: HRMS_PATH,
+        needs: read("hrms.hrms"),
         label: "Dashboard",
         title: "HRMS Dashboard",
         description:
@@ -90,6 +99,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     pages: [
       {
         href: `${ATTENDANCE}/my`,
+        needs: read("hrms.attendance"),
         label: "My Attendance",
         title: "My Attendance",
         description:
@@ -99,6 +109,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${ATTENDANCE}/employees`,
+        needs: read("labour.attendance"),
         label: "All Employees",
         title: "Employee Attendance",
         description:
@@ -108,6 +119,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${ATTENDANCE}/team`,
+        needs: ["hrms.attendance", "view_all"],
         label: "Team",
         title: "Team Attendance",
         description: "Today's status of everyone you can see.",
@@ -116,6 +128,12 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${ATTENDANCE}/approvals`,
+        needs: {
+          any: [
+            ["hrms.attendance", "approve"],
+            ["hrms.attendance", "reject"],
+          ],
+        },
         label: "Approvals",
         title: "Attendance Approvals",
         description:
@@ -125,6 +143,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${ATTENDANCE}/monthly`,
+        needs: ["hrms.attendance", "report"],
         label: "Monthly",
         title: "Monthly Attendance",
         description:
@@ -143,6 +162,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     pages: [
       {
         href: `${LEAVE}/my`,
+        needs: read("hrms.leaves"),
         label: "My Leaves",
         title: "My Leaves",
         description:
@@ -152,6 +172,12 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${LEAVE}/approvals`,
+        needs: {
+          any: [
+            ["hrms.leaves", "approve"],
+            ["hrms.leaves", "reject"],
+          ],
+        },
         label: "Approvals",
         title: "Leave Approvals",
         description:
@@ -161,6 +187,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${LEAVE}/team`,
+        needs: ["hrms.leaves", "view_all"],
         label: "Team",
         title: "Team Leaves",
         description: "Who is on leave, and when.",
@@ -178,6 +205,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     pages: [
       {
         href: `${SALARY}/my`,
+        needs: read("hrms.salaries"),
         label: "My Salary",
         title: "My Salary",
         description: "Your payslips, month by month.",
@@ -186,6 +214,9 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${SALARY}/team`,
+        needs: {
+          all: [read("hrms.salaries"), ["hrms.salaries", "view_all"]],
+        },
         label: "Team Salary",
         title: "Team Salary",
         description:
@@ -204,6 +235,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     pages: [
       {
         href: `${CONFIGURATION}/settings`,
+        needs: read("hrms.settings"),
         label: "Settings",
         title: "HRMS Settings",
         description:
@@ -213,6 +245,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/branches`,
+        needs: read("hrms.settings"),
         label: "Branches & Sites",
         title: "Branches & Sites",
         description:
@@ -222,6 +255,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/holidays`,
+        needs: read("hrms.holidays"),
         label: "Holidays",
         title: "Holidays",
         description:
@@ -231,6 +265,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/shifts`,
+        needs: read("hrms.shifts"),
         label: "Shifts",
         title: "Shifts",
         description: "Shift templates and rotations.",
@@ -239,6 +274,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/shift-management`,
+        needs: read("hrms.shifts"),
         label: "Shift Management",
         title: "Shift Management",
         description: "Who works which shift or rotation, until changed.",
@@ -247,6 +283,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/leave-types`,
+        needs: read("hrms.leave_structures"),
         label: "Leave Types & Structures",
         title: "Leave Types & Structures",
         description:
@@ -256,6 +293,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/leave-balances`,
+        needs: ["hrms.leaves", "view_all"],
         label: "Leave Balances",
         title: "Leave Balances",
         description:
@@ -265,6 +303,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/salary-structures`,
+        needs: read("hrms.salary_structures"),
         label: "Salary Structures",
         title: "Salary Structures",
         description:
@@ -274,6 +313,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${CONFIGURATION}/employees`,
+        needs: read("hrms.employees"),
         label: "Employees",
         title: "Employees",
         description:
@@ -284,6 +324,30 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
     ],
   },
 ];
+
+/**
+ * The sections with a page the viewer may open, each with only those pages
+ * (ADR CM-0059).
+ */
+export function hrmsSections(access: MenuAccess): readonly HrmsSection[] {
+  return HRMS_SECTIONS.flatMap((section) => {
+    const pages = opened(access, section.pages);
+    return pages.length === 0 ? [] : [{ ...section, pages }];
+  });
+}
+
+/**
+ * Where a section with several pages opens: the first page the viewer may
+ * open, else its first page, which says there is no access.
+ */
+export function hrmsSectionHome(
+  access: MenuAccess,
+  key: HrmsSectionKey,
+): AppHref {
+  const home = (sections: readonly HrmsSection[]) =>
+    sections.find((section) => section.key === key)?.pages[0]?.href;
+  return home(hrmsSections(access)) ?? home(HRMS_SECTIONS) ?? HRMS_PATH;
+}
 
 /** Every HRMS page, in navigation order. */
 export const HRMS_PAGES: readonly HrmsPage[] = HRMS_SECTIONS.flatMap(

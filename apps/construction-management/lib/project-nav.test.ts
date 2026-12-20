@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { PAYMENTS_TABS } from "@/app/app/_components/finance/payments-hub/payments-tabs";
+import { MATERIALS_TABS } from "@/app/app/_components/procurement/materials-hub/materials-tabs";
+import { EQUIPMENT_TABS } from "@/app/app/_components/site-work/equipment/equipment-tabs";
 import {
   PROJECT_MODULE_KEYS,
   PROJECT_MODULES,
@@ -30,35 +33,32 @@ describe("PROJECT_NAV_GROUPS", () => {
   });
 });
 
+describe("PROJECT_MODULES", () => {
+  it("shows a hub of tabs exactly when one of its tabs opens (ADR CM-0059)", () => {
+    const menusOf = (key: string) => {
+      const found = PROJECT_MODULES.find((item) => item.key === key);
+      if (found == null) throw new Error(key);
+      return [
+        found.menu,
+        ...("alsoMenus" in found ? found.alsoMenus : []),
+      ].sort();
+    };
+    const unique = (menus: readonly string[]) => [...new Set(menus)].sort();
+    expect(menusOf("payments")).toEqual(
+      unique(PAYMENTS_TABS.flatMap((tab) => tab.menus)),
+    );
+    expect(menusOf("materials")).toEqual(
+      unique(MATERIALS_TABS.map((tab) => tab.menu)),
+    );
+    expect(menusOf("equipment_usage")).toEqual(
+      unique(EQUIPMENT_TABS.flatMap((tab) => tab.menus)),
+    );
+  });
+});
+
 describe("projectNavGroups", () => {
-  it("falls back to every module of the structure until the home loads", () => {
-    expect(labels(projectNavGroups(undefined, "wings"))).toEqual([
-      ["Overview", ["Dashboard", "Activity"]],
-      ["Setup", ["Wings", "Amenities", "Teams"]],
-      [
-        "Site work",
-        [
-          "Attendance",
-          "Daily Worksheet",
-          "Tasks",
-          "Site Diary",
-          "Hindrances",
-          "Equipment",
-        ],
-      ],
-      ["Materials & money", ["Materials", "Payments"]],
-      ["Quality", ["Issues & Snags", "Inspections", "Testing Reports"]],
-      ["Sales", ["Inquiries", "Bookings"]],
-      ["Files", ["Drawings", "Documents", "Gallery"]],
-      ["Reports", ["Progress Reports", "Reports"]],
-    ]);
-    const locations = projectNavGroups(undefined, "locations");
-    expect(labels(locations)[1]).toEqual([
-      "Setup",
-      ["Locations", "Amenities", "Teams"],
-    ]);
-    // A Project without Wings has nothing to book (CM-0022 §1).
-    expect(labels(locations)).toContainEqual(["Sales", ["Inquiries"]]);
+  it("offers nothing until the home loads, or when it cannot (ADR CM-0059)", () => {
+    expect(projectNavGroups(undefined)).toEqual([]);
   });
 
   it("shows the member's modules under fixed headings, not in tile order", () => {
@@ -70,7 +70,7 @@ describe("projectNavGroups", () => {
         { key: "gallery", hidden: true },
       ],
     };
-    expect(labels(projectNavGroups(home, "wings"))).toEqual([
+    expect(labels(projectNavGroups(home))).toEqual([
       ["Site work", ["Attendance"]],
       ["Materials & money", ["Payments"]],
       ["Files", ["Documents"]],
@@ -91,35 +91,30 @@ describe("firstProjectModulePath", () => {
   const base = `/app/projects/${ID}`;
 
   it("is Dashboard when the member may open it", () => {
-    const groups = projectNavGroups(
-      { modules: [{ key: "dashboard", hidden: false }] },
-      "wings",
-    );
+    const groups = projectNavGroups({
+      modules: [{ key: "dashboard", hidden: false }],
+    });
     expect(firstProjectModulePath(ID, groups)).toBe(`${base}/dashboard`);
   });
 
   it("is the first module in the menu when Dashboard is hidden or not allowed", () => {
-    const hidden = projectNavGroups(
-      {
-        modules: [
-          { key: "reports", hidden: false },
-          { key: "dashboard", hidden: true },
-          { key: "attendance", hidden: false },
-        ],
-      },
-      "wings",
-    );
+    const hidden = projectNavGroups({
+      modules: [
+        { key: "reports", hidden: false },
+        { key: "dashboard", hidden: true },
+        { key: "attendance", hidden: false },
+      ],
+    });
     expect(firstProjectModulePath(ID, hidden)).toBe(`${base}/attendance`);
   });
 
   it("is null when the member can open no module", () => {
     expect(
-      firstProjectModulePath(ID, projectNavGroups({ modules: [] }, "wings")),
+      firstProjectModulePath(ID, projectNavGroups({ modules: [] })),
     ).toBeNull();
-    const allHidden = projectNavGroups(
-      { modules: [{ key: "dashboard", hidden: true }] },
-      "wings",
-    );
+    const allHidden = projectNavGroups({
+      modules: [{ key: "dashboard", hidden: true }],
+    });
     expect(firstProjectModulePath(ID, allHidden)).toBeNull();
   });
 });

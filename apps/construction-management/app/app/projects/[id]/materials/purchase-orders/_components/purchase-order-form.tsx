@@ -255,9 +255,12 @@ function PurchaseOrderFields({
     setLoadingPr(true);
     try {
       const pending = pr.items.filter((item) => Number(item.pendingQty) > 0);
-      const materials = await queryClient.query(
-        materialOptionsQuery({ ids: pending.map((item) => item.materialId) }),
-      );
+      const materials = await queryClient.query({
+        ...materialOptionsQuery({
+          ids: pending.map((item) => item.materialId),
+        }),
+        retry: false,
+      });
       const byId = new Map(
         materials.map((material) => [material.id, material]),
       );

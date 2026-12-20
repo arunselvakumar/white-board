@@ -13,11 +13,17 @@ import {
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { MastersBackupButton } from "@/app/app/masters/_components/backups/masters-backup-button";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
+import { NoAccess } from "@/components/no-access";
 import { MASTERS_GROUPS } from "@/lib/masters-nav";
+import { openedGroups } from "@/lib/menu-access";
 
 export const metadata: Metadata = { title: "Masters" };
 
-export default function MastersPage() {
+/** The Company's lists the viewer's Role opens (ADR CM-0059). */
+export default async function MastersPage() {
+  const groups = openedGroups(await viewerMenuAccess(), MASTERS_GROUPS);
+  if (groups.length === 0) return <NoAccess what="Masters" />;
   return (
     <div className="w-full p-6">
       <div className="w-full max-w-4xl space-y-6">
@@ -26,7 +32,7 @@ export default function MastersPage() {
           meta="Your Company's lists."
           actions={<MastersBackupButton />}
         />
-        {MASTERS_GROUPS.map((group) => (
+        {groups.map((group) => (
           <section
             key={group.label}
             aria-label={group.label}

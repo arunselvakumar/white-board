@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { HRMS_PATH } from "@/lib/hrms-nav";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
+import { hrmsSectionHome } from "@/lib/hrms-nav";
 
-/** Configuration opens on Settings. */
-export default function HrmsConfigurationPage() {
-  redirect(`${HRMS_PATH}/configuration/settings`);
+/** Configuration opens on Settings, or the first page in it the Role opens. */
+export default async function HrmsConfigurationPage() {
+  redirect(hrmsSectionHome(await viewerMenuAccess(), "configuration"));
 }

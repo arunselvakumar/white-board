@@ -17,7 +17,9 @@ import {
   TableSkeleton,
 } from "@repo/ui/components/skeleton-kit";
 
+import { PageNoAccess } from "@/components/page-no-access";
 import { isServerRendered } from "@/lib/server-rendered-routes";
+import { isPermissionDenied } from "@/src/queries/http";
 
 /**
  * The root fallback for a page that suspends before its own skeleton: the
@@ -134,7 +136,9 @@ class QueryErrorBoundary extends Component<
   }
 
   override render() {
-    if (this.state.error != null) {
+    const { error } = this.state;
+    if (isPermissionDenied(error)) return <PageNoAccess />;
+    if (error != null) {
       return (
         <EmptyState
           icon={WarningCircleIcon}
