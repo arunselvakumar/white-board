@@ -18,6 +18,11 @@ export class QueryHttpError extends Error {
   }
 }
 
+/** A read the viewer's Role does not allow (ADR CM-0003). */
+export function isPermissionDenied(error: unknown): boolean {
+  return error instanceof QueryHttpError && error.code === "PERMISSION_DENIED";
+}
+
 /** `fetch`, or a route handler a page calls in-process (ADR-0052). */
 export type QueryTransport = (
   input: RequestInfo | URL,

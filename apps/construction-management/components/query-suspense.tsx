@@ -1,12 +1,11 @@
 "use client";
 
-import { QueryErrorResetBoundary, useQueryClient } from "@tanstack/react-query";
+import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import {
   Component,
   type ReactNode,
   Suspense,
-  useEffect,
   useSyncExternalStore,
 } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
@@ -18,10 +17,9 @@ import {
   TableSkeleton,
 } from "@repo/ui/components/skeleton-kit";
 
-import { NoAccess } from "@/components/no-access";
+import { PageNoAccess } from "@/components/page-no-access";
 import { isServerRendered } from "@/lib/server-rendered-routes";
-import { QueryHttpError } from "@/src/queries/http";
-import { menuAccessQuery } from "@/src/queries/menu-access";
+import { isPermissionDenied } from "@/src/queries/http";
 
 /**
  * The root fallback for a page that suspends before its own skeleton: the
@@ -109,18 +107,6 @@ export function QuerySuspense({
   );
 }
 
-/**
- * A page whose read the Role refuses. The menu offered it, so the Role may
- * have changed since: the menus read it again (ADR CM-0059).
- */
-function PageNoAccess() {
-  const queryClient = useQueryClient();
-  useEffect(() => {
-    void queryClient.invalidateQueries({ queryKey: menuAccessQuery.queryKey });
-  }, [queryClient]);
-  return <NoAccess />;
-}
-
 type QueryErrorBoundaryProps = {
   children: ReactNode;
   onReset: () => void;
@@ -151,8 +137,7 @@ class QueryErrorBoundary extends Component<
 
   override render() {
     const { error } = this.state;
-    if (error instanceof QueryHttpError && error.code === "PERMISSION_DENIED")
-      return <PageNoAccess />;
+    if (isPermissionDenied(error)) return <PageNoAccess />;
     if (error != null) {
       return (
         <EmptyState

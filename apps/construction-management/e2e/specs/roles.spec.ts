@@ -97,6 +97,39 @@ rolesPageTest.describe("Role Management", () => {
   );
 
   rolesPageTest(
+    "should bring a list and its menu entry to a member without a reload, when the Owner grants it after they were refused",
+    async ({ newMember, page: ownerPage }) => {
+      const member = await newMember({
+        grants: { "masters.tags": ["read"] },
+      });
+      const page = await member.page();
+      const shell = new ProjectsPage(page);
+      await page.goto("/app/masters/suppliers");
+      await expect(
+        page.getByText("You don't have access to this page"),
+      ).toBeVisible();
+      await expect(shell.menuLink("Suppliers")).toHaveCount(0);
+
+      const roleForm = new RoleFormPage(ownerPage, member.roleId);
+      await roleForm.goto();
+      await roleForm.permission("View", "Supplier").check();
+      await roleForm.permission("View", "Tags").uncheck();
+      await roleForm.saveButton.click();
+      await expect(ownerPage).toHaveURL("/app/staff/roles");
+
+      // Tags is refused now, which makes the menu read the Role again.
+      await shell.menuLink("Tags").click();
+      await expect(page).toHaveURL("/app/masters/tags");
+      await expect(
+        page.getByText("You don't have access to this page"),
+      ).toBeVisible();
+      await expect(shell.menuLink("Tags")).toHaveCount(0);
+      await shell.menuLink("Suppliers").click();
+      await expect(page.getByText("No Suppliers yet")).toBeVisible();
+    },
+  );
+
+  rolesPageTest(
     "should show Materials with only their tabs, when a member may read just Purchase Orders",
     async ({ owner, newMember }) => {
       const project = await createProject(owner.api);

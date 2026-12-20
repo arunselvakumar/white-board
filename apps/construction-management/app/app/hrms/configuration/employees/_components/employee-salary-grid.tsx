@@ -233,6 +233,7 @@ export function EmployeeSalaryGrid() {
     const fresh = await queryClient.query({
       ...employeeSalariesQuery,
       staleTime: 0,
+      retry: false,
     });
     setItems(fresh.items);
     form.reset({ rows: fresh.items.map((item) => toRow(item, today)) });

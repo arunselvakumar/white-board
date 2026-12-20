@@ -29,6 +29,7 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { FormAlert } from "@/components/auth/form-alert";
+import { ForgetDeniedReads } from "@/components/page-no-access";
 import { QueryHttpError } from "@/src/queries/http";
 
 /**
@@ -138,7 +139,12 @@ export class HrmsAccessBoundary extends Component<
     const { error } = this.state;
     if (error == null) return this.props.children;
     if (error instanceof QueryHttpError && error.status === 403)
-      return <HrmsNoAccess what={this.props.what} />;
+      return (
+        <>
+          <ForgetDeniedReads />
+          <HrmsNoAccess what={this.props.what} />
+        </>
+      );
     // Not ours: the app's boundary shows it.
     throw error;
   }
