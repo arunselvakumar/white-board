@@ -49,6 +49,7 @@ import {
   formatDate,
   money,
 } from "@/app/app/_components/payments/payment-format";
+import type { WagesAccess } from "./payments-page";
 import { PAYMENT_COLUMNS, PaymentRowsSkeleton } from "./payments-skeletons";
 
 const TYPES: FilterTab<"all" | "employee" | "vendor">[] = [
@@ -63,8 +64,14 @@ const KINDS: FilterTab<"all" | "payment" | "advance">[] = [
   { value: "advance", label: "Advances", icon: HandCoins },
 ];
 
-/** Recorded payments of a Project with filters and cancel. */
-export function PaymentsList({ projectId }: { projectId: string }) {
+/** Recorded payments of a Project with filters, and cancel as the Role allows. */
+export function PaymentsList({
+  projectId,
+  access,
+}: {
+  projectId: string;
+  access: WagesAccess;
+}) {
   const [filter, setFilter] = useState<PaymentListFilter>({
     projectId,
     partyType: null,
@@ -132,6 +139,7 @@ export function PaymentsList({ projectId }: { projectId: string }) {
       <div className={cn(updating && "opacity-60 transition-opacity")}>
         <Suspense fallback={<PaymentRowsSkeleton />}>
           <PaymentRows
+            access={access}
             filter={filter}
             onPage={(cursor) => {
               startTransition(() => {
@@ -167,9 +175,11 @@ function modeText(payment: WagePayment): string {
 }
 
 function PaymentRows({
+  access,
   filter,
   onPage,
 }: {
+  access: WagesAccess;
   filter: PaymentListFilter;
   onPage: (cursor: PaymentListFilter["cursor"]) => void;
 }) {
@@ -194,7 +204,9 @@ function PaymentRows({
         description={
           filtered
             ? "Try another type, kind or date range."
-            : "Pay an Employee or a Vendor from the Employee or Vendor tab; their payments list here."
+            : access.employee.pay || access.vendor.pay
+              ? "Pay an Employee or a Vendor from the Employee or Vendor tab; their payments list here."
+              : "Payments to Employees and Vendors list here."
         }
       />
     );
@@ -260,18 +272,20 @@ function PaymentRows({
                 <TableCell>
                   <div className="flex items-center justify-end gap-2">
                     <ReceiptLink payment={payment} />
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      aria-label={`Cancel payment to ${payment.partyName}`}
-                      onClick={() => {
-                        ask(payment);
-                      }}
-                    >
-                      Cancel
-                    </Button>
+                    {access[payment.partyType].cancel ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive"
+                        aria-label={`Cancel payment to ${payment.partyName}`}
+                        onClick={() => {
+                          ask(payment);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    ) : null}
                   </div>
                 </TableCell>
               </TableRow>
@@ -307,18 +321,20 @@ function PaymentRows({
             </div>
             <div className="mt-2 flex items-center justify-end gap-3">
               <ReceiptLink payment={payment} />
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                aria-label={`Cancel payment to ${payment.partyName}`}
-                onClick={() => {
-                  ask(payment);
-                }}
-              >
-                Cancel
-              </Button>
+              {access[payment.partyType].cancel ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive"
+                  aria-label={`Cancel payment to ${payment.partyName}`}
+                  onClick={() => {
+                    ask(payment);
+                  }}
+                >
+                  Cancel
+                </Button>
+              ) : null}
             </div>
           </li>
         ))}

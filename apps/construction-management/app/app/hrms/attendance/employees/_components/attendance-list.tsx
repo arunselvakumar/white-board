@@ -237,19 +237,21 @@ function rowLabel(row: AttendanceRegisterRow): string {
 
 function OpenButton({
   row,
+  canTake,
   onOpen,
 }: {
   row: AttendanceRegisterRow;
+  canTake: boolean;
   onOpen: () => void;
 }) {
-  const text = row.status == null ? "Take" : "Details";
+  const take = row.status == null && canTake;
   return (
     <Button
       type="button"
-      variant={row.status == null ? "default" : "outline"}
+      variant={take ? "default" : "outline"}
       size="sm"
       aria-label={
-        row.status == null
+        take
           ? `Take attendance: ${rowLabel(row)}`
           : `Details: ${rowLabel(row)}, ${formatListDate(row.date).day}`
       }
@@ -258,7 +260,7 @@ function OpenButton({
         onOpen();
       }}
     >
-      {text}
+      {take ? "Take" : "Details"}
     </Button>
   );
 }
@@ -292,9 +294,11 @@ export const ATTENDANCE_LIST_HEADERS = [
 
 function Rows({
   rows,
+  canTake,
   onOpen,
 }: {
   rows: AttendanceRegisterRow[];
+  canTake: boolean;
   onOpen: (row: AttendanceRegisterRow) => void;
 }) {
   return (
@@ -372,6 +376,7 @@ function Rows({
                   <TableCell className="bg-card sticky right-0 pr-4 text-right">
                     <OpenButton
                       row={row}
+                      canTake={canTake}
                       onOpen={() => {
                         onOpen(row);
                       }}
@@ -396,6 +401,7 @@ function Rows({
                 <Who row={row} />
                 <OpenButton
                   row={row}
+                  canTake={canTake}
                   onOpen={() => {
                     onOpen(row);
                   }}
@@ -508,11 +514,17 @@ function filterOf(
  * newest first. Choosing a row opens that Employee's day.
  */
 export function AttendanceList({
+  canTake,
+  canAddEmployee,
   search,
   onSearchChange,
   onOpen,
   message,
 }: {
+  /** Create on Attendance: a day not marked yet can be taken. */
+  canTake: boolean;
+  /** Create on Employees. */
+  canAddEmployee: boolean;
   search: AttendanceListSearch;
   onSearchChange: (patch: Partial<AttendanceListSearch>) => void;
   onOpen: (row: AttendanceRegisterRow) => void;
@@ -675,7 +687,7 @@ export function AttendanceList({
         )}
       >
         {rows.length > 0 ? (
-          <Rows rows={rows} onOpen={onOpen} />
+          <Rows rows={rows} canTake={canTake} onOpen={onOpen} />
         ) : filtered || !oneDay ? (
           <HrmsEmpty
             icon={MagnifyingGlassIcon}
@@ -694,13 +706,15 @@ export function AttendanceList({
             title="No Employees on this day"
             description="Every active Employee you may see appears here from their joining date, on a Project or not."
             action={
-              <Link
-                href="/app/staff/employees/new"
-                className={buttonVariants()}
-              >
-                <UserPlus aria-hidden="true" />
-                Add Employee
-              </Link>
+              canAddEmployee ? (
+                <Link
+                  href="/app/staff/employees/new"
+                  className={buttonVariants()}
+                >
+                  <UserPlus aria-hidden="true" />
+                  Add Employee
+                </Link>
+              ) : undefined
             }
           />
         )}

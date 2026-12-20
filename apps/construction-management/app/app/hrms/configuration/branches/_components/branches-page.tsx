@@ -12,6 +12,7 @@ import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
 
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import type { BranchKind } from "@/src/hrms/domain/branch";
 import {
@@ -44,9 +45,10 @@ function FenceRow({
 }: {
   branch: HrmsBranch;
   detail: string | null;
-  onEdit: () => void;
+  /** Each is absent when the viewer may not do it. */
+  onEdit?: () => void;
   onMembers?: () => void;
-  onRemove: () => void;
+  onRemove?: () => void;
 }) {
   return (
     <li className="flex items-center gap-3 px-4 py-3">
@@ -62,11 +64,21 @@ function FenceRow({
       <RowMenu
         name={branch.name}
         actions={[
-          { label: "Edit fence", onSelect: onEdit },
+          ...(onEdit == null
+            ? []
+            : [{ label: "Edit fence", onSelect: onEdit }]),
           ...(onMembers == null
             ? []
             : [{ label: "Members", onSelect: onMembers }]),
-          { label: "Remove fence", onSelect: onRemove, destructive: true },
+          ...(onRemove == null
+            ? []
+            : [
+                {
+                  label: "Remove fence",
+                  onSelect: onRemove,
+                  destructive: true,
+                },
+              ]),
         ]}
       />
     </li>
@@ -75,9 +87,15 @@ function FenceRow({
 
 /**
  * Office branches with the members who check in at each, and one site fence per
- * Project. Menu `hrms.settings`.
+ * Project, changed as the Role allows. Menu `hrms.settings`.
  */
-export function BranchesPage({ showMap = true }: { showMap?: boolean }) {
+export function BranchesPage({
+  actions,
+  showMap = true,
+}: {
+  actions: RecordActions;
+  showMap?: boolean;
+}) {
   const { data } = useSuspenseQuery(hrmsBranchesQuery);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<{
@@ -143,7 +161,7 @@ export function BranchesPage({ showMap = true }: { showMap?: boolean }) {
       title="Branches & Sites"
       description="Office branches and Project site fences. When GPS check-in is required, people check in only inside the fences that apply to them."
       actions={
-        data.items.length === 0 ? null : (
+        data.items.length === 0 || !actions.create ? null : (
           <>
             {addSite}
             {addOffice}
@@ -156,12 +174,18 @@ export function BranchesPage({ showMap = true }: { showMap?: boolean }) {
           icon={MapPinIcon}
           tone="teal"
           title="No branches or site fences yet"
-          description="Add your office with its location and a radius. Add a site fence for each Project where Team Members check in."
+          description={
+            actions.create
+              ? "Add your office with its location and a radius. Add a site fence for each Project where Team Members check in."
+              : undefined
+          }
           action={
-            <div className="flex flex-wrap justify-center gap-2">
-              {addOffice}
-              {addSite}
-            </div>
+            actions.create ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                {addOffice}
+                {addSite}
+              </div>
+            ) : undefined
           }
         />
       ) : (
@@ -196,16 +220,28 @@ export function BranchesPage({ showMap = true }: { showMap?: boolean }) {
                     key={branch.id}
                     branch={branch}
                     detail={memberLine(branch)}
-                    onEdit={() => {
-                      setEditing({ kind: "office_branch", branch });
-                    }}
-                    onMembers={() => {
-                      setMembers(branch);
-                    }}
-                    onRemove={() => {
-                      setRemoveError(undefined);
-                      setRemoving(branch);
-                    }}
+                    onEdit={
+                      actions.update
+                        ? () => {
+                            setEditing({ kind: "office_branch", branch });
+                          }
+                        : undefined
+                    }
+                    onMembers={
+                      actions.update
+                        ? () => {
+                            setMembers(branch);
+                          }
+                        : undefined
+                    }
+                    onRemove={
+                      actions.delete
+                        ? () => {
+                            setRemoveError(undefined);
+                            setRemoving(branch);
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </ul>
@@ -241,13 +277,21 @@ export function BranchesPage({ showMap = true }: { showMap?: boolean }) {
                     key={branch.id}
                     branch={branch}
                     detail={branch.projectName ?? "Project removed"}
-                    onEdit={() => {
-                      setEditing({ kind: "project_site", branch });
-                    }}
-                    onRemove={() => {
-                      setRemoveError(undefined);
-                      setRemoving(branch);
-                    }}
+                    onEdit={
+                      actions.update
+                        ? () => {
+                            setEditing({ kind: "project_site", branch });
+                          }
+                        : undefined
+                    }
+                    onRemove={
+                      actions.delete
+                        ? () => {
+                            setRemoveError(undefined);
+                            setRemoving(branch);
+                          }
+                        : undefined
+                    }
                   />
                 ))}
               </ul>

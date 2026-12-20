@@ -14,11 +14,16 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { EmployeeDayForm } from "@/app/app/_components/attendance/employee-day-form";
-import { useCompanyMarkingApi } from "@/app/app/_components/attendance/employee-marking-parts";
+import {
+  ClearDayDialog,
+  useCompanyMarkingApi,
+  type MarkingApi,
+} from "@/app/app/_components/attendance/employee-marking-parts";
 import {
   companyMarkingSheet,
   NO_PROJECT_NAME,
   STATUS_LABELS,
+  type MarkingRow,
 } from "@/app/app/_components/attendance/employee-sheet-form";
 import { formatListDate } from "@/app/app/_components/attendance/attendance-period";
 import { EmployeeDaySkeleton } from "@/app/app/_components/attendance/attendance-skeletons";
@@ -34,6 +39,7 @@ import {
 } from "@/app/app/_components/check-in/check-in-format";
 import { VoidEntryDialog } from "@/app/app/_components/check-in/void-entry-dialog";
 import { AttendanceRead } from "@/app/app/hrms/_components/attendance-parts";
+import type { RecordActions } from "@/lib/record-actions";
 import {
   checkInEmployeeDayQuery,
   type CheckInEmployeeDay,
@@ -173,11 +179,63 @@ function WithPhoto({
   );
 }
 
+/** Why the day can only be read. */
+function readOnlyText(own: MarkingRow): string {
+  const status =
+    own.attendance == null
+      ? "Not marked"
+      : STATUS_LABELS[own.attendance.status];
+  if (own.heldByRole)
+    return `${status}. Your Role can view this day but not change it.`;
+  return `${status}. ${own.isActive ? "They are no longer on this Project" : "They are inactive"}, so the day can only be read.`;
+}
+
+/** Clear day alone, for a Role that may clear a saved day but not change it. */
+function ClearOnly({
+  clear,
+  date,
+  own,
+  onSaved,
+}: {
+  clear: MarkingApi["clear"];
+  date: string;
+  own: MarkingRow;
+  onSaved: (message: string) => void;
+}) {
+  const [clearing, setClearing] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        variant="outline"
+        className="text-destructive h-11"
+        onClick={() => {
+          setClearing(true);
+        }}
+      >
+        Clear day
+      </Button>
+      <ClearDayDialog
+        open={clearing}
+        onOpenChange={setClearing}
+        clear={clear}
+        date={date}
+        rows={[own]}
+        onCleared={() => {
+          onSaved(`Cleared ${own.label}'s day.`);
+        }}
+      />
+    </>
+  );
+}
+
 function DayBody({
+  actions,
   row,
   onTakePhoto,
   onSaved,
 }: {
+  actions: RecordActions;
   row: AttendanceRegisterRow;
   onTakePhoto: () => void;
   onSaved: (message: string) => void;
@@ -188,7 +246,7 @@ function DayBody({
   );
   const { data } = useSuspenseQuery(companySheetQuery(row.date));
   const api = useCompanyMarkingApi(row.date);
-  const sheet = companyMarkingSheet(data);
+  const sheet = companyMarkingSheet(data, actions);
   const own = sheet.employees.find(
     (item) =>
       item.employeeId === row.employeeId && item.projectId === projectId,
@@ -204,12 +262,12 @@ function DayBody({
         <section aria-labelledby="day-by-hand" className="space-y-3">
           <div>
             <h3 id="day-by-hand" className="font-semibold">
-              By hand
+              {own.heldByRole ? "Attendance" : "By hand"}
             </h3>
             <p className="text-muted-foreground text-sm">
               {own.canMark
                 ? "Choose the status, and type the times if you know them."
-                : `${own.attendance == null ? "Not marked" : STATUS_LABELS[own.attendance.status]}. ${own.isActive ? "They are no longer on this Project" : "They are inactive"}, so the day can only be read.`}
+                : readOnlyText(own)}
             </p>
           </div>
           {own.canMark ? (
@@ -219,6 +277,13 @@ function DayBody({
               sheet={sheet}
               row={own}
               date={row.date}
+              onSaved={onSaved}
+            />
+          ) : own.canClear ? (
+            <ClearOnly
+              clear={api.clear}
+              date={row.date}
+              own={own}
               onSaved={onSaved}
             />
           ) : null}
@@ -233,12 +298,15 @@ function DayBody({
  * with a photo or by hand, and the photos, places and times behind it.
  */
 export function EmployeeDayPanel({
+  actions,
   row,
   open,
   onClose,
   onTakePhoto,
   onSaved,
 }: {
+  /** On Attendance (`labour.attendance`). */
+  actions: RecordActions;
   /** Kept while the panel closes. */
   row: AttendanceRegisterRow | null;
   open: boolean;
@@ -280,6 +348,7 @@ export function EmployeeDayPanel({
               fallback={<EmployeeDaySkeleton />}
             >
               <DayBody
+                actions={actions}
                 row={row}
                 onTakePhoto={() => {
                   onTakePhoto(row);

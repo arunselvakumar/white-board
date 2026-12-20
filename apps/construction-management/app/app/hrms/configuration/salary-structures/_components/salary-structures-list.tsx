@@ -28,6 +28,7 @@ import { EmptyState } from "@repo/ui/components/empty-state";
 
 import { FormAlert } from "@/components/auth/form-alert";
 import { formatPaise } from "@/components/money/money-input";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   salaryStructuresQuery,
@@ -56,9 +57,11 @@ export function componentSummary(structure: SalaryStructureModel): string {
 
 function StructureRow({
   structure,
+  actions,
   onDelete,
 }: {
   structure: SalaryStructureModel;
+  actions: RecordActions;
   onDelete: () => void;
 }) {
   const router = useRouter();
@@ -95,54 +98,63 @@ function StructureRow({
             : `${String(structure.membersUsing)} ${structure.membersUsing === 1 ? "member" : "members"}`}
         </p>
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label={`Actions for ${structure.name}`}
-            />
-          }
-        >
-          <MoreHorizontal />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuItem
-            onClick={() => {
-              router.push(editPath(structure.id));
-            }}
+      {actions.update || actions.delete ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Actions for ${structure.name}`}
+              />
+            }
           >
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem variant="destructive" onClick={onDelete}>
-            Delete
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            <MoreHorizontal />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-40">
+            {actions.update ? (
+              <DropdownMenuItem
+                onClick={() => {
+                  router.push(editPath(structure.id));
+                }}
+              >
+                Edit
+              </DropdownMenuItem>
+            ) : null}
+            {actions.update && actions.delete ? (
+              <DropdownMenuSeparator />
+            ) : null}
+            {actions.delete ? (
+              <DropdownMenuItem variant="destructive" onClick={onDelete}>
+                Delete
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : null}
     </li>
   );
 }
 
 /**
  * The Company's salary structures with their components and statutory switches;
- * Add, Edit and Delete (a structure members use cannot be deleted).
+ * Add, Edit and Delete as the Role allows (a structure members use cannot be
+ * deleted).
  */
-export function SalaryStructuresList() {
+export function SalaryStructuresList({ actions }: { actions: RecordActions }) {
   const { data } = useSuspenseQuery(salaryStructuresQuery);
   const remove = useDeleteSalaryStructure();
   const [pendingDelete, setPendingDelete] =
     useState<SalaryStructureModel | null>(null);
   const [deleteError, setDeleteError] = useState<string | undefined>();
 
-  const addLink = (
+  const addLink = actions.create ? (
     <Link href={`${SALARY_STRUCTURES_PATH}/new`} className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Add salary structure
     </Link>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -164,7 +176,11 @@ export function SalaryStructuresList() {
             icon={ReceiptIcon}
             tone="green"
             title="No salary structures yet"
-            description="Add one for each way you pay Team Members, like Site staff with Basic, HRA and a Special Allowance."
+            description={
+              actions.create
+                ? "Add one for each way you pay Team Members, like Site staff with Basic, HRA and a Special Allowance."
+                : undefined
+            }
             className="bg-card border"
             actions={addLink}
           />
@@ -177,6 +193,7 @@ export function SalaryStructuresList() {
               <StructureRow
                 key={structure.id}
                 structure={structure}
+                actions={actions}
                 onDelete={() => {
                   setDeleteError(undefined);
                   setPendingDelete(structure);

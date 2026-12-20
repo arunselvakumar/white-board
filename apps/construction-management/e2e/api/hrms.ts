@@ -154,3 +154,44 @@ export async function configureSalary(
     })),
   });
 }
+
+/** A National holiday on `date`. */
+export async function createHoliday(
+  api: ApiClient,
+  input: { name: string; date: string },
+): Promise<void> {
+  await api.post(`${HRMS}/holidays`, {
+    ...input,
+    type: "national",
+    isOptional: false,
+  });
+}
+
+/** An active day shift, 09:00 to 18:00, every day. */
+export async function createShift(
+  api: ApiClient,
+  name: string,
+): Promise<{ id: string }> {
+  return api.post(`${HRMS}/shift-templates`, {
+    name,
+    startTime: "09:00",
+    endTime: "18:00",
+    workingDays: EVERY_DAY,
+    workingHours: 8,
+    halfDayHours: 4,
+    graceMinutes: 10,
+    overtimeAllowed: false,
+    isActive: true,
+  });
+}
+
+/** A leave structure with one seeded leave type. */
+export async function createLeaveStructure(
+  api: ApiClient,
+  input: { name: string; leaveType: string },
+): Promise<void> {
+  await api.post(`${HRMS}/leave-structures`, {
+    name: input.name,
+    lines: [{ leaveTypeId: await leaveTypeId(api, input.leaveType) }],
+  });
+}

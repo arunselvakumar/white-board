@@ -50,6 +50,7 @@ import {
   HrmsEmpty,
   HrmsPage,
 } from "@/app/app/hrms/_components/hrms-parts";
+import type { RecordActions } from "@/lib/record-actions";
 import {
   companySheetQuery,
   type AttendanceRegisterRow,
@@ -89,7 +90,15 @@ const LIST_SEARCH = {
 /** Whose photo is being taken: their id, and the Project unless on none. */
 const PHOTO_OF = { photo: parseAsUuid, at: parseAsUuid };
 
-function ListTab() {
+/** What the viewer's Role allows on this page. */
+type Access = {
+  /** On Attendance (`labour.attendance`). */
+  actions: RecordActions;
+  /** Create on Employees: the empty states offer to add one. */
+  canAddEmployee: boolean;
+};
+
+function ListTab({ actions, canAddEmployee }: Access) {
   const [search, setSearch] = useQueryStates(LIST_SEARCH);
   const [photoOf, setPhotoOf] = useQueryStates(PHOTO_OF);
   const [row, setRow] = useState<AttendanceRegisterRow | null>(null);
@@ -102,6 +111,8 @@ function ListTab() {
     <>
       <AttendanceRead what={WHAT} fallback={<AttendanceListSkeleton />}>
         <AttendanceList
+          canTake={actions.create}
+          canAddEmployee={canAddEmployee}
           search={search}
           onSearchChange={(patch) => {
             void setSearch(patch);
@@ -115,6 +126,7 @@ function ListTab() {
         />
       </AttendanceRead>
       <EmployeeDayPanel
+        actions={actions}
         row={row}
         open={open}
         onClose={() => {
@@ -148,9 +160,11 @@ function ListTab() {
 }
 
 function Sheet({
+  actions,
+  canAddEmployee,
   date,
   onSaved,
-}: {
+}: Access & {
   date: string;
   onSaved: (message: string) => void;
 }) {
@@ -165,14 +179,16 @@ function Sheet({
         title="No Employees on this day"
         description="Every active Employee you may see appears here from their joining date, on a Project or not."
         action={
-          <Link href="/app/staff/employees/new" className={buttonVariants()}>
-            <UserPlus aria-hidden="true" />
-            Add Employee
-          </Link>
+          canAddEmployee ? (
+            <Link href="/app/staff/employees/new" className={buttonVariants()}>
+              <UserPlus aria-hidden="true" />
+              Add Employee
+            </Link>
+          ) : undefined
         }
       />
     );
-  const sheet = companyMarkingSheet(data);
+  const sheet = companyMarkingSheet(data, actions);
   // A new version of the sheet (after a save) starts a fresh form.
   const version = sheet.employees
     .map((row) => `${row.key}:${row.attendance?.updatedAt ?? ""}`)
@@ -190,7 +206,7 @@ function Sheet({
   );
 }
 
-function MarkTab({ initialDate }: { initialDate: string }) {
+function MarkTab({ initialDate, ...access }: Access & { initialDate: string }) {
   const [date, setDate] = useState(initialDate);
   // The last day's sheet stays on screen, dimmed, while the next one loads.
   const shownDate = useDeferredValue(date);
@@ -210,7 +226,7 @@ function MarkTab({ initialDate }: { initialDate: string }) {
         className={cn(shownDate !== date && "opacity-60 transition-opacity")}
       >
         <AttendanceRead what={WHAT} fallback={<EmployeeMarkingSheetSkeleton />}>
-          <Sheet date={shownDate} onSaved={setMessage} />
+          <Sheet {...access} date={shownDate} onSaved={setMessage} />
         </AttendanceRead>
       </div>
     </div>
@@ -222,24 +238,33 @@ function MarkTab({ initialDate }: { initialDate: string }) {
  * list, where a row is opened to take their attendance with a photo or by
  * hand; the sheet that marks many at once; and the month. At each of their
  * Projects or under none. The same days as a Project's Attendance, not HRMS
- * check-ins. Menu `labour.attendance`.
+ * check-ins. Who can't mark gets the list, read-only, and the month. Menu
+ * `labour.attendance`.
  */
 export function AllEmployeesAttendancePage({
   initialDate,
-}: {
+  ...access
+}: Access & {
   /** Defaults to today on this device. */
   initialDate?: string;
 }) {
   const start = initialDate ?? localToday();
-  const [view, setView] = useQueryState(
+  const { create, update, delete: remove } = access.actions;
+  const canMark = create || update || remove;
+  const [chosen, setView] = useQueryState(
     "view",
     parseAsStringLiteral(VIEWS).withDefault("list"),
   );
+  const view = chosen === "mark" && !canMark ? "list" : chosen;
   return (
     <HrmsPage
       wide
       title="Employee Attendance"
-      description="Choose an Employee to take their attendance, with a photo or by hand. A marked day adds its wage to what they are owed."
+      description={
+        create
+          ? "Choose an Employee to take their attendance, with a photo or by hand. A marked day adds its wage to what they are owed."
+          : "Choose an Employee to see their day. A marked day adds its wage to what they are owed."
+      }
     >
       <Tabs
         value={view}
@@ -253,21 +278,25 @@ export function AllEmployeesAttendancePage({
             <TableProperties aria-hidden="true" />
             List
           </TabsTrigger>
-          <TabsTrigger value="mark">
-            <ClipboardCheck aria-hidden="true" />
-            Mark many
-          </TabsTrigger>
+          {canMark ? (
+            <TabsTrigger value="mark">
+              <ClipboardCheck aria-hidden="true" />
+              Mark many
+            </TabsTrigger>
+          ) : null}
           <TabsTrigger value="month">
             <CalendarRange aria-hidden="true" />
             Month
           </TabsTrigger>
         </TabsList>
         <TabsContent value="list">
-          <ListTab />
+          <ListTab {...access} />
         </TabsContent>
-        <TabsContent value="mark">
-          <MarkTab initialDate={start} />
-        </TabsContent>
+        {canMark ? (
+          <TabsContent value="mark">
+            <MarkTab {...access} initialDate={start} />
+          </TabsContent>
+        ) : null}
         <TabsContent value="month">
           <HrmsAccessBoundary what={WHAT}>
             <EmployeeMonthGrid

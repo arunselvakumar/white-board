@@ -36,6 +36,7 @@ import { Textarea } from "@repo/ui/components/textarea";
 
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
+import { ViewOnlyNote } from "@/components/view-only";
 import {
   isRupees,
   MoneyInput,
@@ -350,12 +351,14 @@ function SwitchRow({
   label,
   hint,
   checked,
+  disabled,
   onCheckedChange,
 }: {
   id: string;
   label: string;
   hint: string;
   checked: boolean;
+  disabled: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
@@ -370,6 +373,7 @@ function SwitchRow({
         id={id}
         aria-describedby={`${id}-hint`}
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onCheckedChange}
       />
     </div>
@@ -410,10 +414,13 @@ function SalaryStructureForm({
   structure,
   onSave,
   saving,
+  readOnly = false,
 }: {
   structure: SalaryStructureModel | null;
   onSave: (body: ReturnType<typeof toRequest>) => Promise<unknown>;
   saving: boolean;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const { data: statutory } = useSuspenseQuery(salaryStatutoryQuery);
@@ -456,7 +463,7 @@ function SalaryStructureForm({
         void form.handleSubmit(submit)(event);
       }}
     >
-      <div className="min-w-0 space-y-6">
+      <fieldset disabled={readOnly} className="min-w-0 space-y-6">
         <Section
           id="salary-structure-details"
           title="Details"
@@ -495,6 +502,7 @@ function SalaryStructureForm({
                 label="Active"
                 hint="Only active structures can be given to more members."
                 checked={field.value}
+                disabled={readOnly}
                 onCheckedChange={field.onChange}
               />
             )}
@@ -513,6 +521,7 @@ function SalaryStructureForm({
                 index={index}
                 form={form}
                 canRemove={components.fields.length > 1}
+                readOnly={readOnly}
                 onRemove={() => {
                   components.remove(index);
                 }}
@@ -524,16 +533,18 @@ function SalaryStructureForm({
               errors.components?.message ?? errors.components?.root?.message
             }
           />
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              components.append(emptyComponent());
-            }}
-          >
-            <Plus aria-hidden="true" />
-            Add component
-          </Button>
+          {readOnly ? null : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                components.append(emptyComponent());
+              }}
+            >
+              <Plus aria-hidden="true" />
+              Add component
+            </Button>
+          )}
         </Section>
 
         <Section
@@ -541,7 +552,11 @@ function SalaryStructureForm({
           title="PF, ESI and professional tax"
           hint="Rates and ceilings come from the government figures in force each month. Fill an override only when your Company pays differently."
         >
-          <StatutoryFields form={form} statutory={statutory} />
+          <StatutoryFields
+            form={form}
+            statutory={statutory}
+            readOnly={readOnly}
+          />
         </Section>
 
         <Section
@@ -558,6 +573,7 @@ function SalaryStructureForm({
                 label="Deduct for absent days"
                 hint="Pay is cut by a day's share for each absent day; a half day is half a day."
                 checked={field.value}
+                disabled={readOnly}
                 onCheckedChange={field.onChange}
               />
             )}
@@ -571,6 +587,7 @@ function SalaryStructureForm({
                 label="Deduct for unpaid leave"
                 hint="Pay is cut by a day's share for each day of unpaid leave."
                 checked={field.value}
+                disabled={readOnly}
                 onCheckedChange={field.onChange}
               />
             )}
@@ -631,48 +648,56 @@ function SalaryStructureForm({
                         }
                       />
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Remove deduction ${String(index + 1)}`}
-                      onClick={() => {
-                        deductions.remove(index);
-                      }}
-                    >
-                      <Trash2 />
-                    </Button>
+                    {readOnly ? null : (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove deduction ${String(index + 1)}`}
+                        onClick={() => {
+                          deductions.remove(index);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    )}
                   </li>
                 ))}
               </ul>
             ) : null}
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                deductions.append({ name: "", amount: "" });
-              }}
-            >
-              <Plus aria-hidden="true" />
-              Add deduction
-            </Button>
+            {readOnly ? null : (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  deductions.append({ name: "", amount: "" });
+                }}
+              >
+                <Plus aria-hidden="true" />
+                Add deduction
+              </Button>
+            )}
           </fieldset>
         </Section>
 
         <FormAlert message={errors.root?.message} />
 
-        <div className="flex flex-wrap items-center justify-end gap-3">
-          <Link
-            href={SALARY_STRUCTURES_PATH}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            Cancel
-          </Link>
-          <Button type="submit" disabled={saving}>
-            {saving ? "Saving…" : "Save"}
-          </Button>
-        </div>
-      </div>
+        {readOnly ? (
+          <ViewOnlyNote />
+        ) : (
+          <div className="flex flex-wrap items-center justify-end gap-3">
+            <Link
+              href={SALARY_STRUCTURES_PATH}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              Cancel
+            </Link>
+            <Button type="submit" disabled={saving}>
+              {saving ? "Saving…" : "Save"}
+            </Button>
+          </div>
+        )}
+      </fieldset>
       <div className="lg:sticky lg:top-6">
         <SalarySample
           structure={preview.structure}
@@ -690,11 +715,13 @@ function ComponentRow({
   index,
   form,
   canRemove,
+  readOnly,
   onRemove,
 }: {
   index: number;
   form: FormApi;
   canRemove: boolean;
+  readOnly: boolean;
   onRemove: () => void;
 }) {
   const [basis, isBalancing, name] = useWatch({
@@ -811,6 +838,7 @@ function ComponentRow({
               <Switch
                 id={`${prefix}-balancing`}
                 checked={field.value}
+                disabled={readOnly}
                 onCheckedChange={(checked) => {
                   // One balancing component: turning one on turns the others off.
                   if (checked)
@@ -837,6 +865,7 @@ function ComponentRow({
               <Checkbox
                 id={`${prefix}-pf`}
                 checked={field.value}
+                disabled={readOnly}
                 onCheckedChange={(checked) => {
                   field.onChange(checked);
                 }}
@@ -845,18 +874,20 @@ function ComponentRow({
             </div>
           )}
         />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="ml-auto"
-          disabled={!canRemove}
-          aria-label={`Remove ${label}`}
-          onClick={onRemove}
-        >
-          <Trash2 aria-hidden="true" />
-          Remove
-        </Button>
+        {readOnly ? null : (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="ml-auto"
+            disabled={!canRemove}
+            aria-label={`Remove ${label}`}
+            onClick={onRemove}
+          >
+            <Trash2 aria-hidden="true" />
+            Remove
+          </Button>
+        )}
       </div>
     </li>
   );
@@ -865,9 +896,11 @@ function ComponentRow({
 function StatutoryFields({
   form,
   statutory,
+  readOnly,
 }: {
   form: FormApi;
   statutory: SalaryStatutoryModel;
+  readOnly: boolean;
 }) {
   const [pfApplicable, pfCapAtCeiling, esiApplicable, ptApplicable] = useWatch({
     control: form.control,
@@ -890,6 +923,7 @@ function StatutoryFields({
               label="Provident Fund (PF)"
               hint="Worked out on the components that count for PF wage."
               checked={field.value}
+              disabled={readOnly}
               onCheckedChange={field.onChange}
             />
           )}
@@ -917,6 +951,7 @@ function StatutoryFields({
                     <Checkbox
                       id="salary-structure-pf-cap"
                       checked={field.value}
+                      disabled={readOnly}
                       onCheckedChange={(checked) => {
                         field.onChange(checked);
                       }}
@@ -957,6 +992,7 @@ function StatutoryFields({
               label="Employees' State Insurance (ESI)"
               hint="Charged only to members whose gross was within the ESI ceiling at the start of the contribution period."
               checked={field.value}
+              disabled={readOnly}
               onCheckedChange={field.onChange}
             />
           )}
@@ -986,6 +1022,7 @@ function StatutoryFields({
               label="Professional tax"
               hint="From the slabs of the state chosen in HRMS Settings, unless you set a flat amount."
               checked={field.value}
+              disabled={readOnly}
               onCheckedChange={field.onChange}
             />
           )}
@@ -1046,13 +1083,21 @@ export function NewSalaryStructureScreen() {
   );
 }
 
-export function EditSalaryStructureScreen({ id }: { id: string }) {
+/** Without `canUpdate` the structure can only be read. */
+export function EditSalaryStructureScreen({
+  id,
+  canUpdate,
+}: {
+  id: string;
+  canUpdate: boolean;
+}) {
   const { data } = useSuspenseQuery(salaryStructureQuery(id));
   const update = useUpdateSalaryStructure(id);
   return (
-    <FormPage title={`Edit ${data.name}`}>
+    <FormPage title={canUpdate ? `Edit ${data.name}` : data.name}>
       <SalaryStructureForm
         structure={data}
+        readOnly={!canUpdate}
         saving={update.isPending}
         onSave={(body) =>
           update.mutateAsync({ ...body, expectedUpdatedAt: data.updatedAt })

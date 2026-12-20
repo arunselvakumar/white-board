@@ -16,6 +16,7 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { pageHref } from "@/lib/page-href";
+import type { RecordActions } from "@/lib/record-actions";
 import {
   employeeSheetQuery,
   useClearEmployeeDay,
@@ -55,10 +56,12 @@ function NoEmployees({ projectId }: { projectId: string }) {
 
 function Sheet({
   projectId,
+  actions,
   date,
   onSaved,
 }: {
   projectId: string;
+  actions: RecordActions;
   date: string;
   onSaved: (message: string) => void;
 }) {
@@ -100,7 +103,7 @@ function Sheet({
         },
       }}
       date={date}
-      sheet={projectMarkingSheet(data)}
+      sheet={projectMarkingSheet(data, actions)}
       filters={filters}
       onFiltersChange={setFilters}
       onSaved={onSaved}
@@ -110,9 +113,11 @@ function Sheet({
 
 function MarkTab({
   projectId,
+  actions,
   initialDate,
 }: {
   projectId: string;
+  actions: RecordActions;
   initialDate: string;
 }) {
   const [date, setDate] = useState(initialDate);
@@ -134,7 +139,12 @@ function MarkTab({
         className={cn(shownDate !== date && "opacity-60 transition-opacity")}
       >
         <Suspense fallback={<EmployeeMarkingSheetSkeleton />}>
-          <Sheet projectId={projectId} date={shownDate} onSaved={setMessage} />
+          <Sheet
+            projectId={projectId}
+            actions={actions}
+            date={shownDate}
+            onSaved={setMessage}
+          />
         </Suspense>
       </div>
     </div>
@@ -143,14 +153,18 @@ function MarkTab({
 
 /**
  * Employee attendance for a Project: mark a day (Mark), the recorded days
- * with filters (Recorded), and the Employee × day month grid (Month).
+ * with filters (Recorded), and the Employee × day month grid (Month). A
+ * viewer who can't mark reads the same day under Day.
  */
 export function EmployeeAttendancePage({
   projectId,
+  actions,
   initialDate,
   initialView = "mark",
 }: {
   projectId: string;
+  /** On Attendance (`labour.attendance`) of this Project. */
+  actions: RecordActions;
   /** Defaults to today on this device. */
   initialDate?: string;
   initialView?: "mark" | "recorded" | "month";
@@ -161,7 +175,7 @@ export function EmployeeAttendancePage({
       <TabsList>
         <TabsTrigger value="mark">
           <ClipboardCheck aria-hidden="true" />
-          Mark
+          {actions.create || actions.update ? "Mark" : "Day"}
         </TabsTrigger>
         <TabsTrigger value="recorded">
           <ListChecks aria-hidden="true" />
@@ -173,11 +187,12 @@ export function EmployeeAttendancePage({
         </TabsTrigger>
       </TabsList>
       <TabsContent value="mark">
-        <MarkTab projectId={projectId} initialDate={start} />
+        <MarkTab projectId={projectId} actions={actions} initialDate={start} />
       </TabsContent>
       <TabsContent value="recorded">
         <EmployeeRecordedList
           projectId={projectId}
+          canUpdate={actions.update}
           initialFrom={`${start.slice(0, 7)}-01`}
           initialTo={start}
         />
