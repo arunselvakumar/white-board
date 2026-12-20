@@ -47,3 +47,17 @@ export async function viewerFlags<F extends Flag>(
     flags.map((flag) => [flag, can(access, menu, flag)]),
   ) as Record<F, boolean>;
 }
+
+/** Which menus the viewer may read, asked of one load of their access. */
+export async function viewerReadable(
+  options: { projectId?: string } = {},
+): Promise<(menu: MenuKey) => boolean> {
+  const auth = await protectCompany();
+  if (auth.workspaceId == null || auth.role == null) return () => false;
+  const access = await loadMemberAccess(prisma, {
+    workspaceId: auth.workspaceId,
+    userId: auth.userId,
+    role: auth.role,
+  });
+  return (menu) => can(access, menu, "read", options);
+}

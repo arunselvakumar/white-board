@@ -5,11 +5,13 @@ import { StatusCodes } from "http-status-codes";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
+import { toMask } from "@/src/shared-kernel/access";
 import { openRevealWindow } from "@/test/accounts";
 import { actAs, addMember, newCompany } from "@/test/companies";
 import { bytesOf, gifBytes, pngBytes } from "@/test/files";
 import { withSms } from "@/test/sessions";
 
+import { GET as getMenuAccess } from "./menu-access/route";
 import { POST as removePhoto } from "./photo/remove/route";
 import { GET as getPhoto, POST as uploadPhoto } from "./photo/route";
 import { POST as revealIdentifiers } from "./profile/reveal-identifiers/route";
@@ -438,6 +440,65 @@ describe("My Profile while SMS is on (ADR CM-0009)", () => {
     expect(await json(response)).toMatchObject({
       mobile: before.mobile,
       mobileEditable: false,
+    });
+  });
+});
+
+describe("GET /api/construction/organization/me/menu-access (ADR CM-0059)", () => {
+  type MenuAccess = { owner: boolean; grants: Record<string, string[]> };
+  const read = () => getMenuAccess(new Request(`${BASE}/menu-access`));
+
+  it("tells the Owner they open everything", async () => {
+    const { workspaceId, ownerId } = await newCompany();
+    actAs({ userId: ownerId, workspaceId, role: "owner" });
+    expect(await json(await read())).toEqual({ owner: true, grants: {} });
+  });
+
+  it("gives a member their Role's grants, and the new ones once the Role changes", async () => {
+    const { workspaceId, ownerId } = await newCompany();
+    const { userId, memberId } = await addMember(workspaceId, ownerId, {
+      "projects.project": ["read"],
+    });
+    actAs({ userId, workspaceId, role: "member" });
+    expect(await json<MenuAccess>(await read())).toEqual({
+      owner: false,
+      grants: { "projects.project": ["read"] },
+    });
+
+    const { roleId } =
+      await prisma.constructionOrganizationTeamMember.findUniqueOrThrow({
+        where: { id: memberId },
+        select: { roleId: true },
+      });
+    // A grant on a menu that is gone is ignored.
+    await prisma.constructionOrganizationRoleMenuPermission.createMany({
+      data: ["masters.suppliers", "masters.master_records"].map((menu) => ({
+        workspaceId,
+        roleId: roleId ?? "",
+        menu,
+        flags: toMask(["read"]),
+        updatedBy: ownerId,
+      })),
+    });
+    expect((await json<MenuAccess>(await read())).grants).toEqual({
+      "projects.project": ["read"],
+      "masters.suppliers": ["read"],
+    });
+  });
+
+  it("leaves Projects out for an HRMS Team Member", async () => {
+    const { workspaceId, ownerId } = await newCompany();
+    const { userId, memberId } = await addMember(workspaceId, ownerId, {
+      "projects.project": ["read"],
+      "hrms.hrms": ["read"],
+    });
+    await prisma.constructionOrganizationTeamMember.update({
+      where: { id: memberId },
+      data: { memberType: "hrms" },
+    });
+    actAs({ userId, workspaceId, role: "member" });
+    expect((await json<MenuAccess>(await read())).grants).toEqual({
+      "hrms.hrms": ["read"],
     });
   });
 });

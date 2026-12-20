@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { viewerFlags } from "@/app/app/_lib/viewer-can";
-import { RolesNoAccess } from "@/app/app/staff/_components/roles-no-access";
+import { NoAccess } from "@/components/no-access";
 import { MANAGE_DEPARTMENTS } from "@/lib/departments-nav";
 
 import { DepartmentsList } from "./_components/departments-list";
@@ -20,6 +20,6 @@ export default async function ManageDepartmentsPage() {
     "update",
     "delete",
   ]);
-  if (!actions.read) return <RolesNoAccess what={MANAGE_DEPARTMENTS.label} />;
+  if (!actions.read) return <NoAccess what={MANAGE_DEPARTMENTS.label} />;
   return <DepartmentsList actions={actions} />;
 }

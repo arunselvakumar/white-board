@@ -1,6 +1,6 @@
 # CM-0020 — A Project's modules move from the tab bar to the sidebar
 
-- Status: accepted; amended 2026-10-21 (§5: no Project home)
+- Status: accepted; amended 2026-10-21 (§5: no Project home) and by [CM-0059](CM-0059-menus-follow-the-role.md) (no module or tab shows before access is known)
 - Date: 2026-10-15
 - Relates to: [CM-0013](CM-0013-projects-structure-product-decisions.md) §11 (Project home, modules, Hide / show modules, Arrange tiles)
 

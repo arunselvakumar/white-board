@@ -28,27 +28,20 @@ rolesPageTest.describe("Role Management", () => {
       await expect(projectsPage.addProjectLink).toHaveCount(0);
       await expect(projectsPage.menuLink("Projects")).toBeVisible();
       await expect(projectsPage.menuLink("Dashboard")).toHaveCount(0);
-      // Human Resources, under Departments, shows for everyone; Office
-      // Staff and Role Management need Team Members or Role Management
-      // Read (ADR CM-0036, ADR CM-0046).
-      await projectsPage.mainMenu
-        .getByRole("button", { name: "Show Departments list" })
-        .click();
-      await projectsPage.menuLink("Human Resources").click();
-      await expect(page).toHaveURL("/app/departments/human-resources");
-      const staff = page.getByRole("main").getByRole("region", {
-        name: "Staff",
-      });
+      // Every other area needs its own View (ADR CM-0059).
+      await expect(projectsPage.mainMenu.getByRole("link")).toHaveText([
+        "Projects",
+      ]);
+
+      await page.goto("/app/departments/human-resources");
       await expect(
-        staff.getByRole("link", { name: /^Employees/ }),
+        page.getByText("You don't have access to Human Resources"),
       ).toBeVisible();
-      await expect(staff.getByRole("link", { name: /^Vendor/ })).toBeVisible();
+      // A list whose read is refused says so, not "Couldn't load this page".
+      await page.goto("/app/masters/suppliers");
       await expect(
-        staff.getByRole("link", { name: /^Office Staff/ }),
-      ).toHaveCount(0);
-      await expect(
-        staff.getByRole("link", { name: /^Role Management/ }),
-      ).toHaveCount(0);
+        page.getByText("You don't have access to this page"),
+      ).toBeVisible();
 
       await page.goto("/app/staff/roles/new");
       await expect(
@@ -73,9 +66,8 @@ rolesPageTest.describe("Role Management", () => {
         .getByRole("link", { name: /^Role Management/ });
       await memberPage.goto("/app/departments/human-resources");
       await expect(
-        memberPage.getByRole("main").getByRole("link", { name: /^Employees/ }),
+        memberPage.getByText("You don't have access to Human Resources"),
       ).toBeVisible();
-      await expect(roleCard).toHaveCount(0);
 
       const roleForm = new RoleFormPage(ownerPage, member.roleId);
       await roleForm.goto();
@@ -85,6 +77,44 @@ rolesPageTest.describe("Role Management", () => {
 
       await memberPage.reload();
       await expect(roleCard).toBeVisible();
+    },
+  );
+
+  rolesPageTest(
+    "should say to ask the Owner, when a member's Role opens nothing",
+    async ({ newMember }) => {
+      const member = await newMember({ roleName: "Labour" });
+      const page = await member.page();
+      await page.goto("/app/projects");
+      await expect(page).toHaveURL("/app/no-access");
+      await expect(
+        page.getByText("Your Role doesn't open anything yet"),
+      ).toBeVisible();
+      await expect(
+        page.getByText("Your Role does not open any menu yet."),
+      ).toBeVisible();
+    },
+  );
+
+  rolesPageTest(
+    "should show Materials with only their tabs, when a member may read just Purchase Orders",
+    async ({ owner, newMember }) => {
+      const project = await createProject(owner.api);
+      const member = await newMember({
+        grants: {
+          "projects.project": ["read"],
+          "procurement.purchase_orders": ["read"],
+        },
+        projectIds: [project.id],
+      });
+      const page = await member.page();
+      await page.goto(`/app/projects/${project.id}/materials`);
+      await expect(page).toHaveURL(/\/materials\/purchase-orders$/);
+      const menu = page.getByRole("navigation", { name: "Project" });
+      await expect(
+        menu.getByRole("list", { name: "Materials" }).getByRole("link"),
+      ).toHaveText(["Purchase Orders"]);
+      await expect(menu.getByRole("link", { name: "Payments" })).toHaveCount(0);
     },
   );
 

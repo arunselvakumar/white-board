@@ -1,33 +1,26 @@
 import type { Metadata } from "next";
 
-import { viewerCan } from "@/app/app/_lib/viewer-can";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
 import { WorkspaceIndex } from "@/app/app/workspace/_components/workspace-index";
+import { openedGroups } from "@/lib/menu-access";
+import { WORKSPACE_GROUPS } from "@/lib/workspace-nav";
 
 export const metadata: Metadata = { title: "Workspace" };
 
 /** The Workspace index, with the tiles the viewer may read. */
 export default async function WorkspacePage() {
-  const [
-    centralStore,
-    centralInventory,
-    centralPayment,
-    partyBalance,
-    centralReports,
-  ] = await Promise.all([
-    viewerCan("procurement.central_store", "read"),
-    viewerCan("procurement.central_inventory", "read"),
-    viewerCan("finance.central_payment", "read"),
-    // Party Balance reads Parties, the same rule as its API.
-    viewerCan("finance.parties", "read"),
-    viewerCan("reporting.central_reports", "read"),
-  ]);
+  const open = new Set<string>(
+    openedGroups(await viewerMenuAccess(), WORKSPACE_GROUPS).flatMap((group) =>
+      group.sections.map((section) => section.href),
+    ),
+  );
   return (
     <WorkspaceIndex
-      centralStore={centralStore}
-      centralInventory={centralInventory}
-      centralPayment={centralPayment}
-      partyBalance={partyBalance}
-      centralReports={centralReports}
+      centralStore={open.has("/app/workspace/central-store")}
+      centralInventory={open.has("/app/workspace/central-inventory")}
+      centralPayment={open.has("/app/workspace/central-payment")}
+      partyBalance={open.has("/app/workspace/party-balance")}
+      centralReports={open.has("/app/workspace/central-reports")}
     />
   );
 }

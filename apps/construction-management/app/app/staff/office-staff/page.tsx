@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { RolesNoAccess } from "@/app/app/staff/_components/roles-no-access";
+import { NoAccess } from "@/components/no-access";
 import { TeamMembersPage } from "@/app/app/staff/office-staff/_components/team-members-page";
 
 import { viewerFlags } from "../../_lib/viewer-can";
@@ -12,6 +12,6 @@ export default async function Page() {
     "read",
     "create",
   ]);
-  if (!can.read) return <RolesNoAccess what="Office Staff" />;
+  if (!can.read) return <NoAccess what="Office Staff" />;
   return <TeamMembersPage canAdd={can.create} />;
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { viewerFlags } from "@/app/app/_lib/viewer-can";
-import { RolesNoAccess } from "@/app/app/staff/_components/roles-no-access";
+import { NoAccess } from "@/components/no-access";
 
 import { GradesList } from "./_components/grades-list";
 
@@ -18,6 +18,6 @@ export default async function GradesPage() {
     "update",
     "delete",
   ]);
-  if (!actions.read) return <RolesNoAccess what="Grades" />;
+  if (!actions.read) return <NoAccess what="Grades" />;
   return <GradesList actions={actions} />;
 }

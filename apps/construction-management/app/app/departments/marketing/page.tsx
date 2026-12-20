@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { mainMenuAccess } from "@/app/app/_lib/main-menu-access";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
 import { MarketingNoAccess } from "@/app/app/marketing/_components/marketing-no-access";
 import { MARKETING_DEPARTMENT, marketingGroups } from "@/lib/departments-nav";
 
@@ -13,8 +13,7 @@ export const metadata: Metadata = { title: MARKETING_DEPARTMENT.label };
  * (ADR CM-0040 §1); a Role with none is told so.
  */
 export default async function MarketingDepartmentPage() {
-  const { marketing } = await mainMenuAccess();
-  const groups = marketingGroups(marketing);
+  const groups = marketingGroups(await viewerMenuAccess());
   if (groups.length === 0) return <MarketingNoAccess what="Marketing" />;
   return (
     <DepartmentPage

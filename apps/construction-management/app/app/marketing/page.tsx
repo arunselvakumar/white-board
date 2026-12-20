@@ -4,7 +4,7 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { mainMenuAccess } from "@/app/app/_lib/main-menu-access";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
 import { GET as getDashboard } from "@/app/api/construction/marketing/dashboard/route";
 import { marketingSections } from "@/lib/marketing-nav";
 import { QueryHttpError } from "@/src/queries/http";
@@ -46,12 +46,9 @@ export default async function Page({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { marketing } = await mainMenuAccess();
-  if (!marketing.dashboard) {
-    const first = marketingSections(marketing)[0];
-    if (first == null) return <MarketingNoAccess what="Marketing" />;
-    redirect(first.href);
-  }
+  const [first] = marketingSections(await viewerMenuAccess());
+  if (first == null) return <MarketingNoAccess what="Marketing" />;
+  if (first.key !== "dashboard") redirect(first.href);
 
   const filters = dashboardFilters(
     await loadMarketingDashboardSearch(searchParams),

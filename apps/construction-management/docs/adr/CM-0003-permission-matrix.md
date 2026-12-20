@@ -1,6 +1,6 @@
 # CM-0003 — A per-member Permission Matrix decides what a Team Member may do
 
-- Status: accepted
+- Status: accepted; amended by [CM-0059](CM-0059-menus-follow-the-role.md) (the Master Records menu is gone)
 - Date: 2026-10-08
 - Ticket: CM-107
 

@@ -1,6 +1,6 @@
 # CM-0034 — Human Resources is one main-menu item: Staff, Roles, HRMS, Labours, Vendors and Supervisors
 
-- Status: accepted (2026-11-02; the owner chose the label Human Resources over HR)
+- Status: accepted (2026-11-02; the owner chose the label Human Resources over HR); amended by [CM-0059](CM-0059-menus-follow-the-role.md) (Human Resources shows only what the Role opens)
 - Amended by: [CM-0036](CM-0036-one-staff-group-and-site-engineers.md) (one Staff group, every Staff page under `/app/staff`, Supervisors shown as Site Engineers)
 - Date: 2026-11-02
 - Supersedes (if accepted): the main-menu placement in [CM-0030](CM-0030-users-and-roles.md) §2 and [CM-0032](CM-0032-staff-and-salary.md) §1 (Staff & Roles as its own item), and PR #138 (Labour & Vendors as its own item)

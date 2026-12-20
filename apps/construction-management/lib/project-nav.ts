@@ -3,7 +3,6 @@ import {
   type ProjectModuleKey,
 } from "@/src/projects/domain/project-modules";
 import { PROJECT_NAV_GROUPS } from "@/src/projects/domain/project-nav-groups";
-import type { ProjectStructure } from "@/src/projects/domain/project-type";
 import { type AppHref, pageHref } from "@/lib/page-href";
 
 export type ProjectNavSection = {
@@ -85,21 +84,17 @@ export function projectModuleHref(
 
 /**
  * The Project's sidebar menu (ADR CM-0020): the modules the member may
- * open and nobody hid, under the fixed headings. Until the home
- * loads (or if it cannot), every module of the Project's structure; each
- * page checks access itself. Empty headings are left out.
+ * open and nobody hid, under the fixed headings. Nothing until the home
+ * loads, so it never offers a module the Role does not open (ADR CM-0059).
+ * Empty headings are left out.
  */
 export function projectNavGroups(
   home: HomeModules | undefined,
-  structure: ProjectStructure | undefined,
 ): ProjectNavGroup[] {
   const visible = new Set<string>(
     home?.modules
       .filter((module) => !module.hidden)
-      .map((module) => module.key) ??
-      PROJECT_MODULES.filter(
-        (module) => !("structure" in module) || module.structure === structure,
-      ).map((module) => module.key),
+      .map((module) => module.key),
   );
   return PROJECT_NAV_GROUPS.flatMap((group) => {
     const sections = group.keys.flatMap((key) => {

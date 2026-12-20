@@ -1,8 +1,9 @@
 import { redirect } from "next/navigation";
 
-import { HRMS_PATH } from "@/lib/hrms-nav";
+import { viewerMenuAccess } from "@/app/app/_lib/viewer-menu";
+import { hrmsSectionHome } from "@/lib/hrms-nav";
 
-/** Leave opens on My Leaves. */
-export default function HrmsLeavePage() {
-  redirect(`${HRMS_PATH}/leave/my`);
+/** Leave opens on My Leaves, or the first page in it the Role opens. */
+export default async function HrmsLeavePage() {
+  redirect(hrmsSectionHome(await viewerMenuAccess(), "leave"));
 }

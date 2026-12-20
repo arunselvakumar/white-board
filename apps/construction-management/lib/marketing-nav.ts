@@ -7,6 +7,12 @@ import {
   MapPinned,
   type LucideIcon,
 } from "lucide-react";
+import {
+  opened,
+  read,
+  type MenuAccess,
+  type MenuNeed,
+} from "@/lib/menu-access";
 import type { AppHref } from "@/lib/page-href";
 
 /** Marketing (ADR CM-0040 §1): every page of the area lives under it. */
@@ -18,54 +24,26 @@ export const MARKETING_COMPANIES_PATH = `${MARKETING_PATH}/companies`;
 export const MARKETING_TEAM_PATH = `${MARKETING_PATH}/team`;
 export const MARKETING_REPORTS_PATH = `${MARKETING_PATH}/reports`;
 
-/** Which Marketing entries the viewer's Role opens (ADR CM-0040 §1). */
-export type MarketingMenuAccess = {
-  /** Dashboard Read. */
-  dashboard: boolean;
-  /** Visits Read. */
-  visits: boolean;
-  /** Follow-ups Read. */
-  followUps: boolean;
-  /** Companies Read. */
-  companies: boolean;
-  /** Team Read. */
-  team: boolean;
-  /** Report on Visits. */
-  reports: boolean;
-};
-
-export const NO_MARKETING_ACCESS: MarketingMenuAccess = {
-  dashboard: false,
-  visits: false,
-  followUps: false,
-  companies: false,
-  team: false,
-  reports: false,
-};
-
-export const FULL_MARKETING_ACCESS: MarketingMenuAccess = {
-  dashboard: true,
-  visits: true,
-  followUps: true,
-  companies: true,
-  team: true,
-  reports: true,
-};
+export type MarketingSectionKey =
+  "dashboard" | "visits" | "followUps" | "companies" | "team" | "reports";
 
 export type MarketingSection = {
-  key: keyof MarketingMenuAccess;
+  key: MarketingSectionKey;
   href: AppHref;
   /** Sidebar label. */
   label: string;
   title: string;
   description: string;
   icon: LucideIcon;
+  /** What its page needs (ADR CM-0040 §1). */
+  needs: MenuNeed;
 };
 
 export const MARKETING_SECTIONS: readonly MarketingSection[] = [
   {
     key: "dashboard",
     href: MARKETING_PATH,
+    needs: read("marketing.dashboard"),
     label: "Dashboard",
     title: "Marketing Dashboard",
     description:
@@ -75,6 +53,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
   {
     key: "visits",
     href: MARKETING_VISITS_PATH,
+    needs: read("marketing.visits"),
     label: "Visits",
     title: "Visits",
     description:
@@ -84,6 +63,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
   {
     key: "followUps",
     href: MARKETING_FOLLOW_UPS_PATH,
+    needs: read("marketing.follow_ups"),
     label: "Follow-ups",
     title: "Follow-ups",
     description:
@@ -93,6 +73,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
   {
     key: "companies",
     href: MARKETING_COMPANIES_PATH,
+    needs: read("marketing.companies"),
     label: "Companies",
     title: "Prospect Companies",
     description:
@@ -102,6 +83,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
   {
     key: "team",
     href: MARKETING_TEAM_PATH,
+    needs: read("marketing.team"),
     label: "Team",
     title: "Marketing Team",
     description:
@@ -111,6 +93,7 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
   {
     key: "reports",
     href: MARKETING_REPORTS_PATH,
+    needs: ["marketing.visits", "report"],
     label: "Reports",
     title: "Marketing Reports",
     description:
@@ -121,9 +104,9 @@ export const MARKETING_SECTIONS: readonly MarketingSection[] = [
 
 /** The entries the viewer may open, in menu order. */
 export function marketingSections(
-  access: MarketingMenuAccess,
+  access: MenuAccess,
 ): readonly MarketingSection[] {
-  return MARKETING_SECTIONS.filter((section) => access[section.key]);
+  return opened(access, MARKETING_SECTIONS);
 }
 
 export function marketingSection(

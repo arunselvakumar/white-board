@@ -4,7 +4,9 @@
  * its menu, and nobody hid it on the Project; Wings and Locations also
  * follow the Project's structure. Later milestones add their modules here.
  *
- * `menu` is the Permission Matrix menu whose Read flag shows the module;
+ * `menu` is the Permission Matrix menu whose Read flag shows the module; a
+ * hub of tabs shows with Read on any tab's menu (`alsoMenus`), so it is
+ * never in the menu empty, nor missing while a tab opens (ADR CM-0059);
  * `segment` is the path under `/app/projects/<id>/`. Keys are stored (hidden
  * modules, tile order): never rename one.
  */
@@ -96,14 +98,11 @@ export const PROJECT_MODULES = [
     description:
       "Party bills and payments, transactions, petty cash, expenses and wages.",
     segment: "payments",
-    menu: "finance.payments",
-    // M2's wage payments came first; any tab's menu shows the module (M7).
+    menu: "finance.parties",
     alsoMenus: [
-      "labour.attendance",
       "labour.labour",
       "labour.vendor",
       "finance.transactions",
-      "finance.parties",
       "finance.petty_cash",
       "finance.other_expenses",
     ],
@@ -113,7 +112,14 @@ export const PROJECT_MODULES = [
     label: "Materials",
     description: "Requests, orders, receipts, stock and transfers.",
     segment: "materials",
-    menu: "procurement.manage_materials",
+    menu: "procurement.current_inventory",
+    alsoMenus: [
+      "procurement.purchase_requests",
+      "procurement.purchase_orders",
+      "procurement.material_received",
+      "procurement.material_transfers",
+      "procurement.material_requests",
+    ],
   },
   {
     key: "daily_worksheet",
@@ -128,6 +134,7 @@ export const PROJECT_MODULES = [
     description: "Equipment on site and its daily usage sheets.",
     segment: "equipment",
     menu: "site_work.equipment_usage",
+    alsoMenus: ["masters.equipments"],
   },
   {
     key: "site_diary",

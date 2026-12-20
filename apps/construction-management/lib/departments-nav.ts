@@ -7,12 +7,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { HRMS_PATH, HRMS_SECTIONS } from "@/lib/hrms-nav";
-import {
-  MARKETING_PATH,
-  marketingSections,
-  type MarketingMenuAccess,
-} from "@/lib/marketing-nav";
+import { HRMS_PATH, hrmsSections } from "@/lib/hrms-nav";
+import { MARKETING_PATH, marketingSections } from "@/lib/marketing-nav";
+import { read, type MenuAccess, type MenuNeed } from "@/lib/menu-access";
 import type { AppHref } from "@/lib/page-href";
 import { STAFF_AREA_PATH, staffSections } from "@/lib/staff-nav";
 
@@ -76,7 +73,8 @@ export const MARKETING_DEPARTMENT: Department = {
  * last under Departments for a Role with Departments Read. Not a
  * department itself, so the sidebar keeps the main menu on it.
  */
-export const MANAGE_DEPARTMENTS: DepartmentCard = {
+export const MANAGE_DEPARTMENTS: DepartmentCard & { needs: MenuNeed } = {
+  needs: read("organization.departments"),
   href: "/app/departments/manage",
   label: "Manage Departments",
   description:
@@ -94,40 +92,34 @@ function card({
 }
 
 /**
- * Human Resources' cards: Staff (Employees, Vendor, Grades, then
- * Office Staff and Role Management with Team Members or Role Management
- * Read, ADR CM-0030), then HRMS, one card per HRMS area.
+ * Human Resources' cards the viewer's Role opens: Staff, then HRMS, one
+ * card per HRMS area with a page they may open (ADR CM-0059). A group with
+ * no card is left out.
  */
 export function humanResourcesGroups(
-  canOpenStaffRoles: boolean,
+  access: MenuAccess,
 ): readonly DepartmentCardGroup[] {
   return [
     {
       label: "Staff",
       icon: Users,
-      sections: staffSections(canOpenStaffRoles).map(card),
+      sections: staffSections(access).map(card),
     },
     {
       label: "HRMS",
       icon: BriefcaseBusiness,
-      sections: HRMS_SECTIONS.map(card),
+      sections: hrmsSections(access).map(card),
     },
-  ];
+  ].filter((group) => group.sections.length > 0);
 }
 
 /** Marketing's cards: the entries the viewer's Role opens (ADR CM-0040 §1). */
 export function marketingGroups(
-  access: MarketingMenuAccess,
+  access: MenuAccess,
 ): readonly DepartmentCardGroup[] {
   const sections = marketingSections(access).map(card);
   return sections.length === 0 ? [] : [{ sections }];
 }
-
-/** What a viewer's Role lets Departments show. */
-export type DepartmentsAccess = {
-  canOpenStaffRoles: boolean;
-  marketing: MarketingMenuAccess;
-};
 
 export type VisibleDepartment = {
   department: Department;
@@ -136,23 +128,13 @@ export type VisibleDepartment = {
 
 /**
  * The departments the viewer may open, in menu order, each with its cards:
- * Human Resources for everyone, Marketing when the Role opens one of its
- * entries.
+ * one whose screens the Role opens none of is left out (ADR CM-0059).
  */
-export function visibleDepartments({
-  canOpenStaffRoles,
-  marketing,
-}: DepartmentsAccess): VisibleDepartment[] {
-  const shown: VisibleDepartment[] = [
-    {
-      department: HUMAN_RESOURCES,
-      groups: humanResourcesGroups(canOpenStaffRoles),
-    },
-  ];
-  const marketingCards = marketingGroups(marketing);
-  if (marketingCards.length > 0)
-    shown.push({ department: MARKETING_DEPARTMENT, groups: marketingCards });
-  return shown;
+export function visibleDepartments(access: MenuAccess): VisibleDepartment[] {
+  return [
+    { department: HUMAN_RESOURCES, groups: humanResourcesGroups(access) },
+    { department: MARKETING_DEPARTMENT, groups: marketingGroups(access) },
+  ].filter(({ groups }) => groups.length > 0);
 }
 
 function isUnder(pathname: string, base: string): boolean {
@@ -179,7 +161,7 @@ export function activeDepartment(pathname: string): Department | undefined {
  */
 export function departmentMenuAt(
   pathname: string,
-  access: DepartmentsAccess,
+  access: MenuAccess,
 ): VisibleDepartment | undefined {
   const department = activeDepartment(pathname);
   if (department == null) return undefined;

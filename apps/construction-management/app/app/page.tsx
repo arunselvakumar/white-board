@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 
 import { HomeMenu } from "@/app/app/_components/app-shell/home-menu";
-import { APP_HOME } from "@/lib/safe-redirect";
+import { read, opens } from "@/lib/menu-access";
 
-import { mainMenuAccess } from "./_lib/main-menu-access";
 import { viewerHomePath } from "./_lib/viewer-home";
+import { viewerMenu } from "./_lib/viewer-menu";
 
 export const metadata: Metadata = { title: "Main menu" };
 
 /**
- * Home (ADR CM-0039): the main menu on one page. An HRMS Team Member's
- * home is HRMS, so they go there.
+ * Home (ADR CM-0039): the main menu on one page. The sidebar layout opens
+ * the Dashboard instead, or the viewer's home when their Role does not
+ * open it or they are an HRMS Team Member.
  */
 export default async function AppHome() {
-  const home = await viewerHomePath();
-  if (home !== APP_HOME) redirect(home);
-  const access = await mainMenuAccess();
-  return <HomeMenu {...access} />;
+  const { access, memberType } = await viewerMenu();
+  const dashboard =
+    memberType !== "hrms" && opens(access, read("reporting.project_dashboard"));
+  return (
+    <HomeMenu
+      sidebarHome={dashboard ? "/app/dashboard" : await viewerHomePath()}
+    />
+  );
 }

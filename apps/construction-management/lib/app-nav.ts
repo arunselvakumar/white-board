@@ -4,8 +4,8 @@
  * cards), the two cross-project areas Workspace and Masters
  * (`docs/00-overview.md`, "The shape of the product"), then Settings: the
  * Company profile and the Advanced Settings. Each area grows its own
- * screens in later milestones. The Dashboard shows only with the Dashboard
- * menu's Read flag (`AppShell`'s `canOpenDashboard`).
+ * screens in later milestones. What each needs to show is in
+ * `main-menu-areas.ts` (ADR CM-0059).
  */
 export const APP_NAV = [
   {

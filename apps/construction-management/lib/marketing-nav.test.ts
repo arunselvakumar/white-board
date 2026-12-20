@@ -1,28 +1,29 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  FULL_MARKETING_ACCESS,
   MARKETING_PATH,
   MARKETING_TEAM_PATH,
   MARKETING_VISITS_PATH,
-  NO_MARKETING_ACCESS,
   activeMarketingSection,
   marketingSections,
 } from "./marketing-nav";
+import { OWNER_MENU_ACCESS, type MenuAccess } from "./menu-access";
 
 /** The Marketing Role's entries (ADR CM-0040 §3). */
-const MARKETING_ROLE = {
-  ...NO_MARKETING_ACCESS,
-  dashboard: true,
-  visits: true,
-  followUps: true,
-  companies: true,
+const MARKETING_ROLE: MenuAccess = {
+  owner: false,
+  grants: {
+    "marketing.dashboard": ["read"],
+    "marketing.visits": ["create", "read"],
+    "marketing.follow_ups": ["read"],
+    "marketing.companies": ["read"],
+  },
 };
 
 describe("Marketing entries (ADR CM-0040 §1)", () => {
   it("lists all six in menu order for a Role with every Marketing menu", () => {
     expect(
-      marketingSections(FULL_MARKETING_ACCESS).map((section) => section.label),
+      marketingSections(OWNER_MENU_ACCESS).map((section) => section.label),
     ).toEqual([
       "Dashboard",
       "Visits",

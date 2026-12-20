@@ -6,6 +6,12 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import {
+  opened,
+  read,
+  type MenuAccess,
+  type MenuNeed,
+} from "@/lib/menu-access";
 import { pageHref, type AppHref } from "@/lib/page-href";
 
 export type StaffSection = {
@@ -15,6 +21,8 @@ export type StaffSection = {
   title: string;
   description: string;
   icon: LucideIcon;
+  /** What its page needs (ADR CM-0059). */
+  needs: MenuNeed;
 };
 
 /** The Staff area of Human Resources; every page in the group lives under it. */
@@ -27,13 +35,15 @@ export const STAFF_PATH = `${STAFF_AREA_PATH}/office-staff`;
 export const ROLES_PATH = `${STAFF_AREA_PATH}/roles`;
 
 /**
- * Your own Employees (ADR CM-0055), the Vendors you hire gangs from, and
- * the Grades an Employee may be on (ADR CM-0056).
- * Every Company member with Human Resources sees these.
+ * The Staff group of Human Resources (ADR CM-0034, CM-0055), in menu order:
+ * your own Employees, the Vendors you hire gangs from, the Grades an
+ * Employee may be on (ADR CM-0056), the Office Staff who work in the
+ * Company, and the Roles that decide what they may do (ADR CM-0030 §2).
  */
-export const PEOPLE_SECTIONS: readonly StaffSection[] = [
+export const STAFF_SECTIONS: readonly StaffSection[] = [
   {
     href: EMPLOYEES_PATH,
+    needs: read("masters.labours"),
     label: "Employees",
     title: "Employees",
     description:
@@ -42,6 +52,7 @@ export const PEOPLE_SECTIONS: readonly StaffSection[] = [
   },
   {
     href: VENDORS_PATH,
+    needs: read("masters.vendors"),
     label: "Vendor",
     title: "Vendors",
     description:
@@ -50,22 +61,16 @@ export const PEOPLE_SECTIONS: readonly StaffSection[] = [
   },
   {
     href: GRADES_PATH,
+    needs: read("masters.labours"),
     label: "Grades",
     title: "Grades",
     description:
       "Your grades, like G7 for skilled workers, and the Levels in each.",
     icon: Layers,
   },
-];
-
-/**
- * Office Staff and Role Management (ADR CM-0030 §2): the staff who work in
- * the Company, and the Roles that decide what they may do. Shown only with
- * Team Members or Role Management Read.
- */
-export const STAFF_ROLES_SECTIONS: readonly StaffSection[] = [
   {
     href: STAFF_PATH,
+    needs: read("organization.team_members"),
     label: "Office Staff",
     title: "Office Staff",
     description:
@@ -74,6 +79,10 @@ export const STAFF_ROLES_SECTIONS: readonly StaffSection[] = [
   },
   {
     href: ROLES_PATH,
+    // The page opens for whoever gives Staff their Roles too (ADR CM-0030).
+    needs: {
+      any: [read("organization.roles"), read("organization.team_members")],
+    },
     label: "Role Management",
     title: "Role Management",
     description:
@@ -82,21 +91,14 @@ export const STAFF_ROLES_SECTIONS: readonly StaffSection[] = [
   },
 ];
 
-/**
- * The Staff group of Human Resources (ADR CM-0034, CM-0055): Employees,
- * Vendor, Grades, then Office Staff and Role Management when the viewer may open them.
- */
-export function staffSections(
-  canOpenStaffRoles: boolean,
-): readonly StaffSection[] {
-  return canOpenStaffRoles
-    ? [...PEOPLE_SECTIONS, ...STAFF_ROLES_SECTIONS]
-    : PEOPLE_SECTIONS;
+/** The Staff entries the viewer may open, in menu order. */
+export function staffSections(access: MenuAccess): readonly StaffSection[] {
+  return opened(access, STAFF_SECTIONS);
 }
 
 /** The Staff section a path belongs to (its page or anything under it). */
 export function activeStaffSection(pathname: string): StaffSection | undefined {
-  return staffSections(true).find(
+  return STAFF_SECTIONS.find(
     (section) =>
       pathname === section.href || pathname.startsWith(`${section.href}/`),
   );

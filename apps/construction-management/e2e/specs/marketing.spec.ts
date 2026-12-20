@@ -14,7 +14,10 @@ marketingPageTest.describe("Marketing", () => {
       const member = await newMember({ roleName: "Marketing" });
       const marketing = new MarketingPage(await member.page());
 
-      await marketing.goto();
+      // Sign-in goes to Projects, which this Role does not open: it lands on
+      // the first page in its own menu (ADR CM-0059).
+      await marketing.currentPage.goto("/app/projects");
+      await expect(marketing.currentPage).toHaveURL(/\/app\/marketing$/);
       await expect(
         marketing.heading("Marketing Dashboard", { level: 1 }),
       ).toBeVisible();
@@ -63,11 +66,7 @@ marketingPageTest.describe("Marketing", () => {
       await projects.goto();
       await projects.openSidebar();
       await expect(projects.menuLink("Projects")).toBeVisible();
-      await projects.mainMenu
-        .getByRole("button", { name: "Show Departments list" })
-        .click();
-      await expect(projects.menuLink("Human Resources")).toBeVisible();
-      await expect(projects.menuLink(/^Marketing$/)).toHaveCount(0);
+      await expect(projects.menuLink("Departments")).toHaveCount(0);
 
       await page.goto("/app/departments/marketing");
       await expect(

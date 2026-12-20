@@ -9,7 +9,7 @@ import {
   mustChangePassword,
 } from "@/lib/must-change-password";
 
-import { mainMenuAccess } from "./_lib/main-menu-access";
+import { viewerMenuAccess } from "./_lib/viewer-menu";
 
 export default async function AppLayout({
   children,
@@ -20,20 +20,10 @@ export default async function AppLayout({
   // A Temporary Password is replaced before anything else (ADR CM-0030 §8).
   if (mustChangePassword(auth)) redirect(CHANGE_PASSWORD_PATH);
   if (auth.workspaceId == null) redirect("/continue");
-  const {
-    canOpenDashboard,
-    canOpenStaffRoles,
-    canManageDepartments,
-    marketing,
-  } = await mainMenuAccess();
+  const menuAccess = await viewerMenuAccess();
 
   return (
-    <AppShell
-      canOpenDashboard={canOpenDashboard}
-      canOpenStaffRoles={canOpenStaffRoles}
-      canManageDepartments={canManageDepartments}
-      marketing={marketing}
-    >
+    <AppShell menuAccess={menuAccess}>
       <QuerySuspense serverFallback={null}>{children}</QuerySuspense>
     </AppShell>
   );

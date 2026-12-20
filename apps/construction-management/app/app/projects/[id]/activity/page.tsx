@@ -5,6 +5,8 @@ import {
   loadProjectActivitySearch,
   projectActivityFilter,
 } from "@/app/app/_components/activity/activity-search-params";
+import { ProjectNoAccess } from "@/app/app/_components/projects/files/project-no-access";
+import { viewerCan } from "@/app/app/_lib/viewer-can";
 import { ProjectActivityPage } from "@/app/app/projects/[id]/activity/_components/project-activity-page";
 import { GET as getActivity } from "@/app/api/construction/projects/projects/[id]/activity/route";
 import { projectActivityQuery } from "@/src/queries/activity";
@@ -36,6 +38,8 @@ export default async function ProjectActivityRoute({
     params,
     loadProjectActivitySearch(searchParams),
   ]);
+  if (!(await viewerCan("projects.project", "read", { projectId: id })))
+    return <ProjectNoAccess what="Activity" />;
   const queryClient = getQueryClient();
   await Promise.all([
     prefetchInfiniteRoute(

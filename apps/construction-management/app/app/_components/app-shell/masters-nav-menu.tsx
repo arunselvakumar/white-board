@@ -1,6 +1,6 @@
 "use client";
 
-import { MASTERS_GROUPS, activeMastersSection } from "@/lib/masters-nav";
+import { activeMastersSection } from "@/lib/masters-nav";
 
 import { AreaNavMenu, type AreaNavGroup } from "./area-nav-menu";
 
@@ -12,12 +12,12 @@ import { AreaNavMenu, type AreaNavGroup } from "./area-nav-menu";
 export function MastersNavMenu({
   pathname,
   buttonClassName,
-  groups = MASTERS_GROUPS,
+  groups,
   forceOpen,
 }: {
   pathname: string;
   buttonClassName: string;
-  groups?: readonly AreaNavGroup[];
+  groups: readonly AreaNavGroup[];
   forceOpen?: boolean;
 }) {
   return (

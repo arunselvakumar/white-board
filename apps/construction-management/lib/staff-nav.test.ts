@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { OWNER_MENU_ACCESS, type MenuAccess } from "./menu-access";
 import {
   activeStaffSection,
   employeePagePath,
@@ -11,14 +12,18 @@ import {
 
 describe("staffSections", () => {
   it("has Employees, Vendor, Grades, Office Staff, then Role Management, all under /app/staff", () => {
-    expect(staffSections(true).map((section) => section.label)).toEqual([
+    expect(
+      staffSections(OWNER_MENU_ACCESS).map((section) => section.label),
+    ).toEqual([
       "Employees",
       "Vendor",
       "Grades",
       "Office Staff",
       "Role Management",
     ]);
-    expect(staffSections(true).map((section) => section.href)).toEqual([
+    expect(
+      staffSections(OWNER_MENU_ACCESS).map((section) => section.href),
+    ).toEqual([
       "/app/staff/employees",
       "/app/staff/vendors",
       "/app/staff/grades",
@@ -27,11 +32,22 @@ describe("staffSections", () => {
     ]);
   });
 
-  it("leaves out Office Staff and Role Management without their Read", () => {
-    expect(staffSections(false).map((section) => section.label)).toEqual([
+  it("lists only what the Role opens (ADR CM-0059)", () => {
+    const labels = (grants: MenuAccess["grants"]) =>
+      staffSections({ owner: false, grants }).map((section) => section.label);
+    expect(labels({})).toEqual([]);
+    expect(labels({ "masters.vendors": ["read"] })).toEqual(["Vendor"]);
+    expect(labels({ "masters.labours": ["read"] })).toEqual([
       "Employees",
-      "Vendor",
       "Grades",
+    ]);
+    expect(labels({ "organization.roles": ["read"] })).toEqual([
+      "Role Management",
+    ]);
+    // Who gives Staff their Roles reads them too (ADR CM-0030).
+    expect(labels({ "organization.team_members": ["read"] })).toEqual([
+      "Office Staff",
+      "Role Management",
     ]);
   });
 
