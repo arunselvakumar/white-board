@@ -26,10 +26,10 @@ import { cn } from "@repo/ui/lib/utils";
 import { pageHref } from "@/lib/page-href";
 import { employeeSheetQuery } from "@/src/queries/labour-attendance";
 
-import { EmployeeMarkingSheet } from "./employee-marking-sheet";
-import { EmployeeMonthGrid } from "./employee-month-grid";
+import { EmployeeMarkingSheet } from "@/app/app/_components/attendance/employee-marking-sheet";
+import { EmployeeMonthGrid } from "@/app/app/_components/attendance/employee-month-grid";
 import { EmployeeRecordedList } from "./employee-recorded-list";
-import { EmployeeMarkingSheetSkeleton } from "@/app/app/projects/[id]/attendance/_components/attendance-skeletons";
+import { EmployeeMarkingSheetSkeleton } from "@/app/app/_components/attendance/attendance-skeletons";
 
 /** Today on this device, `YYYY-MM-DD`. */
 export function localToday(now: Date = new Date()): string {

@@ -25,7 +25,7 @@ import {
 import {
   EMPLOYEE_MONTH_TOTALS,
   MonthGridSkeleton,
-} from "@/app/app/projects/[id]/attendance/_components/attendance-skeletons";
+} from "./attendance-skeletons";
 
 type Totals = EmployeeAttendanceMonth["totals"];
 

@@ -37,11 +37,11 @@ import {
   type EmployeeAttendanceListFilter,
 } from "@/src/queries/labour-attendance";
 
-import { STATUS_LABELS } from "./employee-sheet-form";
+import { STATUS_LABELS } from "@/app/app/_components/attendance/employee-sheet-form";
 import {
   EMPLOYEE_RECORDED_COLUMNS,
   EmployeeRecordedSkeleton,
-} from "@/app/app/projects/[id]/attendance/_components/attendance-skeletons";
+} from "@/app/app/_components/attendance/attendance-skeletons";
 
 const ALL = "all";
 

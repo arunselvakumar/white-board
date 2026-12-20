@@ -25,7 +25,7 @@ import {
 import {
   MonthGridSkeleton,
   VENDOR_MONTH_TOTALS,
-} from "@/app/app/projects/[id]/attendance/_components/attendance-skeletons";
+} from "@/app/app/_components/attendance/attendance-skeletons";
 
 type Counts = VendorAttendanceMonth["totals"];
 
