@@ -167,13 +167,22 @@ staffPageTest.describe("Staff", () => {
 
       await staffPage.goto();
       await staffPage.rowAction(member.name, "Delete");
-      await staffPage.alertDialog
-        .getByRole("button", { name: /Delete/ })
-        .click();
+      await staffPage.clickAndWaitFor(
+        staffPage.alertDialog.getByRole("button", { name: /Delete/ }),
+        "/remove",
+      );
+      // An open dialog hides the list from role locators, so the row only
+      // counts as gone once the dialog has closed.
+      await expect(staffPage.alertDialog).toHaveCount(0);
       await expect(staffPage.user(member.name)).toHaveCount(0);
 
       await memberProjects.goto();
+      await expect(memberPage).toHaveURL(/\/create-company$/);
       await expect(memberProjects.projectCard(project.name)).toHaveCount(0);
+      const projects = await member.api.request.get(
+        "/api/construction/projects/projects",
+      );
+      expect(projects.status()).toBe(403);
     },
   );
 

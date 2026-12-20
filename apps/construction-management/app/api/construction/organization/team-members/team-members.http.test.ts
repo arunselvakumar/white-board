@@ -2,6 +2,7 @@ import { companies } from "@repo/auth/construction/server";
 import { StatusCodes } from "http-status-codes";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { GET as listProjects } from "@/app/api/construction/projects/projects/route";
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
 import { openRevealWindow, sessionIdOf } from "@/test/accounts";
 import {
@@ -23,6 +24,7 @@ import { POST as update } from "./[id]/update/route";
 import { GET as list, POST as create } from "./route";
 
 const BASE = `${TEST_ORIGIN}/api/construction/organization/team-members`;
+const PROJECTS = `${TEST_ORIGIN}/api/construction/projects/projects`;
 
 type Member = {
   id: string;
@@ -485,15 +487,33 @@ describe("Team Members HTTP (CM-110)", () => {
     const owner = await ownerWithCompany();
     const member = await memberWith(owner, {
       "organization.team_members": ["read"],
+      "projects.project": ["read"],
     });
-    await remove(
+    const project = await addProject(owner.workspaceId, owner.userId);
+    await assignProjects(
+      jsonRequest(`${BASE}/${member.memberId}/projects`, owner.cookie, {
+        projectIds: [project],
+      }),
+      params(member.memberId),
+    );
+    const projects = () => listProjects(jsonRequest(PROJECTS, member.cookie));
+    const before = await json<{ items: { id: string }[] }>(await projects());
+    expect(before.items.map((item) => item.id)).toEqual([project]);
+
+    const removed = await remove(
       jsonRequest(`${BASE}/${member.memberId}/remove`, owner.cookie, {}),
       params(member.memberId),
     );
+    expect(removed.status).toBe(StatusCodes.NO_CONTENT);
     await expect(companies.listForUser(member.userId)).resolves.toEqual([]);
     const after = await list(jsonRequest(BASE, member.cookie));
     expect(after.status).toBe(StatusCodes.FORBIDDEN);
     expect(await json(after)).toMatchObject({ code: "NO_ACTIVE_COMPANY" });
+    const projectsAfter = await projects();
+    expect(projectsAfter.status).toBe(StatusCodes.FORBIDDEN);
+    expect(await json(projectsAfter)).toMatchObject({
+      code: "NO_ACTIVE_COMPANY",
+    });
   });
 
   it("never shows another Company's Team Member or Role", async () => {
