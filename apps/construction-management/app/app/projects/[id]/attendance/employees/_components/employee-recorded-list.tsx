@@ -178,9 +178,11 @@ function TimesLine({ day }: { day: EmployeeAttendanceDay }) {
 }
 
 function Results({
+  canUpdate,
   filter,
   onCursor,
 }: {
+  canUpdate: boolean;
   filter: EmployeeAttendanceListFilter;
   onCursor: (cursor: EmployeeAttendanceListFilter["cursor"]) => void;
 }) {
@@ -217,7 +219,9 @@ function Results({
               )}
             </div>
             <TimesLine day={day} />
-            {day.status === "on_leave" ? <PaidLeaveButton day={day} /> : null}
+            {canUpdate && day.status === "on_leave" ? (
+              <PaidLeaveButton day={day} />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -257,7 +261,7 @@ function Results({
                   {day.total == null ? "—" : formatPaise(day.total)}
                 </TableCell>
                 <TableCell>
-                  {day.status === "on_leave" ? (
+                  {canUpdate && day.status === "on_leave" ? (
                     <PaidLeaveButton day={day} />
                   ) : null}
                 </TableCell>
@@ -294,14 +298,17 @@ function Results({
 
 /**
  * Recorded Employee days of a Project with filters, with check-in, check-out
- * and hours worked.
+ * and hours worked. With `canUpdate` a day on leave can be made paid or
+ * unpaid.
  */
 export function EmployeeRecordedList({
   projectId,
+  canUpdate,
   initialFrom,
   initialTo,
 }: {
   projectId: string;
+  canUpdate: boolean;
   initialFrom: string;
   initialTo: string;
 }) {
@@ -392,6 +399,7 @@ export function EmployeeRecordedList({
       >
         <Suspense fallback={<EmployeeRecordedSkeleton />}>
           <Results
+            canUpdate={canUpdate}
             filter={filter}
             onCursor={(next) => {
               startTransition(() => {

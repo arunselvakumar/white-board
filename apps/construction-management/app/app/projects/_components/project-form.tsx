@@ -830,16 +830,19 @@ export function NewProjectScreen({
 }
 
 /**
- * Edit Project inside the project shell, with Delete below the form. A
- * logo change is applied once the form is saved.
+ * Edit Project inside the project shell, with Delete below the form when the
+ * Role allows it. A logo change is applied once the form is saved.
  */
 export function EditProjectForm({
   project,
   financial,
+  canDelete,
 }: {
   project: ProjectResponse;
   /** The Project menu's Financial flag. */
   financial: boolean;
+  /** Delete on this Project. */
+  canDelete: boolean;
 }) {
   const router = useRouter();
   const update = useUpdateProject(project.id);
@@ -876,30 +879,32 @@ export function EditProjectForm({
             }}
           />
         </section>
-        <section
-          aria-labelledby="delete-project"
-          className="bg-card space-y-3 rounded-xl border p-4"
-        >
-          <h2 id="delete-project" className="font-semibold">
-            Delete Project
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Only a Project with no labours, vendors, attendance, payments,
-            documents, Wings, Locations, drawings or testing reports can be
-            deleted. Mark a finished Project Completed instead.
-          </p>
-          <FormAlert message={deleteError} />
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => {
-              setDeleteError(undefined);
-              setConfirming(true);
-            }}
+        {canDelete ? (
+          <section
+            aria-labelledby="delete-project"
+            className="bg-card space-y-3 rounded-xl border p-4"
           >
-            Delete Project
-          </Button>
-        </section>
+            <h2 id="delete-project" className="font-semibold">
+              Delete Project
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Only a Project with no labours, vendors, attendance, payments,
+              documents, Wings, Locations, drawings or testing reports can be
+              deleted. Mark a finished Project Completed instead.
+            </p>
+            <FormAlert message={deleteError} />
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                setDeleteError(undefined);
+                setConfirming(true);
+              }}
+            >
+              Delete Project
+            </Button>
+          </section>
+        ) : null}
       </div>
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

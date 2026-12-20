@@ -139,27 +139,56 @@ function PlaceBadges({ row }: { row: MarkingRow }) {
   );
 }
 
-function ReadOnlyRow({ row }: { row: MarkingRow }) {
+function ReadOnlyRow({
+  row,
+  selected,
+  onSelect,
+}: {
+  row: MarkingRow;
+  selected: boolean;
+  onSelect: (on: boolean) => void;
+}) {
   const day = row.attendance;
   return (
     <li
       aria-label={row.label}
       className="bg-muted/30 flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3"
     >
-      <div>
-        <p className="font-medium">{row.name}</p>
-        <p className="text-muted-foreground text-xs">
-          {[
-            row.role?.name,
-            row.place?.name,
-            row.isActive ? "No longer on this Project" : "Inactive",
-            "read-only",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
+      <div className="flex items-start gap-3">
+        {/* A saved day the Role may clear but not change. */}
+        {row.canClear ? (
+          <Checkbox
+            aria-label={`Select ${row.label}`}
+            className="mt-1 size-5"
+            checked={selected}
+            onCheckedChange={(on) => {
+              onSelect(on);
+            }}
+          />
+        ) : null}
+        <div>
+          <p className="font-medium">{row.name}</p>
+          <p className="text-muted-foreground text-xs">
+            {[
+              row.role?.name,
+              row.place?.name,
+              ...(row.heldByRole
+                ? []
+                : [
+                    row.isActive ? "No longer on this Project" : "Inactive",
+                    "read-only",
+                  ]),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+        </div>
       </div>
-      {day == null ? null : (
+      {day == null ? (
+        row.heldByRole ? (
+          <span className="text-muted-foreground text-sm">Not marked</span>
+        ) : null
+      ) : (
         <span className="text-sm">
           {STATUS_LABELS[day.status]}
           {day.isPaidLeave ? " (paid)" : ""}
@@ -409,6 +438,9 @@ function SheetRow({
  * the rows can be narrowed by Project and by the saved status. An Employee
  * with a row at several Projects is paid at each one marked, so "Mark all
  * present" and "Select all" leave those rows to be marked one by one.
+ *
+ * Rows the Role can't mark are read-only, and an action no row allows is
+ * hidden.
  */
 export function EmployeeMarkingSheet({
   api,
@@ -459,8 +491,15 @@ export function EmployeeMarkingSheet({
   }, [sheet.employees, search, place]);
   const visible = matching.filter(({ row }) => isShown(row, show));
   const markable = visible.filter(({ row }) => row.canMark);
+  const selectable = visible.filter(({ row }) => row.canMark || row.canClear);
   // Marking one of these at every Project would pay the day more than once.
-  const bulkable = markable.filter(({ row }) => (row.place?.rows ?? 1) === 1);
+  const atOnePlace = ({ row }: { row: MarkingRow }) =>
+    (row.place?.rows ?? 1) === 1;
+  const bulkable = markable.filter(atOnePlace);
+  const bulkSelectable = selectable.filter(atOnePlace);
+  const canMarkAny = sheet.employees.some((row) => row.canMark);
+  const canSelectAny =
+    canMarkAny || sheet.employees.some((row) => row.canClear);
   const leftOut = new Set(
     markable.flatMap(({ row }) =>
       (row.place?.rows ?? 1) > 1 ? [row.employeeId] : [],
@@ -471,7 +510,7 @@ export function EmployeeMarkingSheet({
     return draft != null && isRowDirty(row, draft);
   }).length;
   const selectedRows = sheet.employees.filter((row) => selected.has(row.key));
-  const selectedSaved = selectedRows.filter((row) => row.attendance != null);
+  const selectedSaved = selectedRows.filter((row) => row.canClear);
   const selectedIndexes = sheet.employees.flatMap((row, index) =>
     row.canMark && selected.has(row.key) ? [index] : [],
   );
@@ -479,10 +518,20 @@ export function EmployeeMarkingSheet({
     isTimedStatus(rows[index]?.status ?? ""),
   );
   const allSelected =
-    bulkable.length > 0 && bulkable.every(({ row }) => selected.has(row.key));
+    bulkSelectable.length > 0 &&
+    bulkSelectable.every(({ row }) => selected.has(row.key));
   const hasYesterday = markable.some(
     ({ row }) => row.yesterday != null && row.attendance == null,
   );
+
+  const select = (key: string, on: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  };
 
   const setStatusAt = (index: number, status: AttendanceStatus) => {
     const row = sheet.employees[index];
@@ -573,24 +622,26 @@ export function EmployeeMarkingSheet({
           </div>
         ) : null}
         <div className="flex flex-wrap gap-2 sm:ml-auto">
-          <Button
-            type="button"
-            variant="outline"
-            className="h-10"
-            title="Every visible Employee Present, except weekly holidays"
-            disabled={bulkable.length === 0}
-            onClick={() => {
-              for (const { row, index } of bulkable)
-                if (!row.isWeeklyHoliday) setStatusAt(index, "present");
-              setNotice(
-                leftOut > 0
-                  ? `${String(leftOut)} Employee${leftOut === 1 ? " is" : "s are"} at more than one place: mark each place yourself`
-                  : undefined,
-              );
-            }}
-          >
-            <UserCheck /> Mark all present
-          </Button>
+          {canMarkAny ? (
+            <Button
+              type="button"
+              variant="outline"
+              className="h-10"
+              title="Every visible Employee Present, except weekly holidays"
+              disabled={bulkable.length === 0}
+              onClick={() => {
+                for (const { row, index } of bulkable)
+                  if (!row.isWeeklyHoliday) setStatusAt(index, "present");
+                setNotice(
+                  leftOut > 0
+                    ? `${String(leftOut)} Employee${leftOut === 1 ? " is" : "s are"} at more than one place: mark each place yourself`
+                    : undefined,
+                );
+              }}
+            >
+              <UserCheck /> Mark all present
+            </Button>
+          ) : null}
           {hasYesterday ? (
             <Button
               type="button"
@@ -630,73 +681,84 @@ export function EmployeeMarkingSheet({
         />
       ) : null}
 
-      <div className="bg-card flex flex-wrap items-center gap-3 rounded-lg border px-3 py-2">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            aria-label="Select all shown"
-            className="size-5"
-            checked={allSelected}
-            onCheckedChange={(on) => {
-              setSelected((current) => {
-                const next = new Set(current);
-                for (const { row } of on ? bulkable : markable)
-                  if (on) next.add(row.key);
-                  else next.delete(row.key);
-                return next;
-              });
-            }}
-          />
-          {selected.size > 0
-            ? `${String(selected.size)} selected`
-            : "Select all"}
-        </label>
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-3",
+          canSelectAny && "bg-card rounded-lg border px-3 py-2",
+        )}
+      >
+        {canSelectAny ? (
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              aria-label="Select all shown"
+              className="size-5"
+              checked={allSelected}
+              onCheckedChange={(on) => {
+                setSelected((current) => {
+                  const next = new Set(current);
+                  for (const { row } of on ? bulkSelectable : selectable)
+                    if (on) next.add(row.key);
+                    else next.delete(row.key);
+                  return next;
+                });
+              }}
+            />
+            {selected.size > 0
+              ? `${String(selected.size)} selected`
+              : "Select all"}
+          </label>
+        ) : null}
         {selected.size > 0 ? (
           <div
             className="flex flex-wrap gap-2"
             role="group"
             aria-label="Bulk actions"
           >
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                bulk("present");
-              }}
-            >
-              Mark selected Present
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                bulk("absent");
-              }}
-            >
-              Mark selected Absent
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                bulk("holiday");
-              }}
-            >
-              Mark selected Holiday
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setNotice(undefined);
-                setSettingTimes(true);
-              }}
-            >
-              <Clock /> Set times
-            </Button>
+            {selectedIndexes.length > 0 ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    bulk("present");
+                  }}
+                >
+                  Mark selected Present
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    bulk("absent");
+                  }}
+                >
+                  Mark selected Absent
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    bulk("holiday");
+                  }}
+                >
+                  Mark selected Holiday
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => {
+                    setNotice(undefined);
+                    setSettingTimes(true);
+                  }}
+                >
+                  <Clock /> Set times
+                </Button>
+              </>
+            ) : null}
             {selectedSaved.length > 0 ? (
               <Button
                 type="button"
@@ -746,44 +808,48 @@ export function EmployeeMarkingSheet({
                 financial={financial}
                 selected={selected.has(row.key)}
                 onSelect={(on) => {
-                  setSelected((current) => {
-                    const next = new Set(current);
-                    if (on) next.add(row.key);
-                    else next.delete(row.key);
-                    return next;
-                  });
+                  select(row.key, on);
                 }}
                 error={rowErrors[row.key]}
               />
             ) : (
-              <ReadOnlyRow key={row.key} row={row} />
+              <ReadOnlyRow
+                key={row.key}
+                row={row}
+                selected={selected.has(row.key)}
+                onSelect={(on) => {
+                  select(row.key, on);
+                }}
+              />
             ),
           )}
         </ul>
       )}
 
-      <div
-        className={cn(
-          "bg-background/95 fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t p-3",
-          // The company-wide sheet is long: Save stays in view.
-          company
-            ? "lg:sticky lg:px-0"
-            : "lg:static lg:border-0 lg:bg-transparent lg:p-0",
-        )}
-      >
-        <FormAlert message={formError} />
-        <Button
-          type="submit"
-          className="ml-auto h-11 min-w-32"
-          disabled={mark.isPending || dirtyCount === 0}
+      {canMarkAny ? (
+        <div
+          className={cn(
+            "bg-background/95 fixed inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t p-3",
+            // The company-wide sheet is long: Save stays in view.
+            company
+              ? "lg:sticky lg:px-0"
+              : "lg:static lg:border-0 lg:bg-transparent lg:p-0",
+          )}
         >
-          {mark.isPending
-            ? "Saving…"
-            : dirtyCount > 0
-              ? `Save ${String(dirtyCount)}`
-              : "Save"}
-        </Button>
-      </div>
+          <FormAlert message={formError} />
+          <Button
+            type="submit"
+            className="ml-auto h-11 min-w-32"
+            disabled={mark.isPending || dirtyCount === 0}
+          >
+            {mark.isPending
+              ? "Saving…"
+              : dirtyCount > 0
+                ? `Save ${String(dirtyCount)}`
+                : "Save"}
+          </Button>
+        </div>
+      ) : null}
 
       <SetTimesDialog
         open={settingTimes}

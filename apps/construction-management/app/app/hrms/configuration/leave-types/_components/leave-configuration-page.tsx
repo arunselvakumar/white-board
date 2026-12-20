@@ -31,6 +31,7 @@ import {
   ConfirmDeleteDialog,
   MasterEmpty,
 } from "@/app/app/_components/masters/master-list-parts";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   leaveAssignmentsQuery,
@@ -96,8 +97,15 @@ function RowMenu({
 /**
  * The Company's leave types (six seeds plus its own), the structures that
  * bundle them with entitlements, and who is on which structure from when.
+ * Each action shows only when the Role allows it.
  */
-export function LeaveConfigurationPage({ today }: { today?: string }) {
+export function LeaveConfigurationPage({
+  actions,
+  today,
+}: {
+  actions: RecordActions;
+  today?: string;
+}) {
   return (
     <div className="w-full p-6">
       <div className="w-full max-w-4xl space-y-6">
@@ -122,10 +130,10 @@ export function LeaveConfigurationPage({ today }: { today?: string }) {
             </TabsTrigger>
           </TabsList>
           <TabsContent value="types">
-            <LeaveTypesTab />
+            <LeaveTypesTab actions={actions} />
           </TabsContent>
           <TabsContent value="structures">
-            <StructuresTab today={today ?? localToday()} />
+            <StructuresTab actions={actions} today={today ?? localToday()} />
           </TabsContent>
         </Tabs>
       </div>
@@ -133,7 +141,7 @@ export function LeaveConfigurationPage({ today }: { today?: string }) {
   );
 }
 
-function LeaveTypesTab() {
+function LeaveTypesTab({ actions }: { actions: RecordActions }) {
   const { data } = useSuspenseQuery(leaveTypesQuery);
   const command = useLeaveCommand();
   const [editing, setEditing] = useState<LeaveTypeModel | "new" | null>(null);
@@ -143,7 +151,7 @@ function LeaveTypesTab() {
   const [deleteError, setDeleteError] = useState<string | undefined>();
   const [listError, setListError] = useState<string | undefined>();
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -153,7 +161,7 @@ function LeaveTypesTab() {
       <Plus aria-hidden="true" />
       Add leave type
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="space-y-3">
@@ -162,12 +170,18 @@ function LeaveTypesTab() {
           icon={CalendarXIcon}
           tone="teal"
           title="No leave types yet"
-          description="Add the kinds of leave your Company gives, like Casual Leave or Sick."
+          description={
+            actions.create
+              ? "Add the kinds of leave your Company gives, like Casual Leave or Sick."
+              : undefined
+          }
           action={addButton}
         />
       ) : (
         <>
-          <div className="flex justify-end">{addButton}</div>
+          {addButton == null ? null : (
+            <div className="flex justify-end">{addButton}</div>
+          )}
           <FormAlert message={listError} />
           <ul
             aria-label="Leave types"
@@ -212,57 +226,63 @@ function LeaveTypesTab() {
                     ) : null}
                   </div>
                 </div>
-                <RowMenu
-                  label={`Actions for ${type.name}`}
-                  busy={
-                    command.isPending &&
-                    "id" in command.variables &&
-                    command.variables.id === type.id
-                  }
-                >
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setEditing(type);
-                    }}
+                {actions.update || (actions.delete && !type.inUse) ? (
+                  <RowMenu
+                    label={`Actions for ${type.name}`}
+                    busy={
+                      command.isPending &&
+                      "id" in command.variables &&
+                      command.variables.id === type.id
+                    }
                   >
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setListError(undefined);
-                      command.mutate(
-                        {
-                          kind: type.isActive
-                            ? "deactivate-type"
-                            : "activate-type",
-                          id: type.id,
-                          expectedUpdatedAt: type.updatedAt,
-                        },
-                        {
-                          onError: (error) => {
-                            setListError(errorMessage(error));
-                          },
-                        },
-                      );
-                    }}
-                  >
-                    {type.isActive ? "Deactivate" : "Activate"}
-                  </DropdownMenuItem>
-                  {!type.inUse ? (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => {
-                          setDeleteError(undefined);
-                          setPendingDelete(type);
-                        }}
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </>
-                  ) : null}
-                </RowMenu>
+                    {actions.update ? (
+                      <>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setEditing(type);
+                          }}
+                        >
+                          Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setListError(undefined);
+                            command.mutate(
+                              {
+                                kind: type.isActive
+                                  ? "deactivate-type"
+                                  : "activate-type",
+                                id: type.id,
+                                expectedUpdatedAt: type.updatedAt,
+                              },
+                              {
+                                onError: (error) => {
+                                  setListError(errorMessage(error));
+                                },
+                              },
+                            );
+                          }}
+                        >
+                          {type.isActive ? "Deactivate" : "Activate"}
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                    {actions.delete && !type.inUse ? (
+                      <>
+                        {actions.update ? <DropdownMenuSeparator /> : null}
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => {
+                            setDeleteError(undefined);
+                            setPendingDelete(type);
+                          }}
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      </>
+                    ) : null}
+                  </RowMenu>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -306,7 +326,13 @@ function LeaveTypesTab() {
   );
 }
 
-function StructuresTab({ today }: { today: string }) {
+function StructuresTab({
+  actions,
+  today,
+}: {
+  actions: RecordActions;
+  today: string;
+}) {
   const { data: structures } = useSuspenseQuery(leaveStructuresQuery);
   const { data: types } = useSuspenseQuery(leaveTypesQuery);
   const { data: assignments } = useSuspenseQuery(leaveAssignmentsQuery);
@@ -329,7 +355,7 @@ function StructuresTab({ today }: { today: string }) {
         true,
   );
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -339,7 +365,7 @@ function StructuresTab({ today }: { today: string }) {
       <Plus aria-hidden="true" />
       Add structure
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="space-y-6">
@@ -361,16 +387,18 @@ function StructuresTab({ today }: { today: string }) {
               Structures
             </h3>
             <div className="flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setAssigning("any");
-                }}
-              >
-                <UserPlus aria-hidden="true" />
-                Assign structure
-              </Button>
+              {actions.create ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setAssigning("any");
+                  }}
+                >
+                  <UserPlus aria-hidden="true" />
+                  Assign structure
+                </Button>
+              ) : null}
               {addButton}
             </div>
           </div>
@@ -400,39 +428,49 @@ function StructuresTab({ today }: { today: string }) {
                       : `${String(structure.assignmentCount)} Team Members`}
                   </Badge>
                 </div>
-                <RowMenu
-                  label={`Actions for ${structure.name}`}
-                  busy={
-                    command.isPending &&
-                    "id" in command.variables &&
-                    command.variables.id === structure.id
-                  }
-                >
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setEditing(structure);
-                    }}
+                {actions.create || actions.update || actions.delete ? (
+                  <RowMenu
+                    label={`Actions for ${structure.name}`}
+                    busy={
+                      command.isPending &&
+                      "id" in command.variables &&
+                      command.variables.id === structure.id
+                    }
                   >
-                    Edit
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      setAssigning(structure.id);
-                    }}
-                  >
-                    Assign
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuItem
-                    variant="destructive"
-                    onClick={() => {
-                      setDeleteError(undefined);
-                      setPendingDelete(structure);
-                    }}
-                  >
-                    Delete
-                  </DropdownMenuItem>
-                </RowMenu>
+                    {actions.update ? (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setEditing(structure);
+                        }}
+                      >
+                        Edit
+                      </DropdownMenuItem>
+                    ) : null}
+                    {actions.create ? (
+                      <DropdownMenuItem
+                        onClick={() => {
+                          setAssigning(structure.id);
+                        }}
+                      >
+                        Assign
+                      </DropdownMenuItem>
+                    ) : null}
+                    {actions.delete && (actions.create || actions.update) ? (
+                      <DropdownMenuSeparator />
+                    ) : null}
+                    {actions.delete ? (
+                      <DropdownMenuItem
+                        variant="destructive"
+                        onClick={() => {
+                          setDeleteError(undefined);
+                          setPendingDelete(structure);
+                        }}
+                      >
+                        Delete
+                      </DropdownMenuItem>
+                    ) : null}
+                  </RowMenu>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -465,25 +503,27 @@ function StructuresTab({ today }: { today: string }) {
                     {formatDate(assignment.effectiveFrom)}
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={command.isPending}
-                  onClick={() => {
-                    setListError(undefined);
-                    command.mutate(
-                      { kind: "unassign", id: assignment.id },
-                      {
-                        onError: (error) => {
-                          setListError(errorMessage(error));
+                {actions.delete ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={command.isPending}
+                    onClick={() => {
+                      setListError(undefined);
+                      command.mutate(
+                        { kind: "unassign", id: assignment.id },
+                        {
+                          onError: (error) => {
+                            setListError(errorMessage(error));
+                          },
                         },
-                      },
-                    );
-                  }}
-                >
-                  Remove
-                </Button>
+                      );
+                    }}
+                  >
+                    Remove
+                  </Button>
+                ) : null}
               </li>
             ))}
           </ul>

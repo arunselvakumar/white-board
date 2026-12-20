@@ -46,19 +46,22 @@ export type StatementTarget = { id: string; name: string };
 
 /**
  * One party's balance view: every entry in the period with its Project
- * and the running balance. A payment can be cancelled from here.
+ * and the running balance. A payment can be cancelled from here, when the
+ * Role allows it.
  */
 export function StatementSheet({
   projectId,
   partyType,
   party,
   range,
+  canCancel,
   onOpenChange,
 }: {
   projectId: string;
   partyType: PaymentPartyType;
   party: StatementTarget | null;
   range: { from: string; to: string };
+  canCancel: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const [shown, setShown] = useState<StatementTarget | null>(party);
@@ -83,6 +86,7 @@ export function StatementSheet({
                 partyType={partyType}
                 partyId={party.id}
                 range={range}
+                canCancel={canCancel}
               />
             </Suspense>
           )}
@@ -92,7 +96,7 @@ export function StatementSheet({
   );
 }
 
-function canCancel(line: StatementLine): boolean {
+function isCancellable(line: StatementLine): boolean {
   return (
     line.payment != null &&
     !line.payment.cancelled &&
@@ -106,11 +110,13 @@ function StatementLines({
   partyType,
   partyId,
   range,
+  canCancel,
 }: {
   projectId: string;
   partyType: PaymentPartyType;
   partyId: string;
   range: { from: string; to: string };
+  canCancel: boolean;
 }) {
   const { data } = useSuspenseQuery(
     partyStatementQuery({
@@ -232,7 +238,7 @@ function StatementLines({
                         Receipt
                       </a>
                     )}
-                    {canCancel(line) && (
+                    {canCancel && isCancellable(line) && (
                       <Button
                         type="button"
                         variant="ghost"

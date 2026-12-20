@@ -17,6 +17,7 @@ import {
   TabsTrigger,
 } from "@repo/ui/components/tabs";
 
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   ISO_WEEKDAY_LABELS,
@@ -39,6 +40,7 @@ import {
   HrmsPage,
   RowMenu,
   formatHours,
+  type RowAction,
 } from "@/app/app/hrms/_components/hrms-parts";
 import { RotationDialog } from "./rotation-dialog";
 import { ShiftDialog } from "./shift-dialog";
@@ -96,11 +98,14 @@ type Pending =
 
 /**
  * Shift templates and rotations, each with add and edit dialogs. A template in
- * use cannot be deleted; mark it inactive instead. Menu `hrms.shifts`.
+ * use cannot be deleted; mark it inactive instead. Each action shows only
+ * when the Role allows it. Menu `hrms.shifts`.
  */
 export function ShiftsPage({
+  actions,
   initialTab = "shifts",
 }: {
+  actions: RecordActions;
   initialTab?: "shifts" | "rotations";
 }) {
   const { data: shifts } = useSuspenseQuery(hrmsShiftTemplatesQuery);
@@ -131,7 +136,23 @@ export function ShiftsPage({
   const names = new Map(shifts.items.map((shift) => [shift.id, shift.name]));
   const anyActiveShift = shifts.items.some((shift) => shift.isActive);
 
-  const addShift = (
+  const rowActions = (onEdit: () => void, item: Pending): RowAction[] => [
+    ...(actions.update ? [{ label: "Edit", onSelect: onEdit }] : []),
+    ...(actions.delete
+      ? [
+          {
+            label: "Delete",
+            destructive: true,
+            onSelect: () => {
+              setDeleteError(undefined);
+              setDeleting(item);
+            },
+          },
+        ]
+      : []),
+  ];
+
+  const addShift = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -141,8 +162,8 @@ export function ShiftsPage({
       <Plus aria-hidden="true" />
       Add Shift
     </Button>
-  );
-  const addRotation = (
+  ) : undefined;
+  const addRotation = actions.create ? (
     <Button
       type="button"
       disabled={!anyActiveShift}
@@ -153,7 +174,7 @@ export function ShiftsPage({
       <Plus aria-hidden="true" />
       Add Rotation
     </Button>
-  );
+  ) : undefined;
 
   return (
     <HrmsPage
@@ -191,7 +212,7 @@ export function ShiftsPage({
               icon={ClockIcon}
               tone="teal"
               title="No shifts yet"
-              description="Until a member has a shift, their day follows the HRMS Settings: working hours, half day, grace and working days. Add a shift for a different start time or a night shift."
+              description={`Until a member has a shift, their day follows the HRMS Settings: working hours, half day, grace and working days.${actions.create ? " Add a shift for a different start time or a night shift." : ""}`}
               action={addShift}
             />
           ) : (
@@ -221,22 +242,12 @@ export function ShiftsPage({
                   </div>
                   <RowMenu
                     name={shift.name}
-                    actions={[
-                      {
-                        label: "Edit",
-                        onSelect: () => {
-                          setEditingShift(shift);
-                        },
+                    actions={rowActions(
+                      () => {
+                        setEditingShift(shift);
                       },
-                      {
-                        label: "Delete",
-                        destructive: true,
-                        onSelect: () => {
-                          setDeleteError(undefined);
-                          setDeleting({ kind: "shift", item: shift });
-                        },
-                      },
-                    ]}
+                      { kind: "shift", item: shift },
+                    )}
                   />
                 </li>
               ))}
@@ -252,7 +263,9 @@ export function ShiftsPage({
               description={
                 anyActiveShift
                   ? "A rotation alternates shifts by weekday, by day of the month, or in a cycle of 2 to 12 days, with week offs where you choose."
-                  : "Add an active shift first; a rotation is built from shifts and week offs."
+                  : actions.create
+                    ? "Add an active shift first; a rotation is built from shifts and week offs."
+                    : "A rotation is built from active shifts and week offs."
               }
               action={addRotation}
             />
@@ -278,22 +291,12 @@ export function ShiftsPage({
                   </div>
                   <RowMenu
                     name={rotation.name}
-                    actions={[
-                      {
-                        label: "Edit",
-                        onSelect: () => {
-                          setEditingRotation(rotation);
-                        },
+                    actions={rowActions(
+                      () => {
+                        setEditingRotation(rotation);
                       },
-                      {
-                        label: "Delete",
-                        destructive: true,
-                        onSelect: () => {
-                          setDeleteError(undefined);
-                          setDeleting({ kind: "rotation", item: rotation });
-                        },
-                      },
-                    ]}
+                      { kind: "rotation", item: rotation },
+                    )}
                   />
                 </li>
               ))}

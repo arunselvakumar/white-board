@@ -194,7 +194,7 @@ export function EmployeeDayForm({
         >
           {mark.isPending ? "Saving…" : "Save"}
         </Button>
-        {row.attendance == null ? null : (
+        {!row.canClear ? null : (
           <Button
             type="button"
             variant="outline"

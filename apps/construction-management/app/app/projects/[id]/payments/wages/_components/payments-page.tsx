@@ -27,18 +27,27 @@ import { PeriodSwitcher } from "./period-switcher";
 import { StatementSheet, type StatementTarget } from "./statement-sheet";
 import { BalancesSkeleton } from "./payments-skeletons";
 
+/** Paying, and cancelling a payment, by who is paid: each has its own menu. */
+export type WagesAccess = Record<
+  PaymentPartyType,
+  { pay: boolean; cancel: boolean }
+>;
+
 export type PaymentsTab = "employee" | "vendor" | "payments";
 
 /**
  * A Project's Payments: Employee and Vendor balances for a period with Pay
- * and the statement, and the list of recorded payments.
+ * and the statement, and the list of recorded payments. Pay and Cancel show
+ * only when the Role allows them.
  */
 export function PaymentsPage({
   projectId,
+  access,
   initialTab = "employee",
   today,
 }: {
   projectId: string;
+  access: WagesAccess;
   initialTab?: PaymentsTab;
   /** Defaults to today on this device. */
   today?: string;
@@ -69,6 +78,7 @@ export function PaymentsPage({
         <TabsContent key={partyType} value={partyType} className="space-y-4">
           <BalancesPanel
             projectId={projectId}
+            access={access[partyType]}
             partyType={partyType}
             period={period}
             onPeriod={(next) => {
@@ -82,7 +92,7 @@ export function PaymentsPage({
         </TabsContent>
       ))}
       <TabsContent value="payments">
-        <PaymentsList projectId={projectId} />
+        <PaymentsList projectId={projectId} access={access} />
       </TabsContent>
     </Tabs>
   );
@@ -90,6 +100,7 @@ export function PaymentsPage({
 
 function BalancesPanel({
   projectId,
+  access,
   partyType,
   period,
   onPeriod,
@@ -97,6 +108,7 @@ function BalancesPanel({
   today,
 }: {
   projectId: string;
+  access: WagesAccess[PaymentPartyType];
   partyType: PaymentPartyType;
   period: BalancePeriod;
   onPeriod: (next: BalancePeriod) => void;
@@ -125,9 +137,13 @@ function BalancesPanel({
             projectId={projectId}
             partyType={partyType}
             period={period}
-            onPay={(row) => {
-              setPaying(toTarget(row));
-            }}
+            onPay={
+              access.pay
+                ? (row) => {
+                    setPaying(toTarget(row));
+                  }
+                : undefined
+            }
             onStatement={(row) => {
               setStatement(toTarget(row));
             }}
@@ -148,6 +164,7 @@ function BalancesPanel({
         partyType={partyType}
         party={statement}
         range={rangeOf(period)}
+        canCancel={access.cancel}
         onOpenChange={(open) => {
           if (!open) setStatement(null);
         }}
