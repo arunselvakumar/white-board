@@ -193,6 +193,7 @@ export function TeamMemberDetailsFields<
   masked,
   mobileLocked = false,
   canSeeSalary,
+  readOnly = false,
   signIn,
   role,
   children,
@@ -203,6 +204,8 @@ export function TeamMemberDetailsFields<
   /** Stored identifiers, shown as placeholders when editing. */
   masked?: { aadhaar: string | null; pan: string | null };
   mobileLocked?: boolean;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
   /** Add Staff's Invite them and Set a password, under mobile and email. */
   signIn?: ReactNode;
   /** The card between Details and Sign-in: Add Staff's Role. */
@@ -230,6 +233,7 @@ export function TeamMemberDetailsFields<
             render={({ field }) => (
               <RadioGroup
                 value={field.value}
+                disabled={readOnly}
                 onValueChange={(value) => {
                   field.onChange(value);
                 }}
@@ -287,7 +291,7 @@ export function TeamMemberDetailsFields<
             />
             {masked?.aadhaar != null && (
               <p className="text-muted-foreground text-xs">
-                Leave blank to keep {masked.aadhaar}.
+                {readOnly ? "Saved:" : "Leave blank to keep"} {masked.aadhaar}.
               </p>
             )}
             <FieldError message={errors.aadhaar?.message} />
@@ -303,7 +307,7 @@ export function TeamMemberDetailsFields<
             />
             {masked?.pan != null && (
               <p className="text-muted-foreground text-xs">
-                Leave blank to keep {masked.pan}.
+                {readOnly ? "Saved:" : "Leave blank to keep"} {masked.pan}.
               </p>
             )}
             <FieldError message={errors.pan?.message} />

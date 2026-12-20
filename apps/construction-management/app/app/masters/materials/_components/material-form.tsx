@@ -30,6 +30,7 @@ import {
   paiseToRupees,
   rupeesToPaise,
 } from "@/components/money/money-input";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   categoryOptionsQuery,
@@ -247,6 +248,7 @@ function PickerSelect({
   invalid,
   label,
   required = false,
+  disabled,
 }: {
   id: string;
   items: { value: string; label: string }[];
@@ -255,10 +257,12 @@ function PickerSelect({
   invalid: boolean;
   label: string;
   required?: boolean;
+  disabled: boolean;
 }) {
   return (
     <Select
       items={items}
+      disabled={disabled}
       value={value === "" ? null : value}
       onValueChange={(next) => {
         if (next != null) onChange(next);
@@ -293,12 +297,15 @@ export function MaterialForm({
   financial,
   saving,
   onSave,
+  readOnly = false,
 }: {
   material: MaterialItem | null;
   /** Materials Financial: Rate Details show and are sent. */
   financial: boolean;
   saving: boolean;
   onSave: (payload: MaterialInput) => Promise<unknown>;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const { data: units = [] } = useQuery(unitOptionsQuery);
@@ -396,6 +403,7 @@ export function MaterialForm({
                   required
                   value={field.value}
                   onChange={field.onChange}
+                  disabled={readOnly}
                   invalid={errors.itemType != null}
                 />
               )}
@@ -418,6 +426,7 @@ export function MaterialForm({
                   required
                   value={field.value}
                   onChange={field.onChange}
+                  disabled={readOnly}
                   invalid={errors.uomId != null}
                 />
               )}
@@ -438,6 +447,7 @@ export function MaterialForm({
                   items={categoryItems}
                   value={field.value}
                   onChange={field.onChange}
+                  disabled={readOnly}
                   invalid={errors.categoryId != null}
                 />
               )}
@@ -471,6 +481,7 @@ export function MaterialForm({
             <Label className="flex items-center gap-3 font-semibold">
               <Checkbox
                 checked={field.value}
+                disabled={readOnly}
                 onCheckedChange={(next) => {
                   field.onChange(next);
                 }}
@@ -514,6 +525,7 @@ export function MaterialForm({
               <Label className="flex items-center gap-3 font-semibold">
                 <Checkbox
                   checked={field.value}
+                  disabled={readOnly}
                   onCheckedChange={(next) => {
                     field.onChange(next);
                   }}
@@ -546,6 +558,7 @@ export function MaterialForm({
                     render={({ field }) => (
                       <ToggleGroup
                         aria-label="Discount type"
+                        disabled={readOnly}
                         value={[field.value]}
                         onValueChange={(value: string[]) => {
                           const next = value[0];
@@ -608,17 +621,21 @@ export function MaterialForm({
       ) : null}
 
       <FormAlert message={errors.root?.message} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Link
-          href={MATERIALS_PATH}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Cancel
-        </Link>
-      </div>
+      {readOnly ? (
+        <ViewOnlyNote />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          <Link
+            href={MATERIALS_PATH}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Cancel
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
@@ -674,22 +691,40 @@ export function NewMaterialScreen() {
   );
 }
 
-/** 409 when someone saved the Material since it loaded. */
-export function EditMaterialScreen({ id }: { id: string }) {
+/**
+ * 409 when someone saved the Material since it loaded. Without `canUpdate`
+ * the same page, read-only.
+ */
+export function EditMaterialScreen({
+  id,
+  canUpdate,
+}: {
+  id: string;
+  canUpdate: boolean;
+}) {
   const financial = useMaterialsFinancial();
   const { data } = useSuspenseQuery(materialMasterQuery("materials", id));
   const update = useUpdateMaterial(id);
   return (
-    <FormPage title={`Edit ${data.name}`} watermark="Materials">
-      <MaterialForm
-        key={data.updatedAt}
-        material={data}
-        financial={financial}
-        saving={update.isPending}
-        onSave={(payload) =>
-          update.mutateAsync({ ...payload, expectedUpdatedAt: data.updatedAt })
-        }
-      />
+    <FormPage
+      title={canUpdate ? `Edit ${data.name}` : data.name}
+      watermark="Materials"
+    >
+      <RoleFieldset canUpdate={canUpdate}>
+        <MaterialForm
+          key={data.updatedAt}
+          material={data}
+          readOnly={!canUpdate}
+          financial={financial}
+          saving={update.isPending}
+          onSave={(payload) =>
+            update.mutateAsync({
+              ...payload,
+              expectedUpdatedAt: data.updatedAt,
+            })
+          }
+        />
+      </RoleFieldset>
     </FormPage>
   );
 }

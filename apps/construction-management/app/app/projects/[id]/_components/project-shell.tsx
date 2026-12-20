@@ -163,17 +163,20 @@ function ProjectFlash({ id }: { id: string }) {
 
 /**
  * The project shell (ADR CM-0020): a slim header with the Project's name,
- * status, Project Type, dates, a pin mark, Edit and the Project options,
- * and any message from the screen before. The Project's modules are in the
+ * status, Project Type, dates, a pin mark, Edit (for a member who may update
+ * the Project) and the Project options, and any message from the screen before. The Project's modules are in the
  * sidebar (`ProjectNavMenu`); on a phone, where the sidebar is a sheet, the
  * header also shows the logo. There is no Project home: opening a Project
  * lands on the first module in the menu.
  */
 export function ProjectShell({
   id,
+  canEdit,
   children,
 }: {
   id: string;
+  /** The member's Update flag on the Project, read by the layout. */
+  canEdit: boolean;
   children: ReactNode;
 }) {
   // Both reads start together; the header waits for the Project only.
@@ -183,8 +186,10 @@ export function ProjectShell({
   // keeps the header on screen (ADR-0047).
   return (
     <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col">
-      <Suspense fallback={<ProjectShellHeaderSkeleton id={id} />}>
-        <ProjectShellHeader id={id} />
+      <Suspense
+        fallback={<ProjectShellHeaderSkeleton id={id} canEdit={canEdit} />}
+      >
+        <ProjectShellHeader id={id} canEdit={canEdit} />
       </Suspense>
       {/* Read on each page, but not on the bare Project path, which only
           forwards to the first module: the message waits for that page. */}
@@ -196,7 +201,7 @@ export function ProjectShell({
   );
 }
 
-function ProjectShellHeader({ id }: { id: string }) {
+function ProjectShellHeader({ id, canEdit }: { id: string; canEdit: boolean }) {
   const { data: project } = useSuspenseQuery(projectQuery(id));
   const { data: home } = useQuery(projectHomeQuery(id));
   const dates = projectDates(project);
@@ -232,13 +237,15 @@ function ProjectShellHeader({ id }: { id: string }) {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            href={pageHref("/app/projects/[id]/edit", { id })}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <Pencil aria-hidden="true" />
-            Edit
-          </Link>
+          {canEdit ? (
+            <Link
+              href={pageHref("/app/projects/[id]/edit", { id })}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Pencil aria-hidden="true" />
+              Edit
+            </Link>
+          ) : null}
           {home == null ? null : (
             <ProjectOptions id={id} name={project.name} home={home} />
           )}

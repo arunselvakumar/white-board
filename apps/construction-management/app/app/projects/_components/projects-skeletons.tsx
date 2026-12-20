@@ -118,9 +118,15 @@ export function ProjectsHomeSkeleton() {
 
 /**
  * The project shell's header while the Project loads: the name and its
- * facts are bars, Edit is the real link.
+ * facts are bars, Edit is the real link for a member who may update it.
  */
-export function ProjectShellHeaderSkeleton({ id }: { id: string }) {
+export function ProjectShellHeaderSkeleton({
+  id,
+  canEdit,
+}: {
+  id: string;
+  canEdit: boolean;
+}) {
   return (
     <header className="border-b px-6 py-3">
       <div className="flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -135,13 +141,15 @@ export function ProjectShellHeaderSkeleton({ id }: { id: string }) {
           </h1>
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            href={pageHref("/app/projects/[id]/edit", { id })}
-            className={buttonVariants({ variant: "outline" })}
-          >
-            <Pencil aria-hidden="true" />
-            Edit
-          </Link>
+          {canEdit ? (
+            <Link
+              href={pageHref("/app/projects/[id]/edit", { id })}
+              className={buttonVariants({ variant: "outline" })}
+            >
+              <Pencil aria-hidden="true" />
+              Edit
+            </Link>
+          ) : null}
           <Skeleton className="size-9 rounded-md" />
         </div>
       </div>

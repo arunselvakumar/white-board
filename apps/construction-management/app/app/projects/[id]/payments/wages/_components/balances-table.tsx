@@ -45,7 +45,8 @@ export function BalancesTable({
   projectId: string;
   partyType: PaymentPartyType;
   period: BalancePeriod;
-  onPay: (row: PartyBalanceRow) => void;
+  /** Absent when the viewer may not pay. */
+  onPay?: (row: PartyBalanceRow) => void;
   onStatement: (row: PartyBalanceRow) => void;
 }) {
   const { data } = useSuspenseQuery(
@@ -84,9 +85,11 @@ export function BalancesTable({
                   {figure.label}
                 </TableHead>
               ))}
-              <TableHead className="w-20">
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {onPay == null ? null : (
+                <TableHead className="w-20">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -123,19 +126,21 @@ export function BalancesTable({
                     {money(row[figure.key])}
                   </TableCell>
                 ))}
-                <TableCell className="text-right">
-                  <Button
-                    type="button"
-                    size="sm"
-                    aria-label={`Pay ${row.name}`}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onPay(row);
-                    }}
-                  >
-                    Pay
-                  </Button>
-                </TableCell>
+                {onPay == null ? null : (
+                  <TableCell className="text-right">
+                    <Button
+                      type="button"
+                      size="sm"
+                      aria-label={`Pay ${row.name}`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onPay(row);
+                      }}
+                    >
+                      Pay
+                    </Button>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -150,7 +155,7 @@ export function BalancesTable({
                   {money(data.totals[figure.key])}
                 </TableCell>
               ))}
-              <TableCell />
+              {onPay == null ? null : <TableCell />}
             </TableRow>
           </TableFooter>
         </Table>
@@ -195,17 +200,19 @@ export function BalancesTable({
               >
                 Statement
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                className="flex-1"
-                aria-label={`Pay ${row.name}`}
-                onClick={() => {
-                  onPay(row);
-                }}
-              >
-                Pay
-              </Button>
+              {onPay == null ? null : (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="flex-1"
+                  aria-label={`Pay ${row.name}`}
+                  onClick={() => {
+                    onPay(row);
+                  }}
+                >
+                  Pay
+                </Button>
+              )}
             </div>
           </li>
         ))}

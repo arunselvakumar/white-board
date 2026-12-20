@@ -1,7 +1,7 @@
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import type { Metadata } from "next";
 
-import { viewerCan } from "@/app/app/_lib/viewer-can";
+import { viewerCan, viewerFlags } from "@/app/app/_lib/viewer-can";
 import { ProjectResourcesPage } from "@/app/app/projects/[id]/teams/_components/project-resources-page";
 import { RESOURCES_STEP } from "@/app/app/projects/_components/resources/resources-step";
 import { GET as listProjectEmployees } from "@/app/api/construction/projects/projects/[id]/resources/employees/route";
@@ -49,10 +49,10 @@ export default async function ProjectResourcesRoute({
     viewerCan("projects.project", "update", { projectId: id }),
     viewerCan("masters.labours", "read"),
     viewerCan("labour.labour", "transfer", { projectId: id }),
-    viewerCan("organization.team_members", "read"),
-    viewerCan("masters.contractors", "read"),
-    viewerCan("masters.suppliers", "read"),
-    viewerCan("masters.vendors", "read"),
+    viewerFlags("organization.team_members", ["read", "create"]),
+    viewerFlags("masters.contractors", ["read", "create"]),
+    viewerFlags("masters.suppliers", ["read", "create"]),
+    viewerFlags("masters.vendors", ["read", "create"]),
     prefetchRoute(queryClient, projectResourcesQuery(id), routes),
     prefetchRoute(queryClient, projectEmployeesQuery(id), routes),
   ]);
@@ -62,7 +62,18 @@ export default async function ProjectResourcesRoute({
         projectId={id}
         canEdit={canEdit}
         canReadEmployees={canReadEmployees}
-        canOpenSections={{ teamMembers, contractors, suppliers, vendors }}
+        canOpenSections={{
+          teamMembers: teamMembers.read,
+          contractors: contractors.read,
+          suppliers: suppliers.read,
+          vendors: vendors.read,
+        }}
+        canAddToSections={{
+          teamMembers: teamMembers.create,
+          contractors: contractors.create,
+          suppliers: suppliers.create,
+          vendors: vendors.create,
+        }}
         canTransfer={canTransfer}
         wizard={step === RESOURCES_STEP}
       />

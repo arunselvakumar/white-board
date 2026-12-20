@@ -194,9 +194,21 @@ function overridesToRequest(
  * salary, Configured or Not Set. Save All sends only the members changed here,
  * each with the version it loaded; a member someone else saved meanwhile is
  * named, not overwritten. Without Financial, amounts stay hidden and only the
- * other fields change.
+ * other fields change. Without `canSet` a Not Set member, and without
+ * `canChange` a Configured one, can only be read.
  */
-export function EmployeeSalaryGrid() {
+export function EmployeeSalaryGrid({
+  canSet,
+  canChange,
+  canAddStructure,
+}: {
+  /** Create: give a member their first salary. */
+  canSet: boolean;
+  /** Update: change a member's salary. */
+  canChange: boolean;
+  /** Create on Salary Structures. */
+  canAddStructure: boolean;
+}) {
   const { data } = useSuspenseQuery(employeeSalariesQuery);
   const queryClient = useQueryClient();
   const save = useSaveEmployeeSalaries();
@@ -342,6 +354,9 @@ export function EmployeeSalaryGrid() {
     }
   };
 
+  const canSave = canSet || canChange;
+  const canEdit = (item: EmployeeSalaryRowModel) =>
+    item.config == null ? canSet : canChange;
   const overridesRow = overridesFor == null ? null : items[overridesFor];
 
   return (
@@ -359,16 +374,26 @@ export function EmployeeSalaryGrid() {
           <EmptyState
             icon={ReceiptIcon}
             tone="green"
-            title="Add a salary structure first"
-            description="Members are paid by a salary structure. Add one, then come back to give each member theirs."
+            title={
+              canAddStructure
+                ? "Add a salary structure first"
+                : "No salary structures yet"
+            }
+            description={
+              canAddStructure
+                ? "Members are paid by a salary structure. Add one, then come back to give each member theirs."
+                : "Members are paid by a salary structure. Once one is added, each member can be given theirs here."
+            }
             className="bg-card border"
             actions={
-              <Link
-                href={`${SALARY_STRUCTURES_PATH}/new`}
-                className={buttonVariants()}
-              >
-                Add salary structure
-              </Link>
+              canAddStructure ? (
+                <Link
+                  href={`${SALARY_STRUCTURES_PATH}/new`}
+                  className={buttonVariants()}
+                >
+                  Add salary structure
+                </Link>
+              ) : undefined
             }
           />
         ) : (
@@ -395,24 +420,28 @@ export function EmployeeSalaryGrid() {
                   }}
                 />
               </InputGroup>
-              <div className="flex flex-wrap items-center gap-3">
-                <p role="status" className="text-muted-foreground text-sm">
-                  {dirtyIndexes.length > 0
-                    ? `${String(dirtyIndexes.length)} changed`
-                    : (saved ?? "")}
-                </p>
-                <Button
-                  type="submit"
-                  disabled={dirtyIndexes.length === 0 || save.isPending}
-                >
-                  {save.isPending ? "Saving…" : "Save All"}
-                </Button>
-              </div>
+              {canSave ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <p role="status" className="text-muted-foreground text-sm">
+                    {dirtyIndexes.length > 0
+                      ? `${String(dirtyIndexes.length)} changed`
+                      : (saved ?? "")}
+                  </p>
+                  <Button
+                    type="submit"
+                    disabled={dirtyIndexes.length === 0 || save.isPending}
+                  >
+                    {save.isPending ? "Saving…" : "Save All"}
+                  </Button>
+                </div>
+              ) : null}
             </div>
             {data.financial ? null : (
               <p className="text-muted-foreground text-sm">
-                Salary amounts are hidden. You can change structures, start
-                dates and statutory details of configured members.
+                Salary amounts are hidden.
+                {canChange
+                  ? " You can change structures, start dates and statutory details of configured members."
+                  : ""}
               </p>
             )}
             {formError == null ? null : (
@@ -449,6 +478,7 @@ export function EmployeeSalaryGrid() {
                     form={form}
                     structures={data.structures}
                     financial={data.financial}
+                    readOnly={!canEdit(item)}
                     dirty={anyTrue(dirtyRows[index])}
                     rowError={rowErrors[item.memberId]}
                     onOverrides={() => {
@@ -466,6 +496,7 @@ export function EmployeeSalaryGrid() {
         item={overridesRow ?? null}
         form={form}
         structures={data.structures}
+        readOnly={overridesRow != null && !canEdit(overridesRow)}
         onClose={() => {
           setOverridesFor(null);
         }}
@@ -482,6 +513,7 @@ function MemberRow({
   form,
   structures,
   financial,
+  readOnly,
   dirty,
   rowError,
   onOverrides,
@@ -491,6 +523,8 @@ function MemberRow({
   form: FormApi;
   structures: EmployeeSalariesModel["structures"];
   financial: boolean;
+  /** The viewer's Role can read it but not change it. */
+  readOnly: boolean;
   dirty: boolean;
   rowError: string | undefined;
   onOverrides: () => void;
@@ -498,7 +532,7 @@ function MemberRow({
   const errors = form.formState.errors.rows?.[index];
   const prefix = `employee-${item.memberId}`;
   // Without Financial a Not Set member cannot be given a base salary.
-  const locked = !financial && item.config == null;
+  const locked = item.config == null && (readOnly || !financial);
   const structureItems = structures
     .filter(
       (structure) =>
@@ -534,8 +568,9 @@ function MemberRow({
       </div>
       {locked ? (
         <p className="text-muted-foreground text-sm">
-          Not set. Someone with Financial access on Employee Management sets the
-          first salary.
+          {financial
+            ? "Not set."
+            : "Not set. Someone with Financial access on Employee Management sets the first salary."}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -550,6 +585,7 @@ function MemberRow({
                 <Select
                   items={structureItems}
                   value={field.value === "" ? null : field.value}
+                  disabled={readOnly}
                   onValueChange={(value) => {
                     if (value == null) return;
                     field.onChange(value);
@@ -598,6 +634,7 @@ function MemberRow({
                   aria-required
                   className="min-w-0 flex-1"
                   aria-invalid={errors?.base != null}
+                  disabled={readOnly}
                   {...form.register(`rows.${index}.base`)}
                 />
                 <Button
@@ -637,6 +674,7 @@ function MemberRow({
               type="date"
               className="h-10"
               aria-invalid={errors?.effectiveFrom != null}
+              disabled={readOnly}
               {...form.register(`rows.${index}.effectiveFrom`)}
             />
             <FieldError message={errors?.effectiveFrom?.message} />
@@ -650,6 +688,7 @@ function MemberRow({
                 <Select
                   items={GENDER_ITEMS}
                   value={field.value}
+                  disabled={readOnly}
                   onValueChange={(value) => {
                     if (value != null) field.onChange(value);
                   }}
@@ -691,6 +730,7 @@ function MemberRow({
               className="h-10"
               placeholder="12 digits"
               aria-invalid={errors?.uan != null}
+              disabled={readOnly}
               {...form.register(`rows.${index}.uan`)}
             />
             <FieldError message={errors?.uan?.message} />
@@ -703,6 +743,7 @@ function MemberRow({
               className="h-10"
               placeholder="10 digits"
               aria-invalid={errors?.esiIpNumber != null}
+              disabled={readOnly}
               {...form.register(`rows.${index}.esiIpNumber`)}
             />
             <FieldError message={errors?.esiIpNumber?.message} />
@@ -720,12 +761,14 @@ function OverridesDialog({
   item,
   form,
   structures,
+  readOnly,
   onClose,
 }: {
   index: number | null;
   item: EmployeeSalaryRowModel | null;
   form: FormApi;
   structures: EmployeeSalariesModel["structures"];
+  readOnly: boolean;
   onClose: () => void;
 }) {
   const structureId = useWatch({
@@ -749,8 +792,9 @@ function OverridesDialog({
           <DialogTitle>Component amounts</DialogTitle>
           <DialogDescription>
             {item?.name ?? "This member"}&apos;s own amount for a component, in
-            rupees or as a percentage of their base salary (like 12.5%). Leave
-            it empty to use {structure?.name ?? "the structure"}.
+            rupees or as a percentage of their base salary (like 12.5%).{" "}
+            {readOnly ? "Empty uses" : "Leave it empty to use"}{" "}
+            {structure?.name ?? "the structure"}.
           </DialogDescription>
         </DialogHeader>
         {index == null || structure == null ? (
@@ -776,6 +820,7 @@ function OverridesDialog({
                       inputMode="decimal"
                       placeholder="From the structure"
                       aria-invalid={errors?.overrides?.[component.id] != null}
+                      disabled={readOnly}
                       {...form.register(
                         `rows.${index}.overrides.${component.id}`,
                       )}

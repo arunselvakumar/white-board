@@ -5,6 +5,7 @@ import {
   paiseToRupees,
   rupeesToPaise,
 } from "@/components/money/money-input";
+import type { RecordActions } from "@/lib/record-actions";
 import {
   DEFAULT_BREAK_MINUTES,
   DEFAULT_WORKING_HOURS,
@@ -21,21 +22,24 @@ import type {
   MarkCompanyDayInput,
 } from "@/src/queries/labour-attendance";
 
+import { markingAccess, type MarkingAccess } from "./marking-access";
+
 /**
  * A row of the marking sheet: an Employee at one place. A Project's sheet
  * has one place; the company-wide sheet has every Project and none (ADR
  * CM-0057), so an Employee may have several rows.
  */
-export type MarkingRow = EmployeeSheetRow & {
-  /** Unique on the sheet; also in element ids. */
-  key: string;
-  /** The Employee, and the place when they have several rows. */
-  label: string;
-  /** Null: no Project. */
-  projectId: string | null;
-  /** The place to show; null on a Project's own sheet. */
-  place: { name: string; rows: number } | null;
-};
+export type MarkingRow = EmployeeSheetRow &
+  MarkingAccess & {
+    /** Unique on the sheet; also in element ids. */
+    key: string;
+    /** The Employee, and the place when they have several rows. */
+    label: string;
+    /** Null: no Project. */
+    projectId: string | null;
+    /** The place to show; null on a Project's own sheet. */
+    place: { name: string; rows: number } | null;
+  };
 
 export type MarkingSheet = Pick<
   EmployeeSheet,
@@ -47,7 +51,10 @@ export type MarkingSheet = Pick<
 /** Shown where a Project's name would be. */
 export const NO_PROJECT_NAME = "No Project";
 
-export function projectMarkingSheet(sheet: EmployeeSheet): MarkingSheet {
+export function projectMarkingSheet(
+  sheet: EmployeeSheet,
+  actions: RecordActions,
+): MarkingSheet {
   return {
     ...sheet,
     employees: sheet.employees.map((row) => ({
@@ -56,11 +63,15 @@ export function projectMarkingSheet(sheet: EmployeeSheet): MarkingSheet {
       label: row.name,
       projectId: sheet.projectId,
       place: null,
+      ...markingAccess(row, actions),
     })),
   };
 }
 
-export function companyMarkingSheet(sheet: CompanySheet): MarkingSheet {
+export function companyMarkingSheet(
+  sheet: CompanySheet,
+  actions: RecordActions,
+): MarkingSheet {
   return {
     ...sheet,
     employees: sheet.employees.map((row) => {
@@ -71,6 +82,7 @@ export function companyMarkingSheet(sheet: CompanySheet): MarkingSheet {
         label: row.places > 1 ? `${row.name}, ${name}` : row.name,
         projectId: row.project?.id ?? null,
         place: { name, rows: row.places },
+        ...markingAccess(row, actions),
       };
     }),
   };

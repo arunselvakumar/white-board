@@ -31,6 +31,7 @@ import { EmptyState } from "@repo/ui/components/empty-state";
 
 import { FormAlert } from "@/components/auth/form-alert";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
+import type { RecordActions } from "@/lib/record-actions";
 import { QueryHttpError } from "@/src/queries/http";
 import {
   billingAddressesQuery,
@@ -47,8 +48,12 @@ function messageOf(cause: unknown): string {
     : "Something went wrong. Please try again.";
 }
 
-/** The addresses Purchase Orders bill from. */
-export function BillingAddressesManager() {
+/** The addresses Purchase Orders bill from, changed as the Role allows. */
+export function BillingAddressesManager({
+  actions,
+}: {
+  actions: RecordActions;
+}) {
   const { data } = useSuspenseQuery(billingAddressesQuery);
   const queryClient = useQueryClient();
   const [editing, setEditing] = useState<BillingAddressItem | "new" | null>(
@@ -62,7 +67,7 @@ export function BillingAddressesManager() {
   const promote = useMutation({ mutationFn: makeDefaultBillingAddress });
   const others = data.items.length - 1;
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -73,7 +78,7 @@ export function BillingAddressesManager() {
       <Plus aria-hidden="true" />
       Add billing address
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -92,7 +97,11 @@ export function BillingAddressesManager() {
             icon={MapPinIcon}
             tone="teal"
             title="No billing addresses yet"
-            description="Add the address and GSTIN you bill from. The first one you add becomes the default on Purchase Orders."
+            description={
+              actions.create
+                ? "Add the address and GSTIN you bill from. The first one you add becomes the default on Purchase Orders."
+                : undefined
+            }
             className="bg-card border"
             actions={addButton}
           />
@@ -127,56 +136,64 @@ export function BillingAddressesManager() {
                     )}
                   </p>
                 </div>
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Actions for ${item.name}`}
-                      />
-                    }
-                  >
-                    <MoreHorizontal />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-40">
-                    <DropdownMenuItem
-                      onClick={() => {
-                        setError(undefined);
-                        setEditing(item);
-                      }}
+                {actions.update || actions.delete ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger
+                      render={
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label={`Actions for ${item.name}`}
+                        />
+                      }
                     >
-                      Edit
-                    </DropdownMenuItem>
-                    {!item.isDefault && (
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setError(undefined);
-                          promote.mutate(item.id, {
-                            onSuccess: () => void refresh(),
-                            onError: (cause) => {
-                              setError(messageOf(cause));
-                              void refresh();
-                            },
-                          });
-                        }}
-                      >
-                        Make default
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => {
-                        setError(undefined);
-                        setDeleting(item);
-                      }}
-                    >
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                      <MoreHorizontal />
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-40">
+                      {actions.update && (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setError(undefined);
+                            setEditing(item);
+                          }}
+                        >
+                          Edit
+                        </DropdownMenuItem>
+                      )}
+                      {actions.update && !item.isDefault && (
+                        <DropdownMenuItem
+                          onClick={() => {
+                            setError(undefined);
+                            promote.mutate(item.id, {
+                              onSuccess: () => void refresh(),
+                              onError: (cause) => {
+                                setError(messageOf(cause));
+                                void refresh();
+                              },
+                            });
+                          }}
+                        >
+                          Make default
+                        </DropdownMenuItem>
+                      )}
+                      {actions.update && actions.delete && (
+                        <DropdownMenuSeparator />
+                      )}
+                      {actions.delete && (
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onClick={() => {
+                            setError(undefined);
+                            setDeleting(item);
+                          }}
+                        >
+                          Delete
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
               </li>
             ))}
           </ul>

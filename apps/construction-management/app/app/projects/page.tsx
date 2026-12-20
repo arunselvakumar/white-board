@@ -9,6 +9,7 @@ import { PROJECTS_API, projectsQuery } from "@/src/queries/projects";
 import { getQueryClient } from "@/src/queries/query-client";
 import { prefetchRoute } from "@/src/queries/route-fetch";
 
+import { viewerFlags } from "../_lib/viewer-can";
 import { viewerHomePath } from "../_lib/viewer-home";
 
 export const metadata: Metadata = { title: "Projects" };
@@ -25,13 +26,16 @@ export default async function ProjectsPage() {
   if (home !== APP_HOME) redirect(home);
 
   const queryClient = getQueryClient();
-  await prefetchRoute(queryClient, projectsQuery, {
-    [PROJECTS_API]: listProjects,
-  });
+  const [can] = await Promise.all([
+    viewerFlags("projects.project", ["create", "update"]),
+    prefetchRoute(queryClient, projectsQuery, {
+      [PROJECTS_API]: listProjects,
+    }),
+  ]);
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <ProjectsHome />
+      <ProjectsHome canCreate={can.create} canUpdate={can.update} />
     </HydrationBoundary>
   );
 }

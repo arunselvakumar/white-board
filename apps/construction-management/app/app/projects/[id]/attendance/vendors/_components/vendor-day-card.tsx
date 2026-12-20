@@ -30,6 +30,7 @@ import { Input } from "@repo/ui/components/input";
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { formatPaise } from "@/components/money/money-input";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   useClearVendorDay,
@@ -60,7 +61,26 @@ function money(paise: number | null): string {
   return paise == null ? "—" : formatPaise(paise);
 }
 
-/** Recorded lines, read-only (a vendor that left the Project or was deactivated). */
+/** What the viewer may do on the vendor's own page (`masters.vendors`). */
+export type VendorAccess = { read: boolean; update: boolean };
+
+/** Why nobody can record the vendor's day. */
+function closedText(row: VendorAttendanceGridRow, canEdit: boolean): string {
+  if (!row.hasRateCard)
+    return canEdit
+      ? "No rate card yet. Add a shift with Labour Category rates to record attendance."
+      : "No rate card yet, so attendance cannot be recorded.";
+  if (!row.isActive)
+    return canEdit
+      ? "Inactive. Activate the vendor to record attendance."
+      : "Inactive.";
+  return "No longer on this Project.";
+}
+
+/**
+ * Recorded lines, read-only: a vendor that left the Project or was
+ * deactivated, or a viewer whose Role can't change the day.
+ */
 function RecordedLines({ day }: { day: VendorAttendanceDay }) {
   return (
     <ul className="divide-y text-sm">
@@ -220,15 +240,20 @@ function LineInputs({
 /**
  * One vendor's day: per shift, a row per Labour Category on the
  * rate card with Full day, Half day and OT hours, the pay preview (the
- * server prices it again), Save, Clear day and Copy yesterday.
+ * server prices it again), Save, Clear day and Copy yesterday, as the Role
+ * allows: a new day needs Create, a recorded one Update, Clear day Delete.
  */
 export function VendorDayCard({
   projectId,
+  actions,
+  vendor,
   date,
   row,
   yesterday,
 }: {
   projectId: string;
+  actions: RecordActions;
+  vendor: VendorAccess;
   date: string;
   row: VendorAttendanceGridRow;
   /** The vendor's previous-day lines, for "Copy yesterday". */
@@ -254,26 +279,31 @@ export function VendorDayCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refill only when the stored day changes
   }, [recordedAt, reset]);
 
-  if (!row.canRecord) {
+  const mayRecord = day == null ? actions.create : actions.update;
+  if (!row.canRecord || !mayRecord) {
     return (
       <Card>
         <CardHeader>
           <CardTitle>{row.vendorName}</CardTitle>
           <CardDescription>
-            {!row.hasRateCard
-              ? "No rate card yet. Add a shift with Labour Category rates to record attendance."
-              : !row.isActive
-                ? "Inactive. Activate the vendor to record attendance."
-                : "No longer on this Project."}
+            {!row.canRecord ? (
+              closedText(row, vendor.update)
+            ) : day == null ? (
+              "Not recorded"
+            ) : (
+              <Badge variant="secondary">Recorded</Badge>
+            )}
           </CardDescription>
-          <CardAction>
-            <Link
-              href={vendorEditPath(row.vendorId)}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              {row.hasRateCard ? "Open vendor" : "Add rate card"}
-            </Link>
-          </CardAction>
+          {!row.canRecord && (row.hasRateCard ? vendor.read : vendor.update) ? (
+            <CardAction>
+              <Link
+                href={vendorEditPath(row.vendorId)}
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
+                {row.hasRateCard ? "Open vendor" : "Add rate card"}
+              </Link>
+            </CardAction>
+          ) : null}
         </CardHeader>
         {day == null ? null : (
           <>
@@ -284,15 +314,17 @@ export function VendorDayCard({
               <span className="font-medium tabular-nums">
                 {money(day.totalPay)}
               </span>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => {
-                  setClearing(true);
-                }}
-              >
-                Clear day
-              </Button>
+              {actions.delete ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setClearing(true);
+                  }}
+                >
+                  Clear day
+                </Button>
+              ) : null}
             </CardFooter>
             <ClearDayDialog
               open={clearing}
@@ -431,7 +463,7 @@ export function VendorDayCard({
             )}
           </span>
           <div className="flex gap-2">
-            {day == null ? null : (
+            {day == null || !actions.delete ? null : (
               <Button
                 type="button"
                 variant="outline"

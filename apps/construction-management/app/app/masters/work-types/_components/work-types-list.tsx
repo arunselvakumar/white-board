@@ -6,9 +6,11 @@ import { Plus } from "lucide-react";
 import { Suspense, useMemo, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
+import { cn } from "@repo/ui/lib/utils";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   useWorkTypeCommand,
@@ -33,8 +35,13 @@ function errorMessage(error: unknown): string {
   return fieldForCode(error, {}).message;
 }
 
-/** "3 Materials" under a Work Type's name. */
-function detailsOf(item: WorkTypeItem): string {
+/**
+ * "3 Materials" under a Work Type's name; their names when the viewer can't
+ * open Edit to read them.
+ */
+function detailsOf(item: WorkTypeItem, canUpdate: boolean): string {
+  if (!canUpdate && item.materials.length > 0)
+    return item.materials.map((material) => material.name).join(", ");
   const count = item.materials.length;
   return count === 0
     ? "No Materials"
@@ -44,28 +51,33 @@ function detailsOf(item: WorkTypeItem): string {
 /**
  * Search by name, Add, and per row Edit / Disable / Enable /
  * Delete. The Default Work Type (RCC) is edited for its Materials only and
- * never deleted; disabled rows stay listed, muted.
+ * never deleted; disabled rows stay listed, muted. Each action shows only
+ * when the Role allows it.
  */
-export function WorkTypesList() {
+export function WorkTypesList({ actions }: { actions: RecordActions }) {
   return (
     <Suspense
       fallback={
         <MasterListPageSkeleton
           title="Work Types"
           meta={WORK_TYPES_META}
-          actions={<MasterAddButtonSkeleton label="Add Work Type" />}
+          actions={
+            actions.create ? (
+              <MasterAddButtonSkeleton label="Add Work Type" />
+            ) : undefined
+          }
           details
         />
       }
     >
-      <WorkTypesListContent />
+      <WorkTypesListContent actions={actions} />
     </Suspense>
   );
 }
 
 const WORK_TYPES_META = "What crews do, with the Materials they use.";
 
-function WorkTypesListContent() {
+function WorkTypesListContent({ actions }: { actions: RecordActions }) {
   const { data } = useSuspenseQuery(workTypesQuery());
   const command = useWorkTypeCommand();
   const [query, setQuery] = useState("");
@@ -82,7 +94,7 @@ function WorkTypesListContent() {
       .sort((a, b) => byName.compare(a.name, b.name));
   }, [data.items, query]);
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -92,7 +104,7 @@ function WorkTypesListContent() {
       <Plus aria-hidden="true" />
       Add Work Type
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -108,7 +120,11 @@ function WorkTypesListContent() {
             icon={HammerIcon}
             tone="orange"
             title="No Work Types yet"
-            description="Add the kinds of work your crews do, like Column casting or Plastering."
+            description={
+              actions.create
+                ? "Add the kinds of work your crews do, like Column casting or Plastering."
+                : undefined
+            }
             action={addButton}
           />
         ) : (
@@ -136,8 +152,13 @@ function WorkTypesListContent() {
                     key={item.id}
                     name={item.name}
                     details={
-                      <p className="text-muted-foreground truncate text-sm">
-                        {detailsOf(item)}
+                      <p
+                        className={cn(
+                          "text-muted-foreground text-sm",
+                          actions.update && "truncate",
+                        )}
+                      >
+                        {detailsOf(item, actions.update)}
                       </p>
                     }
                     isSeed={item.isSeed}
@@ -148,25 +169,33 @@ function WorkTypesListContent() {
                       command.variables.id === item.id
                     }
                     editLabel="Edit"
-                    onEdit={() => {
-                      setEditing(item);
-                    }}
-                    onToggle={() => {
-                      setListError(undefined);
-                      command.mutate(
-                        {
-                          kind: item.disabled ? "enable" : "disable",
-                          id: item.id,
-                        },
-                        {
-                          onError: (error) => {
-                            setListError(errorMessage(error));
-                          },
-                        },
-                      );
-                    }}
+                    onEdit={
+                      actions.update
+                        ? () => {
+                            setEditing(item);
+                          }
+                        : undefined
+                    }
+                    onToggle={
+                      actions.update
+                        ? () => {
+                            setListError(undefined);
+                            command.mutate(
+                              {
+                                kind: item.disabled ? "enable" : "disable",
+                                id: item.id,
+                              },
+                              {
+                                onError: (error) => {
+                                  setListError(errorMessage(error));
+                                },
+                              },
+                            );
+                          }
+                        : undefined
+                    }
                     onDelete={
-                      item.isSeed
+                      item.isSeed || !actions.delete
                         ? undefined
                         : () => {
                             setDeleteError(undefined);

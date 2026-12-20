@@ -140,15 +140,18 @@ const STATS: readonly {
 type ProjectItem = ProjectList["items"][number];
 
 /**
- * A Project's kebab on the Projects home: Pin / Unpin, Edit, Change colour
- * (the palette of the Project form, ADR CM-0026 §5) and Hide modules, in a
- * square tinted with the folder's colour.
+ * A Project's kebab on the Projects home: Pin / Unpin for everyone, then,
+ * for a member who may update Projects, Edit, Change colour (the palette of
+ * the Project form, ADR CM-0026 §5) and Hide modules, in a square tinted
+ * with the folder's colour.
  */
 function ProjectFolderMenu({
   project,
+  canUpdate,
   className,
 }: {
   project: ProjectItem;
+  canUpdate: boolean;
   className: string;
 }) {
   const router = useRouter();
@@ -185,53 +188,57 @@ function ProjectFolderMenu({
             )}
             {project.pinned ? "Unpin" : "Pin to top"}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onClick={() => {
-              router.push(
-                pageHref("/app/projects/[id]/edit", { id: project.id }),
-              );
-            }}
-          >
-            <Pencil aria-hidden="true" />
-            Edit
-          </DropdownMenuItem>
-          <DropdownMenuSub>
-            <DropdownMenuSubTrigger>
-              <Palette aria-hidden="true" />
-              Change colour
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent aria-label="Colour">
-              <DropdownMenuRadioGroup
-                value={project.color}
-                onValueChange={(color: ProjectColor) => {
-                  if (color !== project.color)
-                    setColor.mutate({ id: project.id, color });
+          {canUpdate ? (
+            <>
+              <DropdownMenuItem
+                onClick={() => {
+                  router.push(
+                    pageHref("/app/projects/[id]/edit", { id: project.id }),
+                  );
                 }}
               >
-                {PROJECT_COLORS.map((color) => (
-                  <DropdownMenuRadioItem key={color.key} value={color.key}>
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        "size-4 shrink-0 rounded-full border border-black/10 dark:border-white/15",
-                        PROJECT_FOLDER_TINTS[color.key].swatch,
-                      )}
-                    />
-                    {color.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={() => {
-              setHiding(true);
-            }}
-          >
-            <EyeOff aria-hidden="true" />
-            Hide modules
-          </DropdownMenuItem>
+                <Pencil aria-hidden="true" />
+                Edit
+              </DropdownMenuItem>
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Palette aria-hidden="true" />
+                  Change colour
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent aria-label="Colour">
+                  <DropdownMenuRadioGroup
+                    value={project.color}
+                    onValueChange={(color: ProjectColor) => {
+                      if (color !== project.color)
+                        setColor.mutate({ id: project.id, color });
+                    }}
+                  >
+                    {PROJECT_COLORS.map((color) => (
+                      <DropdownMenuRadioItem key={color.key} value={color.key}>
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "size-4 shrink-0 rounded-full border border-black/10 dark:border-white/15",
+                            PROJECT_FOLDER_TINTS[color.key].swatch,
+                          )}
+                        />
+                        {color.label}
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={() => {
+                  setHiding(true);
+                }}
+              >
+                <EyeOff aria-hidden="true" />
+                Hide modules
+              </DropdownMenuItem>
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       {hiding ? (
@@ -256,10 +263,12 @@ function ClientGroupSection({
   id,
   clientName,
   projects,
+  canUpdate,
 }: {
   id: string;
   clientName: string | null;
   projects: readonly ProjectItem[];
+  canUpdate: boolean;
 }) {
   const name = clientName ?? "Uncategorised";
   const Icon = clientName == null ? FolderOpen : UserRound;
@@ -290,7 +299,11 @@ function ClientGroupSection({
             project={project}
             href={projectPath(project.id)}
             menu={(chip) => (
-              <ProjectFolderMenu project={project} className={chip} />
+              <ProjectFolderMenu
+                project={project}
+                canUpdate={canUpdate}
+                className={chip}
+              />
             )}
           />
         ))}
@@ -306,9 +319,16 @@ function ClientGroupSection({
  * `?status=`), the member's pinned Projects first in each group. The Owner
  * sees every Project; a Member those assigned to them. A Company with no
  * Projects sees the same page with every figure at 0 and the empty state in
- * place of the list.
+ * place of the list. New Project, and changing a Project from its folder,
+ * show only to a member whose Role allows them.
  */
-export function ProjectsHome() {
+export function ProjectsHome({
+  canCreate,
+  canUpdate,
+}: {
+  canCreate: boolean;
+  canUpdate: boolean;
+}) {
   const { data } = useSuspenseQuery(projectsQuery);
   const [filter, setFilter] = useQueryState("status", statusFilter);
   const groupId = useId();
@@ -323,7 +343,9 @@ export function ProjectsHome() {
         <PageHeader
           title="Projects"
           meta="Every site your Company builds: labour, attendance and payments are kept per Project."
-          actions={data.counts.all > 0 ? newProjectLink() : undefined}
+          actions={
+            canCreate && data.counts.all > 0 ? newProjectLink() : undefined
+          }
         />
         <CheckInBanner />
         <div className="@container">
@@ -368,8 +390,14 @@ export function ProjectsHome() {
               tone="blue"
               size="md"
               title="No Projects yet"
-              description="Add your first Project to start recording labour, attendance and payments on site."
-              actions={newProjectLink("Add your first Project")}
+              description={
+                canCreate
+                  ? "Add your first Project to start recording labour, attendance and payments on site."
+                  : "The Projects you are assigned to show here."
+              }
+              actions={
+                canCreate ? newProjectLink("Add your first Project") : undefined
+              }
             />
           ) : items.length === 0 ? (
             <EmptyState
@@ -391,6 +419,7 @@ export function ProjectsHome() {
                   id={`${groupId}-${String(index)}`}
                   clientName={group.clientName}
                   projects={group.projects}
+                  canUpdate={canUpdate}
                 />
               ))}
             </div>

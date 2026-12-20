@@ -32,6 +32,7 @@ import {
   wageDefaults,
 } from "@/app/app/staff/_components/wage-schema";
 import { FormAlert } from "@/components/auth/form-alert";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import { STAFF_PATH } from "@/lib/staff-nav";
 import { teamMemberAttendanceQuery } from "@/src/queries/person-attendance";
@@ -98,14 +99,23 @@ function passwordNotice(outcome: TeamMember & PasswordOutcome): Notice {
  * CM-0051) and Role tabs (Projects are set from the Project's
  * Resources), the tab kept in the address
  * (`?tab=attendance`), and from the header Set a new password and the
- * invitation.
+ * invitation. Without `canUpdate` it can only be read.
  */
 export function EditTeamMember({
   id,
+  canUpdate,
+  canInvite: mayInvite,
+  canAddRole,
   canSeeSalary,
   canSeeAttendance,
 }: {
   id: string;
+  /** Update on Staff: their details, Role and password. */
+  canUpdate: boolean;
+  /** Create on Staff: sending the invitation again. */
+  canInvite: boolean;
+  /** Role Management Create. */
+  canAddRole: boolean;
   /** Financial on Staff (ADR CM-0032). */
   canSeeSalary: boolean;
   /** HRMS Attendance Read (ADR CM-0051 §5): without it the tab says so. */
@@ -164,7 +174,11 @@ export function EditTeamMember({
   });
 
   const canInvite =
-    !member.isOwner && member.status !== "active" && member.email != null;
+    mayInvite &&
+    !member.isOwner &&
+    member.status !== "active" &&
+    member.email != null;
+  const canSetPassword = canUpdate && member.canSetPassword;
   const roleChanged = roleId != null && roleId !== member.role?.id;
 
   return (
@@ -181,7 +195,7 @@ export function EditTeamMember({
             </span>
           }
           actions={
-            member.canSetPassword || canInvite ? (
+            canSetPassword || canInvite ? (
               <>
                 {canInvite && (
                   <Button
@@ -198,7 +212,7 @@ export function EditTeamMember({
                       : "Send invitation"}
                   </Button>
                 )}
-                {member.canSetPassword && (
+                {canSetPassword && (
                   <Button
                     type="button"
                     variant="outline"
@@ -261,46 +275,57 @@ export function EditTeamMember({
           </TabsList>
 
           <TabsContent value="details">
-            <form
-              noValidate
-              className="space-y-6"
-              onSubmit={(event) => {
-                void form.handleSubmit(async (values) => {
-                  try {
-                    await details.mutateAsync(values);
-                  } catch (error) {
-                    const { field, message } = fieldForCode(
-                      error,
-                      detailErrorFields(values),
-                    );
-                    if (field == null) form.setError("root", { message });
-                    else
-                      form.setError(field, { message }, { shouldFocus: true });
-                  }
-                })(event);
-              }}
-            >
-              <TeamMemberDetailsFields
-                form={form}
-                masked={{
-                  aadhaar: member.aadhaarMasked,
-                  pan: member.panMasked,
+            <RoleFieldset canUpdate={canUpdate}>
+              <form
+                noValidate
+                className="space-y-6"
+                onSubmit={(event) => {
+                  void form.handleSubmit(async (values) => {
+                    try {
+                      await details.mutateAsync(values);
+                    } catch (error) {
+                      const { field, message } = fieldForCode(
+                        error,
+                        detailErrorFields(values),
+                      );
+                      if (field == null) form.setError("root", { message });
+                      else
+                        form.setError(
+                          field,
+                          { message },
+                          { shouldFocus: true },
+                        );
+                    }
+                  })(event);
                 }}
-                mobileLocked={member.mobileLocked}
-                canSeeSalary={canSeeSalary}
-              />
-              <FormAlert message={form.formState.errors.root?.message} />
-              {details.isSuccess && !form.formState.isDirty && (
-                <p role="status" className="text-muted-foreground text-sm">
-                  Saved.
-                </p>
-              )}
-              <div className="flex justify-end">
-                <Button type="submit" disabled={details.isPending}>
-                  {details.isPending ? "Saving…" : "Save details"}
-                </Button>
-              </div>
-            </form>
+              >
+                <TeamMemberDetailsFields
+                  form={form}
+                  masked={{
+                    aadhaar: member.aadhaarMasked,
+                    pan: member.panMasked,
+                  }}
+                  mobileLocked={member.mobileLocked}
+                  canSeeSalary={canSeeSalary}
+                  readOnly={!canUpdate}
+                />
+                <FormAlert message={form.formState.errors.root?.message} />
+                {details.isSuccess && !form.formState.isDirty && (
+                  <p role="status" className="text-muted-foreground text-sm">
+                    Saved.
+                  </p>
+                )}
+                {canUpdate ? (
+                  <div className="flex justify-end">
+                    <Button type="submit" disabled={details.isPending}>
+                      {details.isPending ? "Saving…" : "Save details"}
+                    </Button>
+                  </div>
+                ) : (
+                  <ViewOnlyNote />
+                )}
+              </form>
+            </RoleFieldset>
           </TabsContent>
 
           <TabsContent value="attendance">
@@ -328,6 +353,8 @@ export function EditTeamMember({
                   id="member-role"
                   roles={roles}
                   value={roleId}
+                  disabled={!canUpdate}
+                  canAddRole={canAddRole}
                   onChange={(next) => {
                     setRoleId(next);
                     role.reset();
@@ -345,23 +372,27 @@ export function EditTeamMember({
                     Role saved. It applies from their next request.
                   </p>
                 )}
-                <div className="flex justify-end">
-                  <Button
-                    type="button"
-                    disabled={!roleChanged || role.isPending}
-                    onClick={() => {
-                      if (roleId != null) role.mutate(roleId);
-                    }}
-                  >
-                    {role.isPending ? "Saving…" : "Save Role"}
-                  </Button>
-                </div>
+                {canUpdate ? (
+                  <div className="flex justify-end">
+                    <Button
+                      type="button"
+                      disabled={!roleChanged || role.isPending}
+                      onClick={() => {
+                        if (roleId != null) role.mutate(roleId);
+                      }}
+                    >
+                      {role.isPending ? "Saving…" : "Save Role"}
+                    </Button>
+                  </div>
+                ) : (
+                  <ViewOnlyNote />
+                )}
               </>
             )}
           </TabsContent>
         </Tabs>
       </div>
-      {member.canSetPassword && (
+      {canSetPassword && (
         <SetPasswordDialog
           member={member}
           open={settingPassword}

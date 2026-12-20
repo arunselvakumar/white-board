@@ -92,6 +92,7 @@ function ResourceCard({
   lines,
   canEdit,
   canOpen,
+  canAdd,
 }: {
   projectId: string;
   section: ResourceSectionInfo;
@@ -99,6 +100,8 @@ function ResourceCard({
   canEdit: boolean;
   /** The viewer may read the menu the section's pages belong to. */
   canOpen: boolean;
+  /** The viewer may add a new one in that menu. */
+  canAdd: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const assigned = lines.filter((line) => !("isOwner" in line && line.isOwner));
@@ -144,11 +147,13 @@ function ResourceCard({
           title={`No ${section.title} on this Project`}
           description={
             canEdit
-              ? `Choose them with Edit, or add a new ${section.singular} in ${section.area}.`
+              ? canAdd
+                ? `Choose them with Edit, or add a new ${section.singular} in ${section.area}.`
+                : "Choose them with Edit."
               : `Nobody has put ${section.title} on this Project yet.`
           }
           actions={
-            canEdit ? (
+            canEdit && canAdd ? (
               <Link
                 href={section.addPath}
                 className={buttonVariants({ variant: "outline" })}
@@ -177,6 +182,7 @@ function ResourceCard({
           projectId={projectId}
           section={section}
           assigned={assigned}
+          canAdd={canAdd}
           open={editing}
           onOpenChange={setEditing}
         />
@@ -196,6 +202,8 @@ export type ResourcesAccess = {
    * Suppliers, Vendors): their rows open those pages.
    */
   canOpenSections?: Partial<Record<ResourceSection, boolean>>;
+  /** Create on the same menus: the empty states offer to add a new one. */
+  canAddToSections?: Partial<Record<ResourceSection, boolean>>;
   /** Transfer on the Project's Employees (`labour.labour`). */
   canTransfer?: boolean;
 };
@@ -212,6 +220,7 @@ export function ProjectResourcesPage({
   canEdit,
   canReadEmployees = false,
   canOpenSections = {},
+  canAddToSections = {},
   canTransfer = false,
   wizard = false,
 }: ResourcesAccess & {
@@ -247,6 +256,7 @@ export function ProjectResourcesPage({
             lines={data[section.key]}
             canEdit={canEdit}
             canOpen={canOpenSections[section.key] ?? false}
+            canAdd={canAddToSections[section.key] ?? false}
           />
         ))}
       </div>

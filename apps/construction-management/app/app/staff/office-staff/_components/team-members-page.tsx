@@ -47,6 +47,7 @@ import { cn } from "@repo/ui/lib/utils";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
+import type { RecordActions } from "@/lib/record-actions";
 import { STAFF_PATH, staffCount, staffPath } from "@/lib/staff-nav";
 import { QueryHttpError } from "@/src/queries/http";
 import {
@@ -83,10 +84,10 @@ const STATUS_TABS: FilterTab<TeamMemberListFilter["status"]>[] =
  * status tabs, their Role and row actions.
  */
 export function TeamMembersPage({
-  canAdd = true,
+  actions,
 }: {
-  /** Team Members Create; without it there is no Add Staff. */
-  canAdd?: boolean;
+  /** Each action shows only when the Role allows it. */
+  actions: RecordActions;
 }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<TeamMemberListFilter["status"]>("all");
@@ -102,7 +103,7 @@ export function TeamMembersPage({
           title="Office Staff"
           meta="Your team, how they sign in, and the Role that decides what each one may do."
           actions={
-            canAdd ? (
+            actions.create ? (
               <Link href={`${STAFF_PATH}/new`} className={buttonVariants()}>
                 <Plus />
                 Add Staff
@@ -142,6 +143,7 @@ export function TeamMembersPage({
         </div>
         <Suspense fallback={<TeamMemberRowsSkeleton />}>
           <TeamMemberRows
+            actions={actions}
             filter={{ search: deferredSearch, status, cursor }}
             onPage={(next) => {
               startTransition(() => {
@@ -165,11 +167,84 @@ function contactLine(member: TeamMember): string {
   return [member.mobile, member.email].filter(Boolean).join(" · ");
 }
 
+/** A member's row menu, in order; inviting is adding, so it needs Create. */
+function rowActions(member: TeamMember, actions: RecordActions) {
+  return {
+    share:
+      actions.create &&
+      member.status === "joining_pending" &&
+      member.invitePath != null &&
+      member.email != null,
+    inviteAgain:
+      actions.create && member.status === "rejected" && member.email != null,
+    edit: actions.update,
+    remove: actions.delete,
+  };
+}
+
+function TeamMemberRowMenu({
+  member,
+  actions,
+  onShare,
+  onInviteAgain,
+  onRemove,
+}: {
+  member: TeamMember;
+  actions: RecordActions;
+  onShare: () => void;
+  onInviteAgain: () => void;
+  onRemove: () => void;
+}) {
+  const items = rowActions(member, actions);
+  // The Owner has no actions; a blank keeps the Role column lined up.
+  if (member.isOwner || !Object.values(items).some(Boolean))
+    return <span aria-hidden="true" className="size-8 shrink-0" />;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={`Actions for ${member.name}`}
+          />
+        }
+      >
+        <MoreHorizontal />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {items.share && (
+          <DropdownMenuItem onClick={onShare}>
+            Share invite link
+          </DropdownMenuItem>
+        )}
+        {items.inviteAgain && (
+          <DropdownMenuItem onClick={onInviteAgain}>
+            Invite again
+          </DropdownMenuItem>
+        )}
+        {items.edit && (
+          <DropdownMenuItem render={<Link href={staffPath(member.id)} />}>
+            Edit
+          </DropdownMenuItem>
+        )}
+        {items.remove && (
+          <DropdownMenuItem variant="destructive" onClick={onRemove}>
+            Delete
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function TeamMemberRows({
+  actions,
   filter,
   onPage,
   className,
 }: {
+  actions: RecordActions;
   filter: TeamMemberListFilter;
   onPage: (cursor: TeamMemberListFilter["cursor"]) => void;
   className?: string;
@@ -207,11 +282,13 @@ function TeamMemberRows({
         description={
           filtered
             ? "Try another name or status."
-            : "Add your office staff, store keepers and accountants. Invite them by email, or set a password so they sign in with their mobile."
+            : actions.create
+              ? "Add your office staff, store keepers and accountants. Invite them by email, or set a password so they sign in with their mobile."
+              : undefined
         }
         className="bg-card border"
         actions={
-          filtered ? undefined : (
+          filtered || !actions.create ? undefined : (
             <Link href={`${STAFF_PATH}/new`} className={buttonVariants()}>
               <Plus />
               Add Staff
@@ -262,58 +339,19 @@ function TeamMemberRows({
               <p className="hidden w-40 shrink-0 truncate text-sm sm:block">
                 {roleLabel(member)}
               </p>
-              {member.isOwner ? (
-                <span aria-hidden="true" className="size-8 shrink-0" />
-              ) : (
-                <DropdownMenu>
-                  <DropdownMenuTrigger
-                    render={
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label={`Actions for ${member.name}`}
-                      />
-                    }
-                  >
-                    <MoreHorizontal />
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    {member.status === "joining_pending" &&
-                      member.invitePath != null &&
-                      member.email != null && (
-                        <DropdownMenuItem
-                          onClick={() => {
-                            setSharing(member);
-                          }}
-                        >
-                          Share invite link
-                        </DropdownMenuItem>
-                      )}
-                    {member.status === "rejected" && member.email != null && (
-                      <DropdownMenuItem
-                        onClick={() => {
-                          resend.mutate(member.id);
-                        }}
-                      >
-                        Invite again
-                      </DropdownMenuItem>
-                    )}
-                    <DropdownMenuItem
-                      render={<Link href={staffPath(member.id)} />}
-                    >
-                      Edit
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      variant="destructive"
-                      onClick={() => {
-                        setRemoving(member);
-                      }}
-                    >
-                      Delete
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
+              <TeamMemberRowMenu
+                member={member}
+                actions={actions}
+                onShare={() => {
+                  setSharing(member);
+                }}
+                onInviteAgain={() => {
+                  resend.mutate(member.id);
+                }}
+                onRemove={() => {
+                  setRemoving(member);
+                }}
+              />
             </li>
           ))}
         </ul>

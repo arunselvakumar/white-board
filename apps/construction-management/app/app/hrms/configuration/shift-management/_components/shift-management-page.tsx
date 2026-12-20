@@ -107,9 +107,9 @@ function HistoryDialog({
 /**
  * Every Team Member's shift or rotation today, what is planned, and the
  * history; select members and assign a shift or a rotation from a date, until
- * changed. Menu `hrms.shifts`.
+ * changed. Without `canAssign` it can only be read. Menu `hrms.shifts`.
  */
-export function ShiftManagementPage() {
+export function ShiftManagementPage({ canAssign }: { canAssign: boolean }) {
   const { data } = useSuspenseQuery(hrmsShiftAssignmentsQuery);
   const { data: shifts } = useSuspenseQuery(hrmsShiftTemplatesQuery);
   const { data: rotations } = useSuspenseQuery(hrmsRotationTemplatesQuery);
@@ -141,7 +141,7 @@ export function ShiftManagementPage() {
           icon={ClockIcon}
           tone="teal"
           title="No active shifts or rotations"
-          description="Everyone works the standard day from HRMS Settings. Add a shift or a rotation first, then assign it here."
+          description={`Everyone works the standard day from HRMS Settings.${canAssign ? " Add a shift or a rotation first, then assign it here." : ""}`}
           action={
             <Link
               href={`${HRMS_PATH}/configuration/shifts`}
@@ -167,19 +167,21 @@ export function ShiftManagementPage() {
       title="Shift Management"
       description="Who works which shift or rotation, until changed. Members without one work the standard day from HRMS Settings."
       actions={
-        <Button
-          type="button"
-          disabled={chosen.length === 0}
-          onClick={() => {
-            setNotice("");
-            setAssigning(true);
-          }}
-        >
-          <CalendarClock aria-hidden="true" />
-          {chosen.length === 0
-            ? "Assign shift"
-            : `Assign shift (${String(chosen.length)})`}
-        </Button>
+        canAssign ? (
+          <Button
+            type="button"
+            disabled={chosen.length === 0}
+            onClick={() => {
+              setNotice("");
+              setAssigning(true);
+            }}
+          >
+            <CalendarClock aria-hidden="true" />
+            {chosen.length === 0
+              ? "Assign shift"
+              : `Assign shift (${String(chosen.length)})`}
+          </Button>
+        ) : undefined
       }
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -188,15 +190,17 @@ export function ShiftManagementPage() {
           value={query}
           onChange={setQuery}
         />
-        <Label className="flex items-center gap-2 font-normal">
-          <Checkbox
-            checked={allShown}
-            onCheckedChange={(next) => {
-              for (const item of shown) toggle(item.member.memberId, next);
-            }}
-          />
-          Select all shown
-        </Label>
+        {canAssign ? (
+          <Label className="flex items-center gap-2 font-normal">
+            <Checkbox
+              checked={allShown}
+              onCheckedChange={(next) => {
+                for (const item of shown) toggle(item.member.memberId, next);
+              }}
+            />
+            Select all shown
+          </Label>
+        ) : null}
       </div>
       <p role="status" className="text-muted-foreground text-sm">
         {notice}
@@ -220,17 +224,25 @@ export function ShiftManagementPage() {
                 key={item.member.memberId}
                 className="flex items-center gap-3 px-4 py-3"
               >
-                <Checkbox
-                  id={id}
-                  checked={chosen.includes(item.member.memberId)}
-                  onCheckedChange={(next) => {
-                    toggle(item.member.memberId, next);
-                  }}
-                />
+                {canAssign ? (
+                  <Checkbox
+                    id={id}
+                    checked={chosen.includes(item.member.memberId)}
+                    onCheckedChange={(next) => {
+                      toggle(item.member.memberId, next);
+                    }}
+                  />
+                ) : null}
                 <div className="min-w-0 flex-1 space-y-1">
-                  <Label htmlFor={id} className="block truncate font-medium">
-                    {item.member.name}
-                  </Label>
+                  {canAssign ? (
+                    <Label htmlFor={id} className="block truncate font-medium">
+                      {item.member.name}
+                    </Label>
+                  ) : (
+                    <p className="truncate text-sm font-medium">
+                      {item.member.name}
+                    </p>
+                  )}
                   <p className="text-muted-foreground text-sm">
                     {currentLine(item)}
                   </p>

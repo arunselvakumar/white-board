@@ -9,6 +9,7 @@ import { EmptyState } from "@repo/ui/components/empty-state";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   developmentListQuery,
@@ -55,12 +56,14 @@ type Dialog =
  * Amenities or Common Developments: search, Add (with Projects), and per
  * row Rename / Assign Projects / Disable / Enable / Delete. Default (seed)
  * rows can only be disabled, enabled and assigned; each row says which
- * Projects have it.
+ * Projects have it. Each action shows only when the Role allows it.
  */
 export function DevelopmentListScreen({
   config,
+  actions,
 }: {
   config: DevelopmentScreenConfig;
+  actions: RecordActions;
 }) {
   return (
     <Suspense
@@ -68,20 +71,26 @@ export function DevelopmentListScreen({
         <MasterListPageSkeleton
           title={config.plural}
           meta={config.description}
-          actions={<MasterAddButtonSkeleton label={`Add ${config.singular}`} />}
+          actions={
+            actions.create ? (
+              <MasterAddButtonSkeleton label={`Add ${config.singular}`} />
+            ) : undefined
+          }
           details
         />
       }
     >
-      <DevelopmentListContent config={config} />
+      <DevelopmentListContent config={config} actions={actions} />
     </Suspense>
   );
 }
 
 function DevelopmentListContent({
   config,
+  actions,
 }: {
   config: DevelopmentScreenConfig;
+  actions: RecordActions;
 }) {
   const { data } = useSuspenseQuery(developmentListQuery(config.list));
   const { data: projects } = useSuspenseQuery(projectOptionsQuery);
@@ -105,7 +114,7 @@ function DevelopmentListContent({
       .sort((a, b) => byName.compare(a.name, b.name));
   }, [data.items, query]);
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -115,7 +124,7 @@ function DevelopmentListContent({
       <Plus aria-hidden="true" />
       Add {config.singular}
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -131,7 +140,7 @@ function DevelopmentListContent({
             icon={config.icon}
             tone={config.tone}
             title={`No ${config.plural} yet`}
-            description={config.emptyDescription}
+            description={actions.create ? config.emptyDescription : undefined}
             action={addButton}
           />
         ) : (
@@ -172,36 +181,44 @@ function DevelopmentListContent({
                     }
                     editLabel="Rename"
                     onEdit={
-                      item.isSeed
+                      item.isSeed || !actions.update
                         ? undefined
                         : () => {
                             setDialog({ kind: "rename", item });
                           }
                     }
-                    moreActions={[
-                      {
-                        label: "Assign Projects",
-                        onSelect: () => {
-                          setDialog({ kind: "assign", item });
-                        },
-                      },
-                    ]}
-                    onToggle={() => {
-                      setListError(undefined);
-                      command.mutate(
-                        {
-                          kind: item.disabled ? "enable" : "disable",
-                          id: item.id,
-                        },
-                        {
-                          onError: (error) => {
-                            setListError(errorMessage(error));
-                          },
-                        },
-                      );
-                    }}
+                    moreActions={
+                      actions.update
+                        ? [
+                            {
+                              label: "Assign Projects",
+                              onSelect: () => {
+                                setDialog({ kind: "assign", item });
+                              },
+                            },
+                          ]
+                        : []
+                    }
+                    onToggle={
+                      actions.update
+                        ? () => {
+                            setListError(undefined);
+                            command.mutate(
+                              {
+                                kind: item.disabled ? "enable" : "disable",
+                                id: item.id,
+                              },
+                              {
+                                onError: (error) => {
+                                  setListError(errorMessage(error));
+                                },
+                              },
+                            );
+                          }
+                        : undefined
+                    }
                     onDelete={
-                      item.isSeed
+                      item.isSeed || !actions.delete
                         ? undefined
                         : () => {
                             setDeleteError(undefined);
@@ -269,10 +286,19 @@ function DevelopmentListContent({
   );
 }
 
-export function AmenitiesList() {
-  return <DevelopmentListScreen config={AMENITIES_SCREEN} />;
+export function AmenitiesList({ actions }: { actions: RecordActions }) {
+  return <DevelopmentListScreen config={AMENITIES_SCREEN} actions={actions} />;
 }
 
-export function CommonDevelopmentsList() {
-  return <DevelopmentListScreen config={COMMON_DEVELOPMENTS_SCREEN} />;
+export function CommonDevelopmentsList({
+  actions,
+}: {
+  actions: RecordActions;
+}) {
+  return (
+    <DevelopmentListScreen
+      config={COMMON_DEVELOPMENTS_SCREEN}
+      actions={actions}
+    />
+  );
 }

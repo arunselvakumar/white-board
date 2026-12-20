@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
+import { viewerCan, viewerFlags } from "@/app/app/_lib/viewer-can";
+import { ProjectNoAccess } from "@/app/app/_components/projects/files/project-no-access";
 import { EmployeePage } from "@/app/app/staff/employees/[id]/_components/employee-page";
 import { EmployeeFormSkeleton } from "@/app/app/staff/employees/_components/employees-skeletons";
 import { QuerySuspense } from "@/components/query-suspense";
 
-export const metadata: Metadata = { title: "Edit Employee" };
+export const metadata: Metadata = { title: "Employee" };
 
 export default async function EmployeeRoute({
   params,
@@ -12,9 +14,18 @@ export default async function EmployeeRoute({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const [can, canAddCategory] = await Promise.all([
+    viewerFlags("masters.labours", ["read", "update"]),
+    viewerCan("masters.labour_categories", "create"),
+  ]);
+  if (!can.read) return <ProjectNoAccess what="Employees" />;
   return (
     <QuerySuspense fallback={<EmployeeFormSkeleton />}>
-      <EmployeePage id={id} />
+      <EmployeePage
+        id={id}
+        canUpdate={can.update}
+        canAddCategory={canAddCategory}
+      />
     </QuerySuspense>
   );
 }

@@ -24,6 +24,14 @@ const EMPLOYEE_FILES: StaffFilesApi = {
 };
 
 /** Photo and Other Documents on Edit Employee; each change saves at once. */
-export function EmployeeFiles({ employee }: { employee: EmployeeResponse }) {
-  return <StaffFiles owner={employee} api={EMPLOYEE_FILES} />;
+export function EmployeeFiles({
+  employee,
+  canUpdate,
+}: {
+  employee: EmployeeResponse;
+  canUpdate: boolean;
+}) {
+  return (
+    <StaffFiles owner={employee} api={EMPLOYEE_FILES} canUpdate={canUpdate} />
+  );
 }

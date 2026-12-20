@@ -81,7 +81,7 @@ export function HrmsEmpty({
 }: {
   icon: Icon;
   title: string;
-  description: string;
+  description?: string;
   action?: ReactNode;
   tone?: EmptyStateTone;
   size?: EmptyStateSize;
@@ -156,7 +156,10 @@ export type RowAction = {
   destructive?: boolean;
 };
 
-/** The "…" menu of a row; destructive actions go last, after a separator. */
+/**
+ * The "…" menu of a row; destructive actions go last, after a separator.
+ * Nothing when the viewer has no action on the row.
+ */
 export function RowMenu({
   name,
   actions,
@@ -166,6 +169,7 @@ export function RowMenu({
   actions: RowAction[];
   busy?: boolean;
 }) {
+  if (actions.length === 0) return null;
   const plain = actions.filter((action) => action.destructive !== true);
   const destructive = actions.filter((action) => action.destructive === true);
   return (

@@ -1,6 +1,7 @@
 import { dehydrate } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { viewerCan } from "@/app/app/_lib/viewer-can";
 import { ProjectHydrationBoundary } from "@/app/app/projects/[id]/_components/project-hydration-boundary";
 import { ProjectShell } from "@/app/app/projects/[id]/_components/project-shell";
 import { GET as getHome } from "@/app/api/construction/projects/projects/[id]/home/route";
@@ -31,13 +32,16 @@ export default async function ProjectLayout({
 }>) {
   const { id } = await params;
   const queryClient = getQueryClient();
-  await Promise.all([
+  const [canEdit] = await Promise.all([
+    viewerCan("projects.project", "update", { projectId: id }),
     prefetchRoute(queryClient, projectQuery(id), ROUTES).catch(() => null),
     prefetchRoute(queryClient, projectHomeQuery(id), ROUTES).catch(() => null),
   ]);
   return (
     <ProjectHydrationBoundary state={dehydrate(queryClient)}>
-      <ProjectShell id={id}>{children}</ProjectShell>
+      <ProjectShell id={id} canEdit={canEdit}>
+        {children}
+      </ProjectShell>
     </ProjectHydrationBoundary>
   );
 }

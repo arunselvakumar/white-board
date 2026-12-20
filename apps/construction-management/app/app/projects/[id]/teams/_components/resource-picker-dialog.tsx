@@ -53,11 +53,13 @@ function PickerBody({
   projectId,
   section,
   assigned,
+  canAdd,
   onDone,
 }: {
   projectId: string;
   section: ResourceSectionInfo;
   assigned: readonly ProjectResource[];
+  canAdd: boolean;
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -89,11 +91,17 @@ function PickerBody({
           tone={section.tone}
           size="sm"
           title={`No ${section.title} yet`}
-          description={`Add ${section.title} in ${section.area}, then choose them here.`}
+          description={
+            canAdd
+              ? `Add ${section.title} in ${section.area}, then choose them here.`
+              : `Once ${section.title} are added in ${section.area}, you can choose them here.`
+          }
           actions={
-            <Link href={section.addPath} className={buttonVariants()}>
-              Add a {section.singular}
-            </Link>
+            canAdd ? (
+              <Link href={section.addPath} className={buttonVariants()}>
+                Add a {section.singular}
+              </Link>
+            ) : undefined
           }
         />
         <DialogFooter>
@@ -217,6 +225,7 @@ export function ResourcePickerDialog({
   projectId,
   section,
   assigned,
+  canAdd,
   open,
   onOpenChange,
 }: {
@@ -224,6 +233,8 @@ export function ResourcePickerDialog({
   section: ResourceSectionInfo;
   /** Who is on the Project now (the Owner left out). */
   assigned: readonly ProjectResource[];
+  /** The viewer may add a new one in that menu. */
+  canAdd: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -240,6 +251,7 @@ export function ResourcePickerDialog({
               projectId={projectId}
               section={section}
               assigned={assigned}
+              canAdd={canAdd}
               onDone={() => {
                 onOpenChange(false);
               }}

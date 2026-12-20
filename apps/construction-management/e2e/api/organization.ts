@@ -142,3 +142,17 @@ export async function createBillingAddress(
     gstin: input.gstin ?? null,
   });
 }
+
+/** The Company-wide rule for how Purchase Requests are numbered. */
+export async function createSequenceRule(api: ApiClient): Promise<void> {
+  await api.post(`${ORGANIZATION}/settings/sequence-rules`, {
+    module: "purchase_request",
+    projectId: null,
+    prefix: "PR",
+    projectToken: "",
+    startNumber: 1,
+    padding: 4,
+    separator: "/",
+    fiscalYearToken: true,
+  });
+}

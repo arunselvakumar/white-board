@@ -57,6 +57,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
 import { formatPaise } from "@/components/money/money-input";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import { VENDORS_PATH } from "@/lib/staff-nav";
 import { projectOptionsQuery } from "@/src/queries/projects";
@@ -83,8 +84,8 @@ function editPath(id: string): AppHref {
   return `${VENDORS_PATH}/${encodeURIComponent(id)}`;
 }
 
-/** Search, status tabs, Project filter, row actions. */
-export function VendorsPage() {
+/** Search, status tabs, Project filter, and the row actions the Role allows. */
+export function VendorsPage({ actions }: { actions: RecordActions }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<VendorListFilter["status"]>("all");
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -93,12 +94,12 @@ export function VendorsPage() {
   // Filter and page changes keep the old rows on screen, dimmed (ADR-0047).
   const [isPending, startTransition] = useTransition();
 
-  const addLink = (
+  const addLink = actions.create ? (
     <Link href={`${VENDORS_PATH}/new`} className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Add Vendor
     </Link>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -151,6 +152,7 @@ export function VendorsPage() {
         </div>
         <Suspense fallback={<VendorRowsSkeleton />}>
           <VendorRows
+            actions={actions}
             filter={{ search: deferredSearch, status, projectId, cursor }}
             onPage={(next) => {
               startTransition(() => {
@@ -233,13 +235,16 @@ function projectsText(vendor: VendorSummary): string {
 }
 
 function VendorRows({
+  actions,
   filter,
   onPage,
   addLink,
   className,
 }: {
+  actions: RecordActions;
   filter: VendorListFilter;
   onPage: (cursor: VendorListFilter["cursor"]) => void;
+  /** Absent when the viewer may not add. */
   addLink: React.ReactNode;
   className?: string;
 }) {
@@ -266,13 +271,16 @@ function VendorRows({
         description={
           filtered
             ? "Try another name, status or Project."
-            : "Add the labour gangs you hire, with a rate per day for each Labour Category on each shift."
+            : actions.create
+              ? "Add the labour gangs you hire, with a rate per day for each Labour Category on each shift."
+              : undefined
         }
         className="bg-card border"
         actions={filtered ? undefined : addLink}
       />
     );
 
+  const hasMenu = actions.update || actions.delete;
   const showBalance = data.items.some((item) => item.balance != null);
   const confirm = pending == null ? null : CONFIRM[pending.kind];
 
@@ -293,9 +301,11 @@ function VendorRows({
                 <TableHead className="text-right">Balance</TableHead>
               )}
               <TableHead>Status</TableHead>
-              <TableHead className="w-12">
-                <span className="sr-only">Actions</span>
-              </TableHead>
+              {hasMenu && (
+                <TableHead className="w-12">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
+              )}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -334,52 +344,64 @@ function VendorRows({
                     <Badge variant="outline">Inactive</Badge>
                   )}
                 </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Actions for ${vendor.name}`}
-                        />
-                      }
-                    >
-                      <MoreHorizontal />
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-40">
-                      <DropdownMenuItem
-                        render={<Link href={editPath(vendor.id)} />}
+                {hasMenu && (
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Actions for ${vendor.name}`}
+                          />
+                        }
                       >
-                        Edit
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        onClick={() => {
-                          setError(undefined);
-                          setPending({
-                            kind: vendor.isActive ? "deactivate" : "activate",
-                            vendor,
-                          });
-                          setConfirming(true);
-                        }}
-                      >
-                        {vendor.isActive ? "Deactivate" : "Activate"}
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        variant="destructive"
-                        onClick={() => {
-                          setError(undefined);
-                          setPending({ kind: "delete", vendor });
-                          setConfirming(true);
-                        }}
-                      >
-                        Delete
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
+                        <MoreHorizontal />
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-40">
+                        {actions.update ? (
+                          <>
+                            <DropdownMenuItem
+                              render={<Link href={editPath(vendor.id)} />}
+                            >
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => {
+                                setError(undefined);
+                                setPending({
+                                  kind: vendor.isActive
+                                    ? "deactivate"
+                                    : "activate",
+                                  vendor,
+                                });
+                                setConfirming(true);
+                              }}
+                            >
+                              {vendor.isActive ? "Deactivate" : "Activate"}
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                        {actions.update && actions.delete ? (
+                          <DropdownMenuSeparator />
+                        ) : null}
+                        {actions.delete ? (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            onClick={() => {
+                              setError(undefined);
+                              setPending({ kind: "delete", vendor });
+                              setConfirming(true);
+                            }}
+                          >
+                            Delete
+                          </DropdownMenuItem>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>

@@ -25,6 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import { ISO_WEEKDAYS, ISO_WEEKDAY_LABELS } from "@/src/hrms/domain/calendar";
 import {
@@ -233,12 +234,14 @@ function SwitchRow({
   label,
   hint,
   checked,
+  disabled,
   onCheckedChange,
 }: {
   id: string;
   label: string;
   hint: string;
   checked: boolean;
+  disabled: boolean;
   onCheckedChange: (checked: boolean) => void;
 }) {
   return (
@@ -251,6 +254,7 @@ function SwitchRow({
         id={id}
         aria-describedby={`${id}-hint`}
         checked={checked}
+        disabled={disabled}
         onCheckedChange={onCheckedChange}
       />
     </div>
@@ -260,8 +264,9 @@ function SwitchRow({
 /**
  * How attendance, leave and salary work for the whole Company. Saves the whole
  * form; a save over someone else's is refused (409) rather than overwriting it.
+ * Without `canUpdate` they can only be read.
  */
-export function HrmsSettingsForm() {
+export function HrmsSettingsForm({ canUpdate }: { canUpdate: boolean }) {
   const { data: settings } = useSuspenseQuery(hrmsSettingsQuery);
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(false);
@@ -319,264 +324,63 @@ export function HrmsSettingsForm() {
           <p className="text-muted-foreground text-sm">
             How attendance, leave and salary work across your Company.
             {settings.updatedAt == null
-              ? " These are the starting values until you save."
+              ? canUpdate
+                ? " These are the starting values until you save."
+                : " These are the starting values."
               : ""}
           </p>
         </div>
 
-        <form
-          noValidate
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit(submit)(event);
-          }}
-        >
-          <Section
-            id="hrms-settings-attendance"
-            title="Attendance"
-            hint="How check-in works and what counts as a full day."
+        <RoleFieldset canUpdate={canUpdate}>
+          <form
+            noValidate
+            className="space-y-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void form.handleSubmit(submit)(event);
+            }}
           >
-            <fieldset className="space-y-3">
-              <legend className="text-sm font-medium">
-                GPS check-in
-                <RequiredIndicator />
-              </legend>
-              <Controller
-                name="gpsRequirement"
-                control={form.control}
-                render={({ field }) => (
-                  <RadioGroup
-                    aria-label="GPS check-in"
-                    aria-required
-                    value={field.value}
-                    onValueChange={(value) => {
-                      field.onChange(value);
-                    }}
-                    className="grid gap-3 md:grid-cols-3"
-                  >
-                    {GPS_REQUIREMENTS.map((mode) => (
-                      <div
-                        key={mode}
-                        className="bg-card flex items-start gap-3 rounded-lg border p-3"
-                      >
-                        <RadioGroupItem
-                          id={`hrms-gps-${mode}`}
-                          value={mode}
-                          aria-describedby={`hrms-gps-${mode}-hint`}
-                          className="mt-0.5"
-                        />
-                        <div className="space-y-1">
-                          <Label htmlFor={`hrms-gps-${mode}`}>
-                            {GPS_OPTIONS[mode].label}
-                          </Label>
-                          <Hint id={`hrms-gps-${mode}-hint`}>
-                            {GPS_OPTIONS[mode].hint}
-                          </Hint>
-                        </div>
-                      </div>
-                    ))}
-                  </RadioGroup>
-                )}
-              />
-              <FieldError message={errors.gpsRequirement?.message} />
-            </fieldset>
-
-            <div className="grid gap-6 sm:grid-cols-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="hrms-grace-minutes" required>
-                  Grace period
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="hrms-grace-minutes"
-                    aria-required
-                    inputMode="numeric"
-                    className="h-10 w-24"
-                    aria-describedby="hrms-grace-minutes-hint"
-                    aria-invalid={errors.graceMinutes != null}
-                    {...form.register("graceMinutes")}
-                  />
-                  <span className="text-muted-foreground text-sm">minutes</span>
-                </div>
-                <Hint id="hrms-grace-minutes-hint">
-                  A check-in this late is not marked late. A shift&apos;s own
-                  grace period wins.
-                </Hint>
-                <FieldError message={errors.graceMinutes?.message} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="hrms-working-hours" required>
-                  Working hours per day
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="hrms-working-hours"
-                    aria-required
-                    inputMode="decimal"
-                    className="h-10 w-24"
-                    aria-describedby="hrms-working-hours-hint"
-                    aria-invalid={errors.workingHoursPerDay != null}
-                    {...form.register("workingHoursPerDay")}
-                  />
-                  <span className="text-muted-foreground text-sm">hours</span>
-                </div>
-                <Hint id="hrms-working-hours-hint">
-                  The hours that make a full day, like 8 or 8.5.
-                </Hint>
-                <FieldError message={errors.workingHoursPerDay?.message} />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="hrms-half-day-hours" required>
-                  Half-day hours
-                </Label>
-                <div className="flex items-center gap-2">
-                  <Input
-                    id="hrms-half-day-hours"
-                    aria-required
-                    inputMode="decimal"
-                    className="h-10 w-24"
-                    aria-describedby="hrms-half-day-hours-hint"
-                    aria-invalid={errors.halfDayHours != null}
-                    {...form.register("halfDayHours")}
-                  />
-                  <span className="text-muted-foreground text-sm">hours</span>
-                </div>
-                <Hint id="hrms-half-day-hours-hint">
-                  Worked hours from this up to a full day count as a half day.
-                </Hint>
-                <FieldError message={errors.halfDayHours?.message} />
-              </div>
-            </div>
-
-            <fieldset
-              className="space-y-1.5"
-              aria-describedby="hrms-working-days-required"
+            <Section
+              id="hrms-settings-attendance"
+              title="Attendance"
+              hint="How check-in works and what counts as a full day."
             >
-              <legend className="text-sm font-medium">
-                Working days
-                <RequiredIndicator />
-              </legend>
-              <span id="hrms-working-days-required" className="sr-only">
-                Choose at least one day.
-              </span>
-              <Controller
-                name="workingDays"
-                control={form.control}
-                render={({ field }) => (
-                  <ToggleGroup
-                    multiple
-                    aria-describedby="hrms-working-days-required hrms-working-days-hint"
-                    value={field.value.map(String)}
-                    onValueChange={(value: string[]) => {
-                      field.onChange(value.map(Number).sort((a, b) => a - b));
-                    }}
-                    variant="outline"
-                    size="sm"
-                    className="flex-wrap"
-                  >
-                    {ISO_WEEKDAYS.map((day) => (
-                      <ToggleGroupItem
-                        key={day}
-                        value={String(day)}
-                        aria-label={ISO_WEEKDAY_LABELS[day]}
-                      >
-                        {ISO_WEEKDAY_LABELS[day].slice(0, 3)}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                )}
-              />
-              <Hint id="hrms-working-days-hint">
-                Other days are week offs. A member&apos;s shift can set its own
-                days.
-              </Hint>
-              <FieldError message={errors.workingDays?.message} />
-            </fieldset>
-          </Section>
-
-          <Section
-            id="hrms-settings-leave"
-            title="Leave"
-            hint="How leave is approved, counted and credited."
-          >
-            <div className="grid gap-6 md:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="hrms-approval-levels" required>
-                  Approval levels
-                </Label>
-                <Controller
-                  name="leaveApprovalLevels"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Select
-                      items={LEVEL_ITEMS}
-                      value={field.value}
-                      onValueChange={(value) => {
-                        if (value != null) field.onChange(value);
-                      }}
-                    >
-                      <SelectTrigger
-                        id="hrms-approval-levels"
-                        aria-required
-                        className="w-full min-w-0"
-                        aria-describedby="hrms-approval-levels-hint"
-                      >
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent
-                        align="start"
-                        alignItemWithTrigger={false}
-                        aria-label="Approval levels"
-                      >
-                        {LEVEL_ITEMS.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <Hint id="hrms-approval-levels-hint">
-                  How many approvers a leave request needs. A leave type can ask
-                  for its own.
-                </Hint>
-                <FieldError message={errors.leaveApprovalLevels?.message} />
-              </div>
-
-              <fieldset className="space-y-1.5">
+              <fieldset className="space-y-3">
                 <legend className="text-sm font-medium">
-                  Leave year
+                  GPS check-in
                   <RequiredIndicator />
                 </legend>
                 <Controller
-                  name="leaveYear"
+                  name="gpsRequirement"
                   control={form.control}
                   render={({ field }) => (
                     <RadioGroup
-                      aria-label="Leave year"
+                      aria-label="GPS check-in"
+                      disabled={!canUpdate}
                       aria-required
                       value={field.value}
                       onValueChange={(value) => {
                         field.onChange(value);
                       }}
-                      className="gap-3 pt-1"
+                      className="grid gap-3 md:grid-cols-3"
                     >
-                      {LEAVE_YEAR_SETTINGS.map((year) => (
-                        <div key={year} className="flex items-start gap-3">
+                      {GPS_REQUIREMENTS.map((mode) => (
+                        <div
+                          key={mode}
+                          className="bg-card flex items-start gap-3 rounded-lg border p-3"
+                        >
                           <RadioGroupItem
-                            id={`hrms-leave-year-${year}`}
-                            value={year}
-                            aria-describedby={`hrms-leave-year-${year}-hint`}
+                            id={`hrms-gps-${mode}`}
+                            value={mode}
+                            aria-describedby={`hrms-gps-${mode}-hint`}
                             className="mt-0.5"
                           />
-                          <div className="space-y-0.5">
-                            <Label htmlFor={`hrms-leave-year-${year}`}>
-                              {LEAVE_YEAR_OPTIONS[year].label}
+                          <div className="space-y-1">
+                            <Label htmlFor={`hrms-gps-${mode}`}>
+                              {GPS_OPTIONS[mode].label}
                             </Label>
-                            <Hint id={`hrms-leave-year-${year}-hint`}>
-                              {LEAVE_YEAR_OPTIONS[year].hint}
+                            <Hint id={`hrms-gps-${mode}-hint`}>
+                              {GPS_OPTIONS[mode].hint}
                             </Hint>
                           </div>
                         </div>
@@ -584,115 +388,159 @@ export function HrmsSettingsForm() {
                     </RadioGroup>
                   )}
                 />
-                <FieldError message={errors.leaveYear?.message} />
+                <FieldError message={errors.gpsRequirement?.message} />
               </fieldset>
-            </div>
 
-            <div className="space-y-4">
-              <Controller
-                name="carryForwardEnabled"
-                control={form.control}
-                render={({ field }) => (
-                  <SwitchRow
-                    id="hrms-carry-forward"
-                    label="Carry forward unused leave"
-                    hint="Unused days move into the next leave year, for leave types that allow it."
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-              {carryForwardEnabled && (
+              <div className="grid gap-6 sm:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="hrms-carry-forward-max" required>
-                    Most days carried forward
+                  <Label htmlFor="hrms-grace-minutes" required>
+                    Grace period
                   </Label>
                   <div className="flex items-center gap-2">
                     <Input
-                      id="hrms-carry-forward-max"
+                      id="hrms-grace-minutes"
+                      aria-required
+                      inputMode="numeric"
+                      className="h-10 w-24"
+                      aria-describedby="hrms-grace-minutes-hint"
+                      aria-invalid={errors.graceMinutes != null}
+                      {...form.register("graceMinutes")}
+                    />
+                    <span className="text-muted-foreground text-sm">
+                      minutes
+                    </span>
+                  </div>
+                  <Hint id="hrms-grace-minutes-hint">
+                    A check-in this late is not marked late. A shift&apos;s own
+                    grace period wins.
+                  </Hint>
+                  <FieldError message={errors.graceMinutes?.message} />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="hrms-working-hours" required>
+                    Working hours per day
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="hrms-working-hours"
                       aria-required
                       inputMode="decimal"
                       className="h-10 w-24"
-                      aria-describedby="hrms-carry-forward-max-hint"
-                      aria-invalid={errors.carryForwardMaxDays != null}
-                      {...form.register("carryForwardMaxDays")}
+                      aria-describedby="hrms-working-hours-hint"
+                      aria-invalid={errors.workingHoursPerDay != null}
+                      {...form.register("workingHoursPerDay")}
                     />
-                    <span className="text-muted-foreground text-sm">days</span>
+                    <span className="text-muted-foreground text-sm">hours</span>
                   </div>
-                  <Hint id="hrms-carry-forward-max-hint">
-                    The Company&apos;s cap per leave type; each leave
-                    type&apos;s own cap applies too.
+                  <Hint id="hrms-working-hours-hint">
+                    The hours that make a full day, like 8 or 8.5.
                   </Hint>
-                  <FieldError message={errors.carryForwardMaxDays?.message} />
+                  <FieldError message={errors.workingHoursPerDay?.message} />
                 </div>
-              )}
-            </div>
-
-            <Controller
-              name="leaveAccrualEnabled"
-              control={form.control}
-              render={({ field }) => (
-                <SwitchRow
-                  id="hrms-leave-accrual"
-                  label="Credit leave every month"
-                  hint="Leave types with a monthly credit get their days on their accrual day."
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              )}
-            />
-          </Section>
-
-          <Section
-            id="hrms-settings-salary"
-            title="Salary"
-            hint="When salaries are calculated and which professional tax applies."
-          >
-            <div className="space-y-4">
-              <Controller
-                name="autoSalaryCalculation"
-                control={form.control}
-                render={({ field }) => (
-                  <SwitchRow
-                    id="hrms-auto-salary"
-                    label="Calculate salaries automatically"
-                    hint="Otherwise salaries are calculated when someone presses Calculate Salary."
-                    checked={field.value}
-                    onCheckedChange={field.onChange}
-                  />
-                )}
-              />
-              {autoSalaryCalculation && (
                 <div className="space-y-1.5">
-                  <Label htmlFor="hrms-salary-day" required>
-                    Day of the month
+                  <Label htmlFor="hrms-half-day-hours" required>
+                    Half-day hours
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="hrms-half-day-hours"
+                      aria-required
+                      inputMode="decimal"
+                      className="h-10 w-24"
+                      aria-describedby="hrms-half-day-hours-hint"
+                      aria-invalid={errors.halfDayHours != null}
+                      {...form.register("halfDayHours")}
+                    />
+                    <span className="text-muted-foreground text-sm">hours</span>
+                  </div>
+                  <Hint id="hrms-half-day-hours-hint">
+                    Worked hours from this up to a full day count as a half day.
+                  </Hint>
+                  <FieldError message={errors.halfDayHours?.message} />
+                </div>
+              </div>
+
+              <fieldset
+                className="space-y-1.5"
+                aria-describedby="hrms-working-days-required"
+              >
+                <legend className="text-sm font-medium">
+                  Working days
+                  <RequiredIndicator />
+                </legend>
+                <span id="hrms-working-days-required" className="sr-only">
+                  Choose at least one day.
+                </span>
+                <Controller
+                  name="workingDays"
+                  control={form.control}
+                  render={({ field }) => (
+                    <ToggleGroup
+                      multiple
+                      aria-describedby="hrms-working-days-required hrms-working-days-hint"
+                      value={field.value.map(String)}
+                      onValueChange={(value: string[]) => {
+                        field.onChange(value.map(Number).sort((a, b) => a - b));
+                      }}
+                      variant="outline"
+                      size="sm"
+                      className="flex-wrap"
+                    >
+                      {ISO_WEEKDAYS.map((day) => (
+                        <ToggleGroupItem
+                          key={day}
+                          value={String(day)}
+                          aria-label={ISO_WEEKDAY_LABELS[day]}
+                        >
+                          {ISO_WEEKDAY_LABELS[day].slice(0, 3)}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  )}
+                />
+                <Hint id="hrms-working-days-hint">
+                  Other days are week offs. A member&apos;s shift can set its
+                  own days.
+                </Hint>
+                <FieldError message={errors.workingDays?.message} />
+              </fieldset>
+            </Section>
+
+            <Section
+              id="hrms-settings-leave"
+              title="Leave"
+              hint="How leave is approved, counted and credited."
+            >
+              <div className="grid gap-6 md:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="hrms-approval-levels" required>
+                    Approval levels
                   </Label>
                   <Controller
-                    name="salaryCalculationDay"
+                    name="leaveApprovalLevels"
                     control={form.control}
                     render={({ field }) => (
                       <Select
-                        items={SALARY_DAY_ITEMS}
-                        value={field.value === "" ? null : field.value}
+                        items={LEVEL_ITEMS}
+                        value={field.value}
                         onValueChange={(value) => {
                           if (value != null) field.onChange(value);
                         }}
                       >
                         <SelectTrigger
-                          id="hrms-salary-day"
+                          id="hrms-approval-levels"
                           aria-required
-                          className="w-32"
-                          aria-describedby="hrms-salary-day-hint"
-                          aria-invalid={errors.salaryCalculationDay != null}
+                          className="w-full min-w-0"
+                          aria-describedby="hrms-approval-levels-hint"
                         >
-                          <SelectValue placeholder="Choose" />
+                          <SelectValue />
                         </SelectTrigger>
                         <SelectContent
                           align="start"
                           alignItemWithTrigger={false}
-                          aria-label="Days of the month"
+                          aria-label="Approval levels"
                         >
-                          {SALARY_DAY_ITEMS.map((item) => (
+                          {LEVEL_ITEMS.map((item) => (
                             <SelectItem key={item.value} value={item.value}>
                               {item.label}
                             </SelectItem>
@@ -701,69 +549,245 @@ export function HrmsSettingsForm() {
                       </Select>
                     )}
                   />
-                  <Hint id="hrms-salary-day-hint">
-                    Salaries are calculated on this day each month. Days 29 to
-                    31 are not offered because some months lack them.
+                  <Hint id="hrms-approval-levels-hint">
+                    How many approvers a leave request needs. A leave type can
+                    ask for its own.
                   </Hint>
-                  <FieldError message={errors.salaryCalculationDay?.message} />
+                  <FieldError message={errors.leaveApprovalLevels?.message} />
                 </div>
-              )}
-            </div>
 
-            <div className="space-y-1.5 md:w-1/2">
-              <Label htmlFor="hrms-pt-state">Professional tax state</Label>
+                <fieldset className="space-y-1.5">
+                  <legend className="text-sm font-medium">
+                    Leave year
+                    <RequiredIndicator />
+                  </legend>
+                  <Controller
+                    name="leaveYear"
+                    control={form.control}
+                    render={({ field }) => (
+                      <RadioGroup
+                        aria-label="Leave year"
+                        disabled={!canUpdate}
+                        aria-required
+                        value={field.value}
+                        onValueChange={(value) => {
+                          field.onChange(value);
+                        }}
+                        className="gap-3 pt-1"
+                      >
+                        {LEAVE_YEAR_SETTINGS.map((year) => (
+                          <div key={year} className="flex items-start gap-3">
+                            <RadioGroupItem
+                              id={`hrms-leave-year-${year}`}
+                              value={year}
+                              aria-describedby={`hrms-leave-year-${year}-hint`}
+                              className="mt-0.5"
+                            />
+                            <div className="space-y-0.5">
+                              <Label htmlFor={`hrms-leave-year-${year}`}>
+                                {LEAVE_YEAR_OPTIONS[year].label}
+                              </Label>
+                              <Hint id={`hrms-leave-year-${year}-hint`}>
+                                {LEAVE_YEAR_OPTIONS[year].hint}
+                              </Hint>
+                            </div>
+                          </div>
+                        ))}
+                      </RadioGroup>
+                    )}
+                  />
+                  <FieldError message={errors.leaveYear?.message} />
+                </fieldset>
+              </div>
+
+              <div className="space-y-4">
+                <Controller
+                  name="carryForwardEnabled"
+                  control={form.control}
+                  render={({ field }) => (
+                    <SwitchRow
+                      id="hrms-carry-forward"
+                      label="Carry forward unused leave"
+                      hint="Unused days move into the next leave year, for leave types that allow it."
+                      checked={field.value}
+                      disabled={!canUpdate}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+                {carryForwardEnabled && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="hrms-carry-forward-max" required>
+                      Most days carried forward
+                    </Label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        id="hrms-carry-forward-max"
+                        aria-required
+                        inputMode="decimal"
+                        className="h-10 w-24"
+                        aria-describedby="hrms-carry-forward-max-hint"
+                        aria-invalid={errors.carryForwardMaxDays != null}
+                        {...form.register("carryForwardMaxDays")}
+                      />
+                      <span className="text-muted-foreground text-sm">
+                        days
+                      </span>
+                    </div>
+                    <Hint id="hrms-carry-forward-max-hint">
+                      The Company&apos;s cap per leave type; each leave
+                      type&apos;s own cap applies too.
+                    </Hint>
+                    <FieldError message={errors.carryForwardMaxDays?.message} />
+                  </div>
+                )}
+              </div>
+
               <Controller
-                name="ptStateCode"
+                name="leaveAccrualEnabled"
                 control={form.control}
                 render={({ field }) => (
-                  <Select
-                    items={STATE_ITEMS}
-                    value={field.value}
-                    onValueChange={(value) => {
-                      if (value != null) field.onChange(value);
-                    }}
-                  >
-                    <SelectTrigger
-                      id="hrms-pt-state"
-                      className="w-full min-w-0"
-                      aria-describedby="hrms-pt-state-hint"
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent
-                      align="start"
-                      alignItemWithTrigger={false}
-                      aria-label="States"
-                    >
-                      {STATE_ITEMS.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                          {item.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <SwitchRow
+                    id="hrms-leave-accrual"
+                    label="Credit leave every month"
+                    hint="Leave types with a monthly credit get their days on their accrual day."
+                    checked={field.value}
+                    disabled={!canUpdate}
+                    onCheckedChange={field.onChange}
+                  />
                 )}
               />
-              <Hint id="hrms-pt-state-hint">
-                Professional tax is worked out from this state&apos;s slabs.
-                Choose None if your state has no professional tax, or set a flat
-                amount on your salary structures.
-              </Hint>
-              <FieldError message={errors.ptStateCode?.message} />
-            </div>
-          </Section>
+            </Section>
 
-          <FormAlert message={errors.root?.message} />
+            <Section
+              id="hrms-settings-salary"
+              title="Salary"
+              hint="When salaries are calculated and which professional tax applies."
+            >
+              <div className="space-y-4">
+                <Controller
+                  name="autoSalaryCalculation"
+                  control={form.control}
+                  render={({ field }) => (
+                    <SwitchRow
+                      id="hrms-auto-salary"
+                      label="Calculate salaries automatically"
+                      hint="Otherwise salaries are calculated when someone presses Calculate Salary."
+                      checked={field.value}
+                      disabled={!canUpdate}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
+                />
+                {autoSalaryCalculation && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="hrms-salary-day" required>
+                      Day of the month
+                    </Label>
+                    <Controller
+                      name="salaryCalculationDay"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Select
+                          items={SALARY_DAY_ITEMS}
+                          value={field.value === "" ? null : field.value}
+                          onValueChange={(value) => {
+                            if (value != null) field.onChange(value);
+                          }}
+                        >
+                          <SelectTrigger
+                            id="hrms-salary-day"
+                            aria-required
+                            className="w-32"
+                            aria-describedby="hrms-salary-day-hint"
+                            aria-invalid={errors.salaryCalculationDay != null}
+                          >
+                            <SelectValue placeholder="Choose" />
+                          </SelectTrigger>
+                          <SelectContent
+                            align="start"
+                            alignItemWithTrigger={false}
+                            aria-label="Days of the month"
+                          >
+                            {SALARY_DAY_ITEMS.map((item) => (
+                              <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                    <Hint id="hrms-salary-day-hint">
+                      Salaries are calculated on this day each month. Days 29 to
+                      31 are not offered because some months lack them.
+                    </Hint>
+                    <FieldError
+                      message={errors.salaryCalculationDay?.message}
+                    />
+                  </div>
+                )}
+              </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-3">
-            <p role="status" className="text-muted-foreground text-sm">
-              {saved && !form.formState.isDirty ? "Changes saved." : ""}
-            </p>
-            <Button type="submit" disabled={mutation.isPending}>
-              {mutation.isPending ? "Saving…" : "Save changes"}
-            </Button>
-          </div>
-        </form>
+              <div className="space-y-1.5 md:w-1/2">
+                <Label htmlFor="hrms-pt-state">Professional tax state</Label>
+                <Controller
+                  name="ptStateCode"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Select
+                      items={STATE_ITEMS}
+                      value={field.value}
+                      onValueChange={(value) => {
+                        if (value != null) field.onChange(value);
+                      }}
+                    >
+                      <SelectTrigger
+                        id="hrms-pt-state"
+                        className="w-full min-w-0"
+                        aria-describedby="hrms-pt-state-hint"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent
+                        align="start"
+                        alignItemWithTrigger={false}
+                        aria-label="States"
+                      >
+                        {STATE_ITEMS.map((item) => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <Hint id="hrms-pt-state-hint">
+                  Professional tax is worked out from this state&apos;s slabs.
+                  Choose None if your state has no professional tax, or set a
+                  flat amount on your salary structures.
+                </Hint>
+                <FieldError message={errors.ptStateCode?.message} />
+              </div>
+            </Section>
+
+            <FormAlert message={errors.root?.message} />
+
+            {canUpdate ? (
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <p role="status" className="text-muted-foreground text-sm">
+                  {saved && !form.formState.isDirty ? "Changes saved." : ""}
+                </p>
+                <Button type="submit" disabled={mutation.isPending}>
+                  {mutation.isPending ? "Saving…" : "Save changes"}
+                </Button>
+              </div>
+            ) : (
+              <ViewOnlyNote />
+            )}
+          </form>
+        </RoleFieldset>
       </div>
     </div>
   );

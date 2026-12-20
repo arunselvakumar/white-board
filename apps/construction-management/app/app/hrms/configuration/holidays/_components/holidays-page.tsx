@@ -12,6 +12,7 @@ import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import { cn } from "@repo/ui/lib/utils";
 
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import { HOLIDAY_TYPE_LABELS } from "@/src/hrms/domain/holiday";
 import {
@@ -137,12 +138,14 @@ function YearCalendar({
 
 function HolidayYear({
   year,
+  actions,
   onAdd,
   onImport,
   onEdit,
   onDelete,
 }: {
   year: number;
+  actions: RecordActions;
   onAdd: () => void;
   onImport: () => void;
   onEdit: (holiday: HrmsHoliday) => void;
@@ -155,18 +158,24 @@ function HolidayYear({
         icon={CalendarStarIcon}
         tone="teal"
         title={`No holidays in ${String(year)}`}
-        description="Add the national, festival and Company holidays your Team Members get, or import the year's list from Excel."
+        description={
+          actions.create
+            ? "Add the national, festival and Company holidays your Team Members get, or import the year's list from Excel."
+            : undefined
+        }
         action={
-          <div className="flex flex-wrap justify-center gap-2">
-            <Button type="button" onClick={onAdd}>
-              <Plus aria-hidden="true" />
-              Add Holiday
-            </Button>
-            <Button type="button" variant="outline" onClick={onImport}>
-              <FileSpreadsheet aria-hidden="true" />
-              Import from Excel
-            </Button>
-          </div>
+          actions.create ? (
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button type="button" onClick={onAdd}>
+                <Plus aria-hidden="true" />
+                Add Holiday
+              </Button>
+              <Button type="button" variant="outline" onClick={onImport}>
+                <FileSpreadsheet aria-hidden="true" />
+                Import from Excel
+              </Button>
+            </div>
+          ) : undefined
         }
       />
     );
@@ -205,19 +214,27 @@ function HolidayYear({
               <RowMenu
                 name={holiday.name}
                 actions={[
-                  {
-                    label: "Edit",
-                    onSelect: () => {
-                      onEdit(holiday);
-                    },
-                  },
-                  {
-                    label: "Delete",
-                    destructive: true,
-                    onSelect: () => {
-                      onDelete(holiday);
-                    },
-                  },
+                  ...(actions.update
+                    ? [
+                        {
+                          label: "Edit",
+                          onSelect: () => {
+                            onEdit(holiday);
+                          },
+                        },
+                      ]
+                    : []),
+                  ...(actions.delete
+                    ? [
+                        {
+                          label: "Delete",
+                          destructive: true,
+                          onSelect: () => {
+                            onDelete(holiday);
+                          },
+                        },
+                      ]
+                    : []),
                 ]}
               />
             </li>
@@ -231,9 +248,15 @@ function HolidayYear({
 
 /**
  * The year's holidays as a list and a calendar, Add Holiday, and Import from
- * Excel. Menu `hrms.holidays`.
+ * Excel, as the Role allows. Menu `hrms.holidays`.
  */
-export function HolidaysPage({ initialYear }: { initialYear?: number }) {
+export function HolidaysPage({
+  actions,
+  initialYear,
+}: {
+  actions: RecordActions;
+  initialYear?: number;
+}) {
   const [year, setYear] = useState(
     () => initialYear ?? new Date().getFullYear(),
   );
@@ -259,27 +282,29 @@ export function HolidaysPage({ initialYear }: { initialYear?: number }) {
       title="Holidays"
       description="National, festival and Company holidays are paid days off. Optional holidays stay working days unless taken as leave."
       actions={
-        <>
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setImporting(true);
-            }}
-          >
-            <FileSpreadsheet aria-hidden="true" />
-            Import
-          </Button>
-          <Button
-            type="button"
-            onClick={() => {
-              setEditing("new");
-            }}
-          >
-            <Plus aria-hidden="true" />
-            Add Holiday
-          </Button>
-        </>
+        actions.create ? (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setImporting(true);
+              }}
+            >
+              <FileSpreadsheet aria-hidden="true" />
+              Import
+            </Button>
+            <Button
+              type="button"
+              onClick={() => {
+                setEditing("new");
+              }}
+            >
+              <Plus aria-hidden="true" />
+              Add Holiday
+            </Button>
+          </>
+        ) : undefined
       }
     >
       <div className="flex items-center gap-2">
@@ -315,6 +340,7 @@ export function HolidaysPage({ initialYear }: { initialYear?: number }) {
       <Suspense fallback={<HolidayYearSkeleton />}>
         <HolidayYear
           year={year}
+          actions={actions}
           onAdd={() => {
             setEditing("new");
           }}

@@ -24,10 +24,11 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { formatPaise } from "@/components/money/money-input";
+import type { RecordActions } from "@/lib/record-actions";
 import { VENDORS_PATH } from "@/lib/staff-nav";
 import { vendorAttendanceDayQuery } from "@/src/queries/vendor-attendance";
 
-import { VendorDayCard } from "./vendor-day-card";
+import { VendorDayCard, type VendorAccess } from "./vendor-day-card";
 import { VendorMonthView } from "./vendor-month-view";
 import { VendorOvertimeView } from "./vendor-overtime-view";
 import { VendorDayGridSkeleton } from "@/app/app/_components/attendance/attendance-skeletons";
@@ -60,7 +61,17 @@ function NoVendors() {
   );
 }
 
-function DayGrid({ projectId, date }: { projectId: string; date: string }) {
+function DayGrid({
+  projectId,
+  actions,
+  vendor,
+  date,
+}: {
+  projectId: string;
+  actions: RecordActions;
+  vendor: VendorAccess;
+  date: string;
+}) {
   const { data } = useSuspenseQuery(vendorAttendanceDayQuery(projectId, date));
   // The previous day, for "Copy yesterday"; the grid does not wait for it.
   const yesterday = useQuery(
@@ -88,6 +99,8 @@ function DayGrid({ projectId, date }: { projectId: string; date: string }) {
           <VendorDayCard
             key={`${row.vendorId}:${date}`}
             projectId={projectId}
+            actions={actions}
+            vendor={vendor}
             date={date}
             row={row}
             yesterday={previous.get(row.vendorId) ?? null}
@@ -100,9 +113,13 @@ function DayGrid({ projectId, date }: { projectId: string; date: string }) {
 
 function DayTab({
   projectId,
+  actions,
+  vendor,
   initialDate,
 }: {
   projectId: string;
+  actions: RecordActions;
+  vendor: VendorAccess;
   initialDate: string;
 }) {
   const [date, setDate] = useState(initialDate);
@@ -155,7 +172,12 @@ function DayTab({
         className={cn(shownDate !== date && "opacity-60 transition-opacity")}
       >
         <Suspense fallback={<VendorDayGridSkeleton />}>
-          <DayGrid projectId={projectId} date={shownDate} />
+          <DayGrid
+            projectId={projectId}
+            actions={actions}
+            vendor={vendor}
+            date={shownDate}
+          />
         </Suspense>
       </div>
     </div>
@@ -168,10 +190,15 @@ function DayTab({
  */
 export function VendorAttendancePage({
   projectId,
+  actions,
+  vendor,
   initialDate,
   initialView = "day",
 }: {
   projectId: string;
+  /** On Attendance (`labour.attendance`) of this Project. */
+  actions: RecordActions;
+  vendor: VendorAccess;
   /** Defaults to today on this device. */
   initialDate?: string;
   initialView?: "day" | "month" | "overtime";
@@ -194,7 +221,12 @@ export function VendorAttendancePage({
         </TabsTrigger>
       </TabsList>
       <TabsContent value="day">
-        <DayTab projectId={projectId} initialDate={start} />
+        <DayTab
+          projectId={projectId}
+          actions={actions}
+          vendor={vendor}
+          initialDate={start}
+        />
       </TabsContent>
       <TabsContent value="month">
         <VendorMonthView
