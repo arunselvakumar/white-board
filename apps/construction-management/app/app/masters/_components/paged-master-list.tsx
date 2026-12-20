@@ -41,6 +41,7 @@ import {
 } from "@/app/app/_components/masters/master-list-parts";
 import { MasterRowsSkeleton } from "@/app/app/_components/masters/masters-skeletons";
 import type { AppHref } from "@/lib/page-href";
+import type { RecordActions } from "@/lib/record-actions";
 
 const STATUS_FILTERS: FilterTab<MaterialMasterFilter["status"]>[] = [
   { value: "all", label: "All", icon: LayoutGrid },
@@ -77,14 +78,17 @@ export type PagedMasterScreen<L extends MaterialMasterList> = {
 /**
  * A procurement master list: search, an Enabled / Disabled filter, newest
  * first in pages, and per row Edit / Disable / Enable / Delete. Seed rows
- * can only be disabled and enabled.
+ * can only be disabled and enabled. Each action shows only when the Role
+ * allows it.
  */
 export function PagedMasterListScreen<L extends MaterialMasterList>({
   screen,
+  actions,
   filters,
   extra,
 }: {
   screen: PagedMasterScreen<L>;
+  actions: RecordActions;
   /** More filters beside the search (Materials: category, Item Type). */
   filters?: ReactNode;
   extra?: Record<string, string | undefined>;
@@ -117,23 +121,22 @@ export function PagedMasterListScreen<L extends MaterialMasterList>({
   );
   const deferredSearch = useDeferredValue(search);
 
-  const addButton =
-    screen.pages != null ? (
-      <Link href={screen.pages.newHref} className={buttonVariants()}>
-        <Plus aria-hidden="true" />
-        Add {screen.singular}
-      </Link>
-    ) : (
-      <Button
-        type="button"
-        onClick={() => {
-          setEditing("new");
-        }}
-      >
-        <Plus aria-hidden="true" />
-        Add {screen.singular}
-      </Button>
-    );
+  const addButton = !actions.create ? undefined : screen.pages != null ? (
+    <Link href={screen.pages.newHref} className={buttonVariants()}>
+      <Plus aria-hidden="true" />
+      Add {screen.singular}
+    </Link>
+  ) : (
+    <Button
+      type="button"
+      onClick={() => {
+        setEditing("new");
+      }}
+    >
+      <Plus aria-hidden="true" />
+      Add {screen.singular}
+    </Button>
+  );
 
   return (
     <div className="w-full p-6">
@@ -178,6 +181,7 @@ export function PagedMasterListScreen<L extends MaterialMasterList>({
           <PagedRows
             className={cn(stale && "opacity-60 transition-opacity")}
             screen={screen}
+            actions={actions}
             filter={{
               search: deferredSearch,
               status,
@@ -204,6 +208,7 @@ export function PagedMasterListScreen<L extends MaterialMasterList>({
 
 function PagedRows<L extends MaterialMasterList>({
   screen,
+  actions,
   filter,
   onPage,
   onEdit,
@@ -211,9 +216,11 @@ function PagedRows<L extends MaterialMasterList>({
   className,
 }: {
   screen: PagedMasterScreen<L>;
+  actions: RecordActions;
   filter: MaterialMasterFilter;
   onPage: (cursor: MaterialMasterFilter["cursor"]) => void;
   onEdit: (item: MaterialMasterItem<L>) => void;
+  /** Absent when the viewer may not add. */
   addButton: ReactNode;
   className?: string;
 }) {
@@ -245,7 +252,7 @@ function PagedRows<L extends MaterialMasterList>({
         icon={screen.icon}
         tone={screen.tone}
         title={`No ${screen.plural} yet`}
-        description={screen.emptyDescription}
+        description={actions.create ? screen.emptyDescription : undefined}
         action={addButton}
       />
     );
@@ -267,6 +274,7 @@ function PagedRows<L extends MaterialMasterList>({
             <MasterRow
               key={row.id}
               name={screen.name(item)}
+              href={screen.pages?.editHref(row.id)}
               details={screen.details?.(item)}
               isSeed={seed}
               disabled={row.disabled}
@@ -277,7 +285,7 @@ function PagedRows<L extends MaterialMasterList>({
               }
               editLabel={screen.editLabel}
               onEdit={
-                seed
+                seed || !actions.update
                   ? undefined
                   : () => {
                       if (screen.pages != null)
@@ -285,19 +293,26 @@ function PagedRows<L extends MaterialMasterList>({
                       else onEdit(item);
                     }
               }
-              onToggle={() => {
-                setListError(undefined);
-                command.mutate(
-                  { kind: row.disabled ? "enable" : "disable", id: row.id },
-                  {
-                    onError: (error) => {
-                      setListError(fieldForCode(error, {}).message);
-                    },
-                  },
-                );
-              }}
+              onToggle={
+                actions.update
+                  ? () => {
+                      setListError(undefined);
+                      command.mutate(
+                        {
+                          kind: row.disabled ? "enable" : "disable",
+                          id: row.id,
+                        },
+                        {
+                          onError: (error) => {
+                            setListError(fieldForCode(error, {}).message);
+                          },
+                        },
+                      );
+                    }
+                  : undefined
+              }
               onDelete={
-                seed
+                seed || !actions.delete
                   ? undefined
                   : () => {
                       setDeleteError(undefined);

@@ -9,6 +9,7 @@ import { EmptyState } from "@repo/ui/components/empty-state";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   lookupListQuery,
@@ -41,9 +42,16 @@ function errorMessage(error: unknown): string {
 /**
  * A name-only masters list: search, Add, and per row Rename / Disable /
  * Enable / Delete. Default (seed) rows can only be disabled and enabled;
- * disabled rows stay listed, muted.
+ * disabled rows stay listed, muted. Each action shows only when the Role
+ * allows it.
  */
-export function LookupListScreen({ config }: { config: LookupScreenConfig }) {
+export function LookupListScreen({
+  config,
+  actions,
+}: {
+  config: LookupScreenConfig;
+  actions: RecordActions;
+}) {
   return (
     <Suspense
       fallback={
@@ -51,17 +59,27 @@ export function LookupListScreen({ config }: { config: LookupScreenConfig }) {
           back={config.back}
           title={config.plural}
           meta={config.description}
-          actions={<MasterAddButtonSkeleton label={`Add ${config.singular}`} />}
+          actions={
+            actions.create ? (
+              <MasterAddButtonSkeleton label={`Add ${config.singular}`} />
+            ) : undefined
+          }
           details={config.withSkill === true}
         />
       }
     >
-      <LookupListContent config={config} />
+      <LookupListContent config={config} actions={actions} />
     </Suspense>
   );
 }
 
-function LookupListContent({ config }: { config: LookupScreenConfig }) {
+function LookupListContent({
+  config,
+  actions,
+}: {
+  config: LookupScreenConfig;
+  actions: RecordActions;
+}) {
   const { data } = useSuspenseQuery(lookupListQuery(config.list));
   const command = useLookupCommand(config.list);
   const [query, setQuery] = useState("");
@@ -78,7 +96,7 @@ function LookupListContent({ config }: { config: LookupScreenConfig }) {
       .sort((a, b) => byName.compare(a.name, b.name));
   }, [data.items, query]);
 
-  const addButton = (
+  const addButton = actions.create ? (
     <Button
       type="button"
       onClick={() => {
@@ -88,7 +106,7 @@ function LookupListContent({ config }: { config: LookupScreenConfig }) {
       <Plus aria-hidden="true" />
       Add {config.singular}
     </Button>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -104,7 +122,7 @@ function LookupListContent({ config }: { config: LookupScreenConfig }) {
             icon={config.icon}
             tone={config.tone}
             title={`No ${config.plural} yet`}
-            description={config.emptyDescription}
+            description={actions.create ? config.emptyDescription : undefined}
             action={addButton}
           />
         ) : (
@@ -147,28 +165,33 @@ function LookupListContent({ config }: { config: LookupScreenConfig }) {
                     }
                     editLabel={config.withSkill === true ? "Edit" : "Rename"}
                     onEdit={
-                      item.isSeed && config.withSkill !== true
+                      !actions.update ||
+                      (item.isSeed && config.withSkill !== true)
                         ? undefined
                         : () => {
                             setEditing(item);
                           }
                     }
-                    onToggle={() => {
-                      setListError(undefined);
-                      command.mutate(
-                        {
-                          kind: item.disabled ? "enable" : "disable",
-                          id: item.id,
-                        },
-                        {
-                          onError: (error) => {
-                            setListError(errorMessage(error));
-                          },
-                        },
-                      );
-                    }}
+                    onToggle={
+                      actions.update
+                        ? () => {
+                            setListError(undefined);
+                            command.mutate(
+                              {
+                                kind: item.disabled ? "enable" : "disable",
+                                id: item.id,
+                              },
+                              {
+                                onError: (error) => {
+                                  setListError(errorMessage(error));
+                                },
+                              },
+                            );
+                          }
+                        : undefined
+                    }
                     onDelete={
-                      item.isSeed
+                      item.isSeed || !actions.delete
                         ? undefined
                         : () => {
                             setDeleteError(undefined);
@@ -219,6 +242,8 @@ function LookupListContent({ config }: { config: LookupScreenConfig }) {
 }
 
 /** See ADR CM-0035. */
-export function LabourCategoriesList() {
-  return <LookupListScreen config={LABOUR_CATEGORIES_SCREEN} />;
+export function LabourCategoriesList({ actions }: { actions: RecordActions }) {
+  return (
+    <LookupListScreen config={LABOUR_CATEGORIES_SCREEN} actions={actions} />
+  );
 }

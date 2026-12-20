@@ -24,6 +24,7 @@ export function CheckList({
   options,
   value,
   onChange,
+  disabled = false,
   className,
 }: {
   legend: string;
@@ -36,6 +37,7 @@ export function CheckList({
   options: readonly CheckListOption[];
   value: readonly string[];
   onChange: (ids: string[]) => void;
+  disabled?: boolean;
   className?: string;
 }) {
   const chosen = new Set(value);
@@ -70,6 +72,7 @@ export function CheckList({
                 <Checkbox
                   id={id}
                   checked={chosen.has(option.id)}
+                  disabled={disabled}
                   onCheckedChange={(checked) => {
                     toggle(option.id, checked);
                   }}

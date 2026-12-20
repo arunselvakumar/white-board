@@ -172,11 +172,14 @@ function toInput(values: PurchaseRequestFormValues, approve: boolean) {
  */
 export function PurchaseRequestWizard({
   projectId,
+  canCreateMaterials,
   today = localToday(),
   existing,
   initialMaterialIds = [],
 }: {
   projectId: string;
+  /** Materials Create: the picker can add a Material to the master. */
+  canCreateMaterials: boolean;
   today?: string;
   existing?: PurchaseRequestDetail;
   initialMaterialIds?: readonly string[];
@@ -372,7 +375,7 @@ export function PurchaseRequestWizard({
               id="pr-material-picker"
               aria-label="Add a material"
               value={null}
-              allowCreate
+              allowCreate={canCreateMaterials}
               excludeIds={items.map((item) => item.materialId)}
               invalid={itemsError != null}
               onChange={(material) => {

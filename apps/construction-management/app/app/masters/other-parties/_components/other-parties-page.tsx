@@ -45,6 +45,7 @@ import { cn } from "@repo/ui/lib/utils";
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
 import { namesText } from "@/app/app/masters/_components/parties/parties-page";
+import type { RecordActions } from "@/lib/record-actions";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   otherPartiesQuery,
@@ -65,20 +66,20 @@ import {
 /**
  * Parties that are not Contractors, Suppliers, Employees or Vendors — landlords,
  * consultants, buyers of scrap (ADR CM-0017 §11). Search, newest first in
- * pages, edit and delete.
+ * pages, with edit and delete as the Role allows.
  */
-export function OtherPartiesPage() {
+export function OtherPartiesPage({ actions }: { actions: RecordActions }) {
   const [search, setSearch] = useState("");
   const [cursor, setCursor] = useState<OtherPartyListFilter["cursor"]>(null);
   const deferredSearch = useDeferredValue(search);
   const [paging, startPaging] = useTransition();
 
-  const addLink = (
+  const addLink = actions.create ? (
     <Link href={`${OTHER_PARTIES_PATH}/new`} className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Add Other Party
     </Link>
-  );
+  ) : undefined;
 
   return (
     <div className="w-full p-6">
@@ -107,6 +108,7 @@ export function OtherPartiesPage() {
         <div className={cn(paging && "opacity-60 transition-opacity")}>
           <Suspense fallback={<OtherPartyRowsSkeleton />}>
             <OtherPartyRows
+              actions={actions}
               filter={{ search: deferredSearch, cursor }}
               onPage={(next) => {
                 startPaging(() => {
@@ -127,13 +129,58 @@ function contactText(party: OtherParty): string {
   return [mobile, party.email].filter(Boolean).join(" · ") || "—";
 }
 
+/** Edit and Delete, as the Role allows; nothing when it allows neither. */
+function OtherPartyRowActions({
+  party,
+  actions,
+  onDelete,
+  className,
+}: {
+  party: OtherParty;
+  actions: RecordActions;
+  onDelete: (party: OtherParty) => void;
+  className?: string;
+}) {
+  if (!actions.update && !actions.delete) return null;
+  return (
+    <div className={cn("flex justify-end gap-1", className)}>
+      {actions.update ? (
+        <Link
+          href={otherPartyEditPath(party.id)}
+          className={buttonVariants({ variant: "ghost", size: "sm" })}
+          aria-label={`Edit ${party.name}`}
+        >
+          Edit
+        </Link>
+      ) : null}
+      {actions.delete ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="text-destructive"
+          aria-label={`Delete ${party.name}`}
+          onClick={() => {
+            onDelete(party);
+          }}
+        >
+          Delete
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 function OtherPartyRows({
+  actions,
   filter,
   onPage,
   addLink,
 }: {
+  actions: RecordActions;
   filter: OtherPartyListFilter;
   onPage: (cursor: OtherPartyListFilter["cursor"]) => void;
+  /** Absent when the viewer may not add. */
   addLink: ReactNode;
 }) {
   const { data } = useSuspenseQuery(otherPartiesQuery(filter));
@@ -153,13 +200,19 @@ function OtherPartyRows({
         description={
           filtered
             ? "Try another name, GSTIN or mobile."
-            : "Add the landlords, consultants and buyers you bill or pay, with the Projects they work on."
+            : actions.create
+              ? "Add the landlords, consultants and buyers you bill or pay, with the Projects they work on."
+              : undefined
         }
         className="bg-card border"
         actions={filtered ? undefined : addLink}
       />
     );
 
+  const hasActions = actions.update || actions.delete;
+  const columns = hasActions
+    ? OTHER_PARTY_COLUMNS
+    : OTHER_PARTY_COLUMNS.filter((column) => column.kind !== "actions");
   const ask = (party: OtherParty) => {
     setError(undefined);
     setPending(party);
@@ -176,7 +229,7 @@ function OtherPartyRows({
         <Table aria-label="Other Parties">
           <TableHeader>
             <TableRow>
-              {OTHER_PARTY_COLUMNS.map((column, index) => (
+              {columns.map((column, index) => (
                 <TableHead key={index} className={column.className}>
                   {column.header}
                 </TableHead>
@@ -206,32 +259,15 @@ function OtherPartyRows({
                 >
                   {namesText(party.projects)}
                 </TableCell>
-                <TableCell>
-                  <div className="flex justify-end gap-1">
-                    <Link
-                      href={otherPartyEditPath(party.id)}
-                      className={buttonVariants({
-                        variant: "ghost",
-                        size: "sm",
-                      })}
-                      aria-label={`Edit ${party.name}`}
-                    >
-                      Edit
-                    </Link>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      aria-label={`Delete ${party.name}`}
-                      onClick={() => {
-                        ask(party);
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  </div>
-                </TableCell>
+                {hasActions ? (
+                  <TableCell>
+                    <OtherPartyRowActions
+                      party={party}
+                      actions={actions}
+                      onDelete={ask}
+                    />
+                  </TableCell>
+                ) : null}
               </TableRow>
             ))}
           </TableBody>
@@ -255,27 +291,12 @@ function OtherPartyRows({
                 {party.gstin != null && ` · ${party.gstin}`}
               </p>
             </div>
-            <div className="mt-2 flex justify-end gap-1">
-              <Link
-                href={otherPartyEditPath(party.id)}
-                className={buttonVariants({ variant: "ghost", size: "sm" })}
-                aria-label={`Edit ${party.name}`}
-              >
-                Edit
-              </Link>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="text-destructive"
-                aria-label={`Delete ${party.name}`}
-                onClick={() => {
-                  ask(party);
-                }}
-              >
-                Delete
-              </Button>
-            </div>
+            <OtherPartyRowActions
+              party={party}
+              actions={actions}
+              onDelete={ask}
+              className="mt-2"
+            />
           </li>
         ))}
       </ul>

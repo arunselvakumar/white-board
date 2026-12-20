@@ -27,6 +27,7 @@ import { ChecklistSkeleton } from "@/app/app/_components/masters/masters-skeleto
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { MobileField } from "@/components/auth/mobile-field";
+import { RoleFieldset, ViewOnlyNote } from "@/components/view-only";
 import { fieldForCode } from "@/lib/server-errors";
 import {
   TDS_PAYEE_LABELS,
@@ -63,11 +64,13 @@ function Checklist({
   choices,
   value,
   onChange,
+  readOnly,
 }: {
   label: string;
   choices: readonly Choice[];
   value: readonly string[];
   onChange: (ids: string[]) => void;
+  readOnly: boolean;
 }) {
   return (
     <ul aria-label={label} className="grid gap-2 sm:grid-cols-2">
@@ -78,6 +81,7 @@ function Checklist({
             <Label className="bg-card hover:bg-muted/50 flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 font-normal">
               <Checkbox
                 checked={checked}
+                disabled={readOnly}
                 onCheckedChange={(next) => {
                   onChange(
                     next
@@ -99,10 +103,12 @@ function ProjectsChecklist({
   screen,
   value,
   onChange,
+  readOnly,
 }: {
   screen: PartyScreen;
   value: string[];
   onChange: (ids: string[]) => void;
+  readOnly: boolean;
 }) {
   const { data } = useSuspenseQuery(projectOptionsQuery);
   if (data.items.length === 0)
@@ -125,6 +131,7 @@ function ProjectsChecklist({
       }))}
       value={value}
       onChange={onChange}
+      readOnly={readOnly}
     />
   );
 }
@@ -137,9 +144,11 @@ function ProjectsChecklist({
 function TdsSettings({
   id,
   form,
+  readOnly,
 }: {
   id: (field: string) => string;
   form: ReturnType<typeof useForm<PartyFormValues>>;
+  readOnly: boolean;
 }) {
   const errors = form.formState.errors;
   const pan = useWatch({ control: form.control, name: "pan" });
@@ -166,6 +175,7 @@ function TdsSettings({
             <Switch
               id={id("tds-applicable")}
               checked={field.value}
+              disabled={readOnly}
               onCheckedChange={(next) => {
                 field.onChange(next);
               }}
@@ -218,11 +228,14 @@ function PartyForm({
   party,
   onSave,
   saving,
+  readOnly = false,
 }: {
   screen: PartyScreen;
   party: Party | null;
   onSave: (payload: PartyInput) => Promise<unknown>;
   saving: boolean;
+  /** The viewer's Role can read it but not change it. */
+  readOnly?: boolean;
 }) {
   const router = useRouter();
   const form = useForm<PartyFormValues>({
@@ -376,7 +389,7 @@ function PartyForm({
                     <Select
                       items={items}
                       value={value === "" ? NO_STATE : value}
-                      disabled={lockedState != null}
+                      disabled={readOnly || lockedState != null}
                       onValueChange={(next) => {
                         if (next != null)
                           field.onChange(next === NO_STATE ? "" : next);
@@ -445,7 +458,9 @@ function PartyForm({
         </div>
       </section>
 
-      {screen.contractor && <TdsSettings id={id} form={form} />}
+      {screen.contractor && (
+        <TdsSettings id={id} form={form} readOnly={readOnly} />
+      )}
 
       <section
         aria-labelledby={id("projects")}
@@ -468,6 +483,7 @@ function PartyForm({
                 screen={screen}
                 value={field.value}
                 onChange={field.onChange}
+                readOnly={readOnly}
               />
             )}
           />
@@ -476,17 +492,21 @@ function PartyForm({
       </section>
 
       <FormAlert message={errors.root?.message} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={saving}>
-          {saving ? "Saving…" : "Save"}
-        </Button>
-        <Link
-          href={screen.path}
-          className={buttonVariants({ variant: "outline" })}
-        >
-          Cancel
-        </Link>
-      </div>
+      {readOnly ? (
+        <ViewOnlyNote />
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </Button>
+          <Link
+            href={screen.path}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            Cancel
+          </Link>
+        </div>
+      )}
     </form>
   );
 }
@@ -550,27 +570,44 @@ export function NewPartyScreen({ list }: { list: PartyList }) {
   );
 }
 
-/** Edit Contractor or Edit Supplier; 409 when someone saved it since. */
-export function EditPartyScreen({ list, id }: { list: PartyList; id: string }) {
+/**
+ * Edit Contractor or Edit Supplier; 409 when someone saved it since. Without
+ * `canUpdate` the same page, read-only.
+ */
+export function EditPartyScreen({
+  list,
+  id,
+  canUpdate,
+}: {
+  list: PartyList;
+  id: string;
+  canUpdate: boolean;
+}) {
   const screen = PARTY_SCREENS[list];
   const { data } = useSuspenseQuery(partyQuery(list, id));
   const update = useUpdateParty(list, id);
   return (
     <FormPage
       screen={screen}
-      title={`Edit ${data.name}`}
+      title={canUpdate ? `Edit ${data.name}` : data.name}
       watermark={screen.plural}
     >
-      <PartyForm
-        key={data.updatedAt}
-        screen={screen}
-        party={data}
-        saving={update.isPending}
-        onSave={(payload) =>
-          update.mutateAsync({ ...payload, expectedUpdatedAt: data.updatedAt })
-        }
-      />
-      <PartyQuotations list={list} partyId={data.id} />
+      <RoleFieldset canUpdate={canUpdate}>
+        <PartyForm
+          key={data.updatedAt}
+          screen={screen}
+          party={data}
+          readOnly={!canUpdate}
+          saving={update.isPending}
+          onSave={(payload) =>
+            update.mutateAsync({
+              ...payload,
+              expectedUpdatedAt: data.updatedAt,
+            })
+          }
+        />
+      </RoleFieldset>
+      <PartyQuotations list={list} partyId={data.id} canUpdate={canUpdate} />
     </FormPage>
   );
 }

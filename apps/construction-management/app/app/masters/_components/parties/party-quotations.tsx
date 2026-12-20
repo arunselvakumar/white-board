@@ -46,7 +46,8 @@ function QuotationRow({
   onRemove,
 }: {
   quotation: Quotation;
-  onRemove: (quotation: Quotation) => void;
+  /** Absent when the viewer may not remove quotations. */
+  onRemove?: (quotation: Quotation) => void;
 }) {
   const name = quotation.fileName;
   return (
@@ -92,19 +93,21 @@ function QuotationRow({
         >
           <Download aria-hidden="true" />
         </a>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={`Remove ${name}`}
-          title="Remove"
-          className="text-muted-foreground hover:text-destructive"
-          onClick={() => {
-            onRemove(quotation);
-          }}
-        >
-          <Trash2 />
-        </Button>
+        {onRemove != null ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Remove ${name}`}
+            title="Remove"
+            className="text-muted-foreground hover:text-destructive"
+            onClick={() => {
+              onRemove(quotation);
+            }}
+          >
+            <Trash2 />
+          </Button>
+        ) : null}
       </div>
     </li>
   );
@@ -184,7 +187,7 @@ function QuotationList({
 }: {
   screen: PartyScreen;
   partyId: string;
-  onRemove: (quotation: Quotation) => void;
+  onRemove?: (quotation: Quotation) => void;
 }) {
   const { data } = useSuspenseQuery(partyQuotationsQuery(screen.list, partyId));
   if (data.items.length === 0)
@@ -195,10 +198,12 @@ function QuotationList({
         size="md"
         title="No quotations yet"
         description={
-          <>
-            Upload the rates this {screen.label} quoted, so you can compare them
-            before you give the order.
-          </>
+          onRemove == null ? undefined : (
+            <>
+              Upload the rates this {screen.label} quoted, so you can compare
+              them before you give the order.
+            </>
+          )
         }
         className="bg-card border"
       />
@@ -227,14 +232,17 @@ type UploadState =
 /**
  * The Quotations section of Edit Contractor / Edit Supplier: the party's
  * quotation files, newest first, with upload (a PDF or an image, up to
- * 10 MB) and remove. Files upload at once; there is nothing to Save.
+ * 10 MB) and remove when the viewer may change the party. Files upload at
+ * once; there is nothing to Save.
  */
 export function PartyQuotations({
   list,
   partyId,
+  canUpdate,
 }: {
   list: PartyList;
   partyId: string;
+  canUpdate: boolean;
 }) {
   const screen = PARTY_SCREENS[list];
   const upload = useUploadPartyQuotation(list, partyId);
@@ -279,35 +287,39 @@ export function PartyQuotations({
           <h2 id={headingId} className="font-semibold">
             Quotations
           </h2>
-          <p className="text-muted-foreground text-sm">
-            A PDF or an image (PNG, JPEG, WebP), up to 10 MB each.
-          </p>
+          {canUpdate ? (
+            <p className="text-muted-foreground text-sm">
+              A PDF or an image (PNG, JPEG, WebP), up to 10 MB each.
+            </p>
+          ) : null}
         </div>
-        <div className="relative shrink-0">
-          <Input
-            ref={input}
-            type="file"
-            accept={QUOTATION_ACCEPT}
-            aria-label="Quotation file"
-            className="sr-only"
-            tabIndex={-1}
-            disabled={busy}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file != null) void start(file);
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={() => input.current?.click()}
-          >
-            <Upload aria-hidden="true" />
-            Upload quotation
-          </Button>
-        </div>
+        {canUpdate ? (
+          <div className="relative shrink-0">
+            <Input
+              ref={input}
+              type="file"
+              accept={QUOTATION_ACCEPT}
+              aria-label="Quotation file"
+              className="sr-only"
+              tabIndex={-1}
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = "";
+                if (file != null) void start(file);
+              }}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={() => input.current?.click()}
+            >
+              <Upload aria-hidden="true" />
+              Upload quotation
+            </Button>
+          </div>
+        ) : null}
       </div>
 
       {status.state === "uploading" ? (
@@ -352,7 +364,7 @@ export function PartyQuotations({
         <QuotationList
           screen={screen}
           partyId={partyId}
-          onRemove={setRemoving}
+          onRemove={canUpdate ? setRemoving : undefined}
         />
       </Suspense>
 
