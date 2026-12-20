@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 
 import { NewProjectSkeleton } from "@/app/app/projects/_components/projects-skeletons";
-import { viewerCan } from "@/app/app/_lib/viewer-can";
+import { ProjectNoAccess } from "@/app/app/_components/projects/files/project-no-access";
+import { viewerFlags } from "@/app/app/_lib/viewer-can";
 import { QuerySuspense } from "@/components/query-suspense";
 import { PROJECT_CLIENT_NAME_MAX } from "@/src/projects/domain/project-contract-rules";
 
@@ -23,17 +24,18 @@ export default async function NewProjectPage({
 }: {
   searchParams: Promise<{ clientName?: string | string[] }>;
 }) {
-  const [{ clientName }, financial] = await Promise.all([
+  const [{ clientName }, can] = await Promise.all([
     searchParams,
     // From the session, not the Projects list, so a member with Projects
     // create but no read can open the form too.
-    viewerCan("projects.project", "financial"),
+    viewerFlags("projects.project", ["create", "financial"]),
   ]);
+  if (!can.create) return <ProjectNoAccess what="adding Projects" />;
   return (
     <QuerySuspense fallback={<NewProjectSkeleton />}>
       <NewProjectScreen
         clientName={clientNameOf(clientName)}
-        financial={financial}
+        financial={can.financial}
       />
     </QuerySuspense>
   );

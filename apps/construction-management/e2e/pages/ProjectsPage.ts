@@ -9,8 +9,11 @@ export class ProjectsPage extends AppShellPage {
     return this.heading("Projects", { level: 1 });
   }
 
+  /** "New Project", or "Add your first Project" while there are none. */
   public get addProjectLink() {
-    return this.page.getByRole("link", { name: /Add (your first )?Project/ });
+    return this.page.getByRole("link", {
+      name: /^(New Project|Add your first Project)$/,
+    });
   }
 
   public projectCard(name: string) {
@@ -32,6 +35,11 @@ export class ProjectsPage extends AppShellPage {
 
   public optionsButton(projectName: string) {
     return this.button(`Options for ${projectName}`);
+  }
+
+  /** What an open folder menu offers, in order. */
+  public get optionItems() {
+    return this.page.getByRole("menu").getByRole("menuitem");
   }
 
   public get emptyState() {

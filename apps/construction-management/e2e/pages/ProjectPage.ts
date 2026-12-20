@@ -27,6 +27,13 @@ export abstract class ProjectPage extends AppShellPage {
     return this.heading(/.+/, { level: 1 });
   }
 
+  /** Edit in the Project's header. */
+  public get editLink() {
+    return this.page
+      .getByRole("link", { name: "Edit", exact: true })
+      .and(this.page.locator(`[href="${this.base}/edit"]`));
+  }
+
   public get projectOptionsButton() {
     return this.button("Project options");
   }
