@@ -382,9 +382,10 @@ describe("My Profile photo in storage", () => {
       { kind: "employee_photo", bytes: 600, createdBy: userId },
       { kind: "member_photo", bytes: 600, createdBy: userId },
     ]);
-    const employee = await prisma.constructionLabourEmployee.findUniqueOrThrow(
-      { where: { id: employeeId }, select: { photoKey: true } },
-    );
+    const employee = await prisma.constructionLabourEmployee.findUniqueOrThrow({
+      where: { id: employeeId },
+      select: { photoKey: true },
+    });
     expect(employee.photoKey).not.toBeNull();
     expect(employee.photoKey).not.toBe(row.photoKey);
 

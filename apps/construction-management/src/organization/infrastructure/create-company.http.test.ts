@@ -128,12 +128,11 @@ describe("createCompany on Postgres (CM-104)", () => {
       await prisma.constructionOrganizationTeamMember.findFirstOrThrow({
         where: { workspaceId, isOwner: true },
       });
-    const ownerRole = await prisma.constructionOrganizationRole.findFirstOrThrow(
-      {
+    const ownerRole =
+      await prisma.constructionOrganizationRole.findFirstOrThrow({
         where: { workspaceId, isOwner: true, deletedAt: null },
         include: { department: true },
-      },
-    );
+      });
     expect(ownerRole.department).toMatchObject({
       name: "Management",
       isSystem: true,

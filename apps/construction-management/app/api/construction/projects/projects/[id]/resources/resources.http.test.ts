@@ -257,15 +257,14 @@ describe("Project Resources (CM-406)", () => {
     const company = await ownerWithCompany();
     const other = await ownerWithCompany("Other Builders");
     const project = await addProject(company.workspaceId, company.userId);
-    const [balaji, ramco, kaveri, chettinad, muthu, raja] =
-      await Promise.all([
-        contractor(company, "Sri Balaji Constructions"),
-        contractor(company, "Ramco Builders"),
-        supplier(company, "Kaveri Cements"),
-        supplier(company, "Chettinad Bricks"),
-        vendor(company, "Muthu Gang"),
-        vendor(company, "Raja Gang"),
-      ]);
+    const [balaji, ramco, kaveri, chettinad, muthu, raja] = await Promise.all([
+      contractor(company, "Sri Balaji Constructions"),
+      contractor(company, "Ramco Builders"),
+      supplier(company, "Kaveri Cements"),
+      supplier(company, "Chettinad Bricks"),
+      vendor(company, "Muthu Gang"),
+      vendor(company, "Raja Gang"),
+    ]);
     // An inactive party stays on the Project but is not added to one.
     expect(
       (await set(company.cookie, project, "contractors", [balaji], [])).status,
@@ -336,12 +335,11 @@ describe("Project Resources (CM-406)", () => {
     ]);
 
     // Unknown ids and another Company's parties are refused.
-    const [theirContractor, theirSupplier, theirVendor] =
-      await Promise.all([
-        contractor(other, "Their Contractor"),
-        supplier(other, "Their Supplier"),
-        vendor(other, "Their Gang"),
-      ]);
+    const [theirContractor, theirSupplier, theirVendor] = await Promise.all([
+      contractor(other, "Their Contractor"),
+      supplier(other, "Their Supplier"),
+      vendor(other, "Their Gang"),
+    ]);
     for (const [kind, foreign, expected, code] of [
       ["contractors", theirContractor, [balaji], "CONTRACTOR_NOT_FOUND"],
       ["suppliers", theirSupplier, [kaveri], "SUPPLIER_NOT_FOUND"],

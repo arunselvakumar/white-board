@@ -112,9 +112,10 @@ describe("Transfer ownership (CM-907)", () => {
         where: { teamMemberId, deletedAt: null },
         select: { roleId: true },
       });
-    const ownerRole = await prisma.constructionOrganizationRole.findFirstOrThrow(
-      { where: { workspaceId: owner.workspaceId, isOwner: true } },
-    );
+    const ownerRole =
+      await prisma.constructionOrganizationRole.findFirstOrThrow({
+        where: { workspaceId: owner.workspaceId, isOwner: true },
+      });
     await expect(employeeOf(member.memberId)).resolves.toEqual({
       roleId: ownerRole.id,
     });

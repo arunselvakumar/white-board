@@ -75,7 +75,11 @@ export async function memberWith(
   permissions: PermissionGrants,
 ) {
   const email = newEmail();
-  const roleId = await roleWith(company.workspaceId, company.userId, permissions);
+  const roleId = await roleWith(
+    company.workspaceId,
+    company.userId,
+    permissions,
+  );
   const member = await createTeamMemberHandlers().invite({
     workspaceId: company.workspaceId,
     by: company.userId,
