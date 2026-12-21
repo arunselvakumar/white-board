@@ -374,7 +374,6 @@ describe("site-work report jobs HTTP (CM-605, CM-608)", () => {
     const first = table.find(s.ws1.number);
     expect(table.cell(first, "Contractor")).toBe("Velan Constructions");
     expect(table.cell(first, "Skilled")).toBe(4);
-    expect(table.cell(first, "Location type")).toBe("Location");
     expect(table.cell(first, "Location")).toBe("Location · Pump house");
     expect(String(table.cell(first, "Approx work done"))).toMatch(/^12\.5 cum/);
     expect(table.cell(first, "Photos")).toBe(2);

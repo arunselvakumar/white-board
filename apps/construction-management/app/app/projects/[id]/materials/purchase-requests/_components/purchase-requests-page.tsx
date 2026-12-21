@@ -46,7 +46,6 @@ import {
   type PurchaseRequest,
   type PurchaseRequestFilter,
 } from "@/src/queries/purchase-requests";
-import { LOCATION_TYPES } from "@/src/shared-kernel/location-ref";
 
 import {
   DateFilter,
@@ -89,7 +88,6 @@ type Filters = {
   categoryId: string;
   materialId: string;
   createdBy: string;
-  locationType: string;
 };
 
 const NO_FILTERS: Filters = {
@@ -98,7 +96,6 @@ const NO_FILTERS: Filters = {
   categoryId: "",
   materialId: "",
   createdBy: "",
-  locationType: "",
 };
 
 function toQuery(projectId: string, filters: Filters): PurchaseRequestFilter {
@@ -110,7 +107,6 @@ function toQuery(projectId: string, filters: Filters): PurchaseRequestFilter {
     categoryId: filters.categoryId,
     materialId: filters.materialId,
     createdBy: filters.createdBy,
-    locationType: filters.locationType,
   };
 }
 
@@ -128,7 +124,7 @@ function itemsLine(pr: PurchaseRequest): string {
 
 /**
  * A Project's Purchase Requests: filters by date, status chip, category,
- * material, creator and location type; bulk approval mode; row actions.
+ * material and creator; bulk approval mode; row actions.
  * Add Purchase Request opens the three-step wizard.
  */
 export function PurchaseRequestsPage({
@@ -326,18 +322,6 @@ function PurchaseRequestRows({
         }))}
         onChange={(createdBy) => {
           onFilters({ createdBy });
-        }}
-      />
-      <FilterSelect
-        id="pr-location-type"
-        label="Location Type"
-        value={filters.locationType}
-        options={LOCATION_TYPES.map((item) => ({
-          value: item.key,
-          label: item.label,
-        }))}
-        onChange={(locationType) => {
-          onFilters({ locationType });
         }}
       />
     </div>

@@ -6,10 +6,8 @@ import {
 } from "@/src/shared-kernel/calendar-date";
 import { DomainError } from "@/src/shared-kernel/domain-error";
 import {
-  LOCATION_TYPES,
   locationLabel,
   storedLocationRef,
-  type LocationType,
 } from "@/src/shared-kernel/location-ref";
 
 import type { SiteWorkReportSource } from "../application/ports";
@@ -23,10 +21,6 @@ import type { DateRange } from "../domain/report-period";
  * `prismaReportSource`: rows by Company and id, never another context's
  * code, never a write.
  */
-
-const LOCATION_TYPE_LABELS = Object.fromEntries(
-  LOCATION_TYPES.map((item) => [item.key, item.label]),
-) as Record<LocationType, string>;
 
 function decimal(value: Prisma.Decimal | null): number | null {
   return value == null ? null : Number(value.toString());
@@ -95,7 +89,7 @@ export function prismaSiteWorkReportSource(
   async function locationLabels(
     workspaceId: string,
     stored: readonly unknown[],
-  ): Promise<(value: unknown) => { type: string; label: string } | null> {
+  ): Promise<(value: unknown) => string | null> {
     const ids = uniq(
       stored.map((value) => storedLocationRef(value)?.locationId),
     );
@@ -110,13 +104,10 @@ export function prismaSiteWorkReportSource(
     return (value) => {
       const ref = storedLocationRef(value);
       if (ref == null) return null;
-      return {
-        type: LOCATION_TYPE_LABELS[ref.type],
-        label: locationLabel({
-          type: ref.type,
-          name: by.get(ref.locationId) ?? "Removed",
-        }),
-      };
+      return locationLabel({
+        type: ref.type,
+        name: by.get(ref.locationId) ?? "Removed",
+      });
     };
   }
 
@@ -184,31 +175,27 @@ export function prismaSiteWorkReportSource(
       );
       return {
         contractorName,
-        worksheets: rows.map((row) => {
-          const location = locations(row.siteLocation);
-          return {
-            date: calendarDateFromDb(row.sheetDate),
-            number: row.number,
-            contractor: contractors.get(row.contractorId) ?? "",
-            skilled: row.skilledCount,
-            unskilled: row.unskilledCount,
-            locationType: location?.type ?? null,
-            location: location?.label ?? null,
-            approxWorkQty: row.approxWorkQty?.toString() ?? null,
-            approxWorkUnit:
-              row.approxWorkUnitId == null
-                ? null
-                : (units.get(row.approxWorkUnitId) ?? null),
-            shift: row.shift,
-            photos: photoCounts.get(row.id) ?? 0,
-            materials: row.materials.map((line) => ({
-              name: line.materialName,
-              unit: line.unitName,
-              quantity: line.quantity.toString(),
-            })),
-            remark: row.remark,
-          };
-        }),
+        worksheets: rows.map((row) => ({
+          date: calendarDateFromDb(row.sheetDate),
+          number: row.number,
+          contractor: contractors.get(row.contractorId) ?? "",
+          skilled: row.skilledCount,
+          unskilled: row.unskilledCount,
+          location: locations(row.siteLocation),
+          approxWorkQty: row.approxWorkQty?.toString() ?? null,
+          approxWorkUnit:
+            row.approxWorkUnitId == null
+              ? null
+              : (units.get(row.approxWorkUnitId) ?? null),
+          shift: row.shift,
+          photos: photoCounts.get(row.id) ?? 0,
+          materials: row.materials.map((line) => ({
+            name: line.materialName,
+            unit: line.unitName,
+            quantity: line.quantity.toString(),
+          })),
+          remark: row.remark,
+        })),
       };
     },
 
@@ -295,7 +282,7 @@ export function prismaSiteWorkReportSource(
               row.contractorId == null
                 ? null
                 : (contractors.get(row.contractorId) ?? null),
-            location: locations(row.siteLocation)?.label ?? null,
+            location: locations(row.siteLocation),
             // Rejected sheets are filtered out above.
             approval:
               row.approvalStatus === "rejected"

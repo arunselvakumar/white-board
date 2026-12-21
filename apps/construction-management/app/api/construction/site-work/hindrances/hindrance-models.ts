@@ -211,12 +211,7 @@ export function toHindranceResponse(
     hoursLost: h.hoursLost,
     cause: h.cause,
     affectedActivity: h.affectedActivity,
-    siteLocation:
-      h.siteLocation == null
-        ? null
-        : (h.siteLocation as z.infer<
-            typeof ConstructionProcurementSiteLocationResponseModel
-          >),
+    siteLocation: h.siteLocation ?? null,
     responsibleParty: h.responsibleParty,
     contractor:
       h.contractorId == null
