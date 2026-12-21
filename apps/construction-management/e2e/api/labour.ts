@@ -10,7 +10,7 @@ const LABOUR = "/api/construction/labour";
 
 /**
  * A daily-wage Employee on `projectId` (or on no Project), working every day
- * of the week, on the Labour Role (Human Resources) unless `role` names
+ * of the week, on the Labour Role (Project and Execution) unless `role` names
  * another (ADR CM-0055).
  */
 export async function createEmployee(

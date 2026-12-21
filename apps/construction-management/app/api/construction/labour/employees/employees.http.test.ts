@@ -319,7 +319,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       projects: [{ id: tower }],
       labourCategory: { id: mason },
       role: { id: labourRole, name: "Labour" },
-      department: { name: "Human Resources" },
+      department: { name: "Project and Execution" },
       email: "dhuresh@site.test",
       dateOfBirth: "1990-04-01",
       bloodGroup: "O+",
@@ -625,7 +625,13 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       ).items.map((item) => item.id);
     expect(await ids(`roleId=${labourRole}`)).toEqual([labour.id]);
     expect(await ids(`departmentId=${site}`)).toEqual([engineer.id]);
-    expect(await ids(`departmentId=${department}`)).toEqual([labour.id]);
+    expect(await ids(`departmentId=${labour.department?.id ?? ""}`)).toEqual([
+      labour.id,
+    ]);
+    // Labour is under Project and Execution (ADR CM-0065), so Human
+    // Resources has no one left once Site Engineer moves.
+    expect(labour.department?.name).toBe("Project and Execution");
+    expect(await ids(`departmentId=${department}`)).toEqual([]);
 
     // A new Role on Edit.
     const moved = await update(company.cookie, labour, {
@@ -1802,7 +1808,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(cell("Wage per Day (₹)")).toBe(700);
     expect(cell("Aadhaar Number")).toBe("XXXXXXXX2346");
     expect(cell("Working Hours per Day")).toBe(8);
-    expect(cell("Department")).toBe("Human Resources");
+    expect(cell("Department")).toBe("Project and Execution");
     expect(cell("Role")).toBe("Labour");
     expect(headers).not.toContain("Site Engineers");
 

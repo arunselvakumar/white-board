@@ -14,7 +14,7 @@ export const ConstructionOrganizationDepartmentResponseModel = z.object({
   isSystem: z
     .boolean()
     .describe(
-      "Human Resources and Marketing: the name is fixed and they cannot be deleted",
+      "Human Resources, Marketing, Management and Project and Execution: the name is fixed and they cannot be deleted",
     ),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

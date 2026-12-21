@@ -22,7 +22,7 @@ export const EMPLOYEE_COLUMNS = [
   {
     key: "department",
     header: "Department",
-    example: "Human Resources",
+    example: "Project and Execution",
     width: 20,
   },
   { key: "role", header: "Role", example: "Labour", width: 18 },

@@ -73,7 +73,7 @@ export const departmentOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/delete`,
     summary:
-      "Delete a Company-made department (409 DEPARTMENT_IS_SYSTEM for Human Resources and Marketing; 409 DEPARTMENT_IN_USE with `{ roleCount }` while Roles are under it)",
+      "Delete a Company-made department (409 DEPARTMENT_IS_SYSTEM for Human Resources, Marketing, Management and Project and Execution; 409 DEPARTMENT_IN_USE with `{ roleCount }` while Roles are under it)",
     tags: ORGANIZATION,
     params: ConstructionOrganizationDepartmentParamsModel,
     successStatus: StatusCodes.NO_CONTENT,

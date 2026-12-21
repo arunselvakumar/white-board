@@ -11,18 +11,21 @@ import {
 
 const HR = { id: "d-hr", name: "Human Resources" };
 const SITE = { id: "d-site", name: "Site" };
+const PE = { id: "d-pe", name: "Project and Execution" };
 
 const roles: RoleOption[] = [
   { id: "r-se", name: "Site Engineer", department: HR },
-  { id: "r-labour", name: "Labour", department: HR },
+  { id: "r-labour", name: "Labour", department: PE },
+  { id: "r-vendor", name: "Vendor", department: HR },
   { id: "r-mason", name: "Mason", department: SITE },
   { id: "r-driver", name: "Driver", department: null },
 ];
 
 describe("Department and Role choices (ADR CM-0055 §2)", () => {
   it("lists live Departments by name, then No department when a Role has none", () => {
-    expect(departmentChoices([SITE, HR], roles)).toEqual([
+    expect(departmentChoices([SITE, PE, HR], roles)).toEqual([
       { value: "d-hr", label: "Human Resources" },
+      { value: "d-pe", label: "Project and Execution" },
       { value: "d-site", label: "Site" },
       { value: NO_DEPARTMENT, label: "No department" },
     ]);
@@ -36,8 +39,8 @@ describe("Department and Role choices (ADR CM-0055 §2)", () => {
 
   it("offers only the Roles under the chosen Department, by name", () => {
     expect(rolesUnder(roles, "d-hr").map((role) => role.name)).toEqual([
-      "Labour",
       "Site Engineer",
+      "Vendor",
     ]);
     expect(rolesUnder(roles, NO_DEPARTMENT).map((role) => role.id)).toEqual([
       "r-driver",
@@ -45,14 +48,20 @@ describe("Department and Role choices (ADR CM-0055 §2)", () => {
     expect(rolesUnder(roles, "")).toEqual([]);
   });
 
-  it("starts Add Employee on Human Resources → Labour, or blank without it", () => {
+  it("starts Add Employee on Project and Execution → Labour, or blank without it (ADR CM-0065)", () => {
     expect(defaultRoleAssignment(roles)).toEqual({
-      departmentId: "d-hr",
+      departmentId: "d-pe",
       roleId: "r-labour",
     });
     expect(
       defaultRoleAssignment([
         { id: "r-labour", name: "Labour", department: SITE },
+      ]),
+    ).toEqual({ departmentId: "", roleId: "" });
+    // Labour left under Human Resources (as before ADR CM-0065) is not the default.
+    expect(
+      defaultRoleAssignment([
+        { id: "r-labour", name: "Labour", department: HR },
       ]),
     ).toEqual({ departmentId: "", roleId: "" });
   });

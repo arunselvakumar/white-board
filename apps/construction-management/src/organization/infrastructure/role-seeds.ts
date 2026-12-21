@@ -10,7 +10,7 @@ type SeedFile = {
   roles: {
     name: string;
     description?: string | null;
-    /** The system Department it starts under (ADR CM-0054), by name. */
+    /** The system Department it starts under (ADR CM-0054, CM-0065), by name. */
     department?: string;
     /** "ALL" is every supported cell of every menu, menus added later too. */
     permissions: "ALL" | Record<string, Flag[]>;

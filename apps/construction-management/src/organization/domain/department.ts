@@ -6,15 +6,19 @@ export const DEPARTMENT_NAME_MAX = 100;
 /** The system Department the Owner Role is under (ADR CM-0062 §3). */
 export const MANAGEMENT_DEPARTMENT = "Management";
 
+/** The system Department the default Labour Role is under (ADR CM-0065). */
+export const PROJECT_AND_EXECUTION_DEPARTMENT = "Project and Execution";
+
 /**
- * The system departments every Company has (ADR CM-0049 §3, CM-0062 §3).
- * The Departments menu (ADR CM-0046) opens only Human Resources and
- * Marketing, by the names in `lib/departments-nav.ts`.
+ * The system departments every Company has (ADR CM-0049 §3, CM-0062 §3,
+ * CM-0065). The Departments menu (ADR CM-0046) opens only Human Resources
+ * and Marketing, by the names in `lib/departments-nav.ts`.
  */
 export const SYSTEM_DEPARTMENT_NAMES = [
   "Human Resources",
   "Marketing",
   MANAGEMENT_DEPARTMENT,
+  PROJECT_AND_EXECUTION_DEPARTMENT,
 ] as const;
 
 function cleanName(raw: string): string {
@@ -48,7 +52,7 @@ export type DepartmentProps = {
 /**
  * A department of the Company (Manage Departments, ADR CM-0049): a name.
  * A Role may be under one (ADR CM-0050). A system department (Human
- * Resources, Marketing, Management) keeps its name and is never deleted; a Company-made
+ * Resources, Marketing, Management, Project and Execution) keeps its name and is never deleted; a Company-made
  * one can be renamed, and deleted once no Role is under it.
  */
 export class Department {
@@ -76,7 +80,7 @@ export class Department {
     });
   }
 
-  /** Human Resources, Marketing and Management, for a new Company. */
+  /** Human Resources, Marketing, Management and Project and Execution, for a new Company. */
   static systemSet(input: {
     workspaceId: string;
     by: string;

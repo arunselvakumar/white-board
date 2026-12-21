@@ -72,12 +72,16 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("starts every new Company with Human Resources, Management and Marketing as system departments", async () => {
+  it("starts every new Company with Human Resources, Management, Marketing and Project and Execution as system departments", async () => {
     const owner = await ownerWithCompany();
     expect(await list(owner.cookie)).toEqual([
       expect.objectContaining({ name: "Human Resources", isSystem: true }),
       expect.objectContaining({ name: "Management", isSystem: true }),
       expect.objectContaining({ name: "Marketing", isSystem: true }),
+      expect.objectContaining({
+        name: "Project and Execution",
+        isSystem: true,
+      }),
     ]);
   });
 
@@ -92,6 +96,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
       "Human Resources",
       "Management",
       "Marketing",
+      "Project and Execution",
     ]);
 
     const renamed = await rename(owner.cookie, accounts, "Accounts");
@@ -109,6 +114,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
       "Human Resources",
       "Management",
       "Marketing",
+      "Project and Execution",
     ]);
     // The name is free again.
     expect((await create(owner.cookie, "accounts")).status).toBe(
@@ -172,6 +178,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
       "Human Resources",
       "Management",
       "Marketing",
+      "Project and Execution",
     ]);
   });
 
@@ -270,6 +277,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
       "Human Resources",
       "Management",
       "Marketing",
+      "Project and Execution",
     ]);
     const response = await remove(two.cookie, accounts);
     expect(response.status).toBe(StatusCodes.NOT_FOUND);

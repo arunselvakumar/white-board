@@ -51,7 +51,7 @@ describe("role seed set (ADR CM-0030 §5)", () => {
     expect(admin?.permissions.has("organization.roles", "update")).toBe(true);
   });
 
-  it("puts Site Engineer, Labour and Vendor under Human Resources (ADR CM-0054)", () => {
+  it("puts Site Engineer and Vendor under Human Resources (ADR CM-0054), Labour under Project and Execution (ADR CM-0065)", () => {
     const withDepartments = seedRoles({
       workspaceId: "company-1",
       by: "user-1",
@@ -59,6 +59,7 @@ describe("role seed set (ADR CM-0030 §5)", () => {
       departments: [
         { id: "hr", name: "Human Resources" },
         { id: "mk", name: "Marketing" },
+        { id: "pe", name: "Project and Execution" },
       ],
     });
     const departmentOf = Object.fromEntries(
@@ -68,7 +69,7 @@ describe("role seed set (ADR CM-0030 §5)", () => {
       Admin: null,
       "Project Manager": null,
       "Site Engineer": "hr",
-      Labour: "hr",
+      Labour: "pe",
       Vendor: "hr",
       "Store Keeper": null,
       Accountant: null,
