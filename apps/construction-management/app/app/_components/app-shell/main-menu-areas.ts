@@ -30,12 +30,15 @@ export type MainMenuArea = {
   href: AppHref;
   /** The first screen in it the viewer may open. */
   first: AppHref;
-  /** The submenu; undefined for an area that is one page. */
+  /**
+   * The area's screens, on its page of cards and in the menu search's
+   * results; undefined for an area that is one page.
+   */
   groups?: readonly AreaNavGroup[];
   /**
    * The area's own search rule, when the shared one (`menu-filter.ts`)
    * does not fit: Departments also finds the screens on its departments'
-   * pages, which its submenu does not list.
+   * pages, which `groups` does not list.
    */
   filter?: (query: string) => AreaMatch<AreaNavGroup> | null;
 };
