@@ -174,7 +174,23 @@ export type EmployeeListFilter = {
   /** Employees whose Role is under this Department (ADR CM-0050). */
   departmentId?: string;
   gradeId?: string;
+  /** Which of a Project's Teams sections (ADR CM-0063); absent: both. */
+  section?: ProjectTeamSection;
 };
+
+/**
+ * The default Role a Project's Site Engineers section lists (ADR CM-0063):
+ * the seeded one, which keeps its name and is never deleted (ADR CM-0037).
+ */
+export const SITE_ENGINEER_ROLE = "Site Engineer";
+
+/**
+ * A Project's Teams lists its Employees in two sections (ADR CM-0063):
+ * `site_engineers`, those on the default Site Engineer Role, and `others`,
+ * everyone else.
+ */
+export const PROJECT_TEAM_SECTIONS = ["site_engineers", "others"] as const;
+export type ProjectTeamSection = (typeof PROJECT_TEAM_SECTIONS)[number];
 
 export type EmployeeListPage = {
   items: EmployeeReadModel[];
@@ -244,16 +260,22 @@ export type EmployeeQueries = {
   onProject(filter: {
     workspaceId: string;
     projectId: string;
+    section?: ProjectTeamSection;
     search?: string;
     limit: number;
     after?: NameCursor;
     before?: NameCursor;
   }): Promise<ProjectEmployeePage>;
-  countOnProject(workspaceId: string, projectId: string): Promise<number>;
+  countOnProject(
+    workspaceId: string,
+    projectId: string,
+    section?: ProjectTeamSection,
+  ): Promise<number>;
   /** Active Employees not on the Project, by name; at most `limit`. */
   addableToProject(input: {
     workspaceId: string;
     projectId: string;
+    section?: ProjectTeamSection;
     search?: string;
     limit: number;
   }): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }>;

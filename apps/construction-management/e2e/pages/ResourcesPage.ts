@@ -1,11 +1,16 @@
 import { ProjectPage } from "./ProjectPage";
 
+/** The Employee sections of a Project's Teams (ADR CM-0063). */
+type EmployeeSection = "Site Engineers" | "Employees";
+
 export class ResourcesPage extends ProjectPage {
   public get url() {
     return `${this.base}/teams`;
   }
 
-  public section(name: "Employees" | "Contractors" | "Suppliers" | "Vendors") {
+  public section(
+    name: EmployeeSection | "Contractors" | "Suppliers" | "Vendors",
+  ) {
     return this.page.getByRole("region", { name: new RegExp(`^${name} \\d+`) });
   }
 
@@ -24,9 +29,13 @@ export class ResourcesPage extends ProjectPage {
     await this.dialog.waitFor({ state: "hidden" });
   }
 
-  /** Ticks Employees in Add Employees and saves them from today. */
-  public async addEmployees(names: string[], remark?: string) {
-    await this.button("Add Employees").click();
+  /** Ticks Employees in Add Employees (or Add Site Engineers) and saves them from today. */
+  public async addEmployees(
+    names: string[],
+    remark?: string,
+    section: EmployeeSection = "Employees",
+  ) {
+    await this.button(`Add ${section}`).click();
     for (const name of names)
       await this.dialog
         .getByRole("checkbox", { name: new RegExp(name) })
@@ -35,7 +44,7 @@ export class ResourcesPage extends ProjectPage {
     await this.dialog
       .getByRole("button", {
         name:
-          names.length > 1 ? `Add ${String(names.length)} Employees` : "Add",
+          names.length > 1 ? `Add ${String(names.length)} ${section}` : "Add",
         exact: true,
       })
       .click();

@@ -7,15 +7,17 @@ import {
 } from "@/src/shared-kernel/calendar-date";
 import type { ListCursor, NameCursor } from "@/src/shared-kernel/list-cursor";
 
-import type {
-  EmployeeListFilter,
-  EmployeeListPage,
-  EmployeeLookups,
-  EmployeeOption,
-  EmployeeQueries,
-  EmployeeReadModel,
-  ProjectEmployeeChoice,
-  ProjectEmployeePage,
+import {
+  SITE_ENGINEER_ROLE,
+  type EmployeeListFilter,
+  type EmployeeListPage,
+  type EmployeeLookups,
+  type EmployeeOption,
+  type EmployeeQueries,
+  type EmployeeReadModel,
+  type ProjectEmployeeChoice,
+  type ProjectEmployeePage,
+  type ProjectTeamSection,
 } from "../application/employee-ports";
 import type { BloodGroup } from "../domain/employee";
 import { sortByName } from "../domain/grade";
@@ -120,6 +122,23 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
       filters.push({ labourCategoryId: filter.labourCategoryId });
     if (filter.roleId != null) filters.push({ roleId: filter.roleId });
     if (filter.gradeId != null) filters.push({ gradeId: filter.gradeId });
+    if (filter.section != null) {
+      const siteEngineerRoles = (
+        await this.db.constructionOrganizationRole.findMany({
+          where: {
+            workspaceId: filter.workspaceId,
+            isSeed: true,
+            name: SITE_ENGINEER_ROLE,
+          },
+          select: { id: true },
+        })
+      ).map((role) => role.id);
+      filters.push(
+        filter.section === "site_engineers"
+          ? { roleId: { in: siteEngineerRoles } }
+          : { roleId: { notIn: siteEngineerRoles } },
+      );
+    }
     if (filter.departmentId != null) {
       const roles = await this.db.constructionOrganizationRole.findMany({
         where: {
@@ -354,6 +373,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
   async onProject(filter: {
     workspaceId: string;
     projectId: string;
+    section?: ProjectTeamSection;
     search?: string;
     limit: number;
     after?: NameCursor;
@@ -362,6 +382,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     const filters = await this.whereOf({
       workspaceId: filter.workspaceId,
       projectId: filter.projectId,
+      ...(filter.section == null ? {} : { section: filter.section }),
       ...(filter.search == null ? {} : { search: filter.search }),
     });
     // By name; `after` pages forward, `before` pages back.
@@ -439,15 +460,23 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
   async countOnProject(
     workspaceId: string,
     projectId: string,
+    section?: ProjectTeamSection,
   ): Promise<number> {
     return this.db.constructionLabourEmployee.count({
-      where: { AND: await this.whereOf({ workspaceId, projectId }) },
+      where: {
+        AND: await this.whereOf({
+          workspaceId,
+          projectId,
+          ...(section == null ? {} : { section }),
+        }),
+      },
     });
   }
 
   async addableToProject(input: {
     workspaceId: string;
     projectId: string;
+    section?: ProjectTeamSection;
     search?: string;
     limit: number;
   }): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
@@ -457,6 +486,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
           ...(await this.whereOf({
             workspaceId: input.workspaceId,
             active: true,
+            ...(input.section == null ? {} : { section: input.section }),
             ...(input.search == null ? {} : { search: input.search }),
           })),
           { projects: { none: { projectId: input.projectId } } },

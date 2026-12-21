@@ -125,7 +125,7 @@ const staffingOperations: OpenApiOperation[] = [
     method: "get",
     path: `${BASE}/employees`,
     summary:
-      "The Employees on a Project by name, each with their Role, searchable, with cursors both ways and the total (Project menu Read; 404 for a Project you are not on)",
+      "The Employees on a Project by name, each with their Role, searchable, with cursors both ways and the total; `section` keeps to its Site Engineers or everyone else (Project menu Read; 404 for a Project you are not on)",
     tags: PROJECTS,
     params: ConstructionProjectsProjectParamsModel,
     query: ListConstructionProjectsProjectEmployeesRequestModel,
@@ -138,7 +138,7 @@ const staffingOperations: OpenApiOperation[] = [
     method: "get",
     path: `${BASE}/employees/options`,
     summary:
-      "Active Employees not on the Project, by name, for Add Employees (Project menu Update and Employees Read; 404 for a Project you are not on)",
+      "Active Employees not on the Project, by name, for Add Employees and Add Site Engineers; `section` keeps to Site Engineers or everyone else (Project menu Update and Employees Read; 404 for a Project you are not on)",
     tags: PROJECTS,
     params: ConstructionProjectsProjectParamsModel,
     query: ListConstructionProjectsProjectEmployeeOptionsRequestModel,

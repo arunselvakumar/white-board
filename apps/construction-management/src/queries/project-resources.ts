@@ -64,8 +64,8 @@ function projectResourcesKey(projectId: string) {
 }
 
 /**
- * A Project's Employee count, Contractors, Suppliers and Vendors (ADR
- * CM-0038, CM-0055, CM-0062), and the Company's today.
+ * A Project's Employee and Site Engineer counts, Contractors, Suppliers and
+ * Vendors (ADR CM-0038, CM-0055, CM-0062, CM-0063), and the Company's today.
  */
 export function projectResourcesQuery(projectId: string) {
   return queryOptions({
@@ -84,13 +84,21 @@ export type ProjectEmployeesPosition = {
   before?: string;
 };
 
-/** One page of the Employees on a Project, by name (ADR CM-0055 §5). */
+/**
+ * The two Employee sections of a Project's Teams (ADR CM-0063): its Site
+ * Engineers, and everyone else.
+ */
+export type ProjectTeamSection = "site_engineers" | "others";
+
+/** One page of one section of the Employees on a Project, by name (ADR CM-0055 §5, CM-0063). */
 export function projectEmployeesQuery(
   projectId: string,
+  section: ProjectTeamSection,
   position: ProjectEmployeesPosition = { search: "" },
 ) {
   const query = new URLSearchParams({
     limit: String(PROJECT_EMPLOYEES_PAGE_SIZE),
+    section,
   });
   const search = position.search.trim();
   if (search !== "") query.set("search", search);
@@ -111,14 +119,19 @@ export function projectEmployeesQuery(
   });
 }
 
-/** Active Employees not on the Project, for Add Employees. */
-export function projectEmployeeOptionsQuery(projectId: string, search: string) {
-  const query = new URLSearchParams({ limit: "100" });
+/** Active Employees of one section not on the Project, for Add Employees and Add Site Engineers. */
+export function projectEmployeeOptionsQuery(
+  projectId: string,
+  section: ProjectTeamSection,
+  search: string,
+) {
+  const query = new URLSearchParams({ limit: "100", section });
   if (search.trim() !== "") query.set("search", search.trim());
   return queryOptions({
     queryKey: [
       ...projectResourcesKey(projectId),
       "employee-options",
+      section,
       search.trim(),
     ],
     queryFn: () =>

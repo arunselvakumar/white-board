@@ -47,6 +47,11 @@ export const ConstructionProjectsProjectResourcesResponseModel = z.object({
     .describe(
       "How many Employees are on the Project; the list is GET …/resources/employees.",
     ),
+  siteEngineers: z
+    .object({ total: z.int() })
+    .describe(
+      "How many of those Employees are on the default Site Engineer Role (ADR CM-0063); the list is GET …/resources/employees?section=site_engineers.",
+    ),
   contractors: z.array(ConstructionProjectsProjectResourceResponseModel),
   suppliers: z.array(ConstructionProjectsProjectResourceResponseModel),
   vendors: z.array(ConstructionProjectsProjectResourceResponseModel),
@@ -97,6 +102,7 @@ export function toResourcesResponse(
   return {
     today: resources.today,
     employees: { total: resources.employees.total },
+    siteEngineers: { total: resources.siteEngineers.total },
     contractors: resources.contractors.map(toResource),
     suppliers: resources.suppliers.map(toResource),
     vendors: resources.vendors.map(toResource),

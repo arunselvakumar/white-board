@@ -52,7 +52,12 @@ export default async function ProjectResourcesRoute({
     viewerFlags("masters.suppliers", ["read", "create"]),
     viewerFlags("masters.vendors", ["read", "create"]),
     prefetchRoute(queryClient, projectResourcesQuery(id), routes),
-    prefetchRoute(queryClient, projectEmployeesQuery(id), routes),
+    prefetchRoute(
+      queryClient,
+      projectEmployeesQuery(id, "site_engineers"),
+      routes,
+    ),
+    prefetchRoute(queryClient, projectEmployeesQuery(id, "others"), routes),
   ]);
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>

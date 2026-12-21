@@ -8,7 +8,7 @@ import { ProjectsPage } from "../pages/ProjectsPage";
 
 resourcesPageTest.describe("Project Teams", () => {
   resourcesPageTest(
-    "should let an Employee who signs in see the Project, when the Owner adds them on its Teams",
+    "should let a Site Engineer who signs in see the Project, when the Owner adds them under its Site Engineers",
     async ({ resourcesPage, project, newMember }) => {
       const member = await newMember({ roleName: "Site Engineer" });
       const memberPage = await member.page();
@@ -16,16 +16,25 @@ resourcesPageTest.describe("Project Teams", () => {
       await memberProjects.goto();
       await expect(memberProjects.projectCard(project.name)).toHaveCount(0);
 
-      // Their Projects are their sign-in's (ADR CM-0055 §4, CM-0062 §1).
+      // Their Projects are their sign-in's (ADR CM-0055 §4, CM-0062 §1),
+      // and Site Engineers have a section of their own (ADR CM-0063).
       await resourcesPage.goto();
+      await expect(resourcesPage.section("Site Engineers")).toBeVisible();
       await expect(resourcesPage.section("Employees")).toBeVisible();
       await expect(
         resourcesPage.currentPage.getByRole("region", {
           name: /^Team Members/,
         }),
       ).toHaveCount(0);
-      await resourcesPage.addEmployees([member.name]);
-      await expect(resourcesPage.section("Employees")).toContainText(
+      await resourcesPage.addEmployees(
+        [member.name],
+        undefined,
+        "Site Engineers",
+      );
+      await expect(resourcesPage.section("Site Engineers")).toContainText(
+        member.name,
+      );
+      await expect(resourcesPage.section("Employees")).not.toContainText(
         member.name,
       );
 
@@ -44,10 +53,14 @@ resourcesPageTest.describe("Project Teams", () => {
       });
 
       await resourcesPage.goto();
-      await resourcesPage.addEmployees([employee.name], "Slab work");
-      const employees = resourcesPage.section("Employees");
-      await expect(employees).toContainText(employee.name);
-      await expect(employees).toContainText("Site Engineer");
+      await resourcesPage.addEmployees(
+        [employee.name],
+        "Slab work",
+        "Site Engineers",
+      );
+      const engineers = resourcesPage.section("Site Engineers");
+      await expect(engineers).toContainText(employee.name);
+      await expect(engineers).toContainText("Site Engineer");
 
       const projectActivity = new ProjectActivityPage(page, project.id);
       await projectActivity.goto();
