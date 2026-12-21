@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { todayInIndia } from "../api/dates";
 import { emailCodeFor, emailLinkFor } from "../api/mailpit";
 import { inviteMember, roleId } from "../api/organization";
 import { createProject } from "../api/projects";
@@ -39,6 +40,7 @@ companyTest.describe("Employees who sign in", () => {
         department: "Human Resources",
         role: "Site Engineer",
         wagePerDay: "1200",
+        joiningDate: todayInIndia(-1),
       });
       await addEmployeePage.invite();
       await addEmployeePage.saveButton.click();
