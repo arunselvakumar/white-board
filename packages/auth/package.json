@@ -16,6 +16,7 @@
     "./construction/react": "./src/construction/react/index.ts",
     "./construction/testing": "./src/construction/testing.ts",
     "./construction/mobile": "./src/construction/mobile.ts",
+    "./construction/origin": "./src/construction/origin.ts",
     "./construction/impersonation-email": "./src/construction/impersonation-email.ts"
   },
   "scripts": {

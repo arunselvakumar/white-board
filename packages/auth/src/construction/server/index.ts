@@ -39,7 +39,7 @@ export {
   isValidMobile,
   normalizeMobile,
 } from "../mobile";
-export { constructionOrigin } from "../config";
+export { constructionOrigin } from "../origin";
 export { isConstructionSmsEnabled } from "../features";
 export { otpTestCode } from "../mobile-otp";
 export {
