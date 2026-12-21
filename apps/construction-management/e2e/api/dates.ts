@@ -14,6 +14,20 @@ export function nextMonday(weeksAhead = 1): string {
   return todayInIndia(daysToMonday);
 }
 
+/**
+ * A Monday for `days` days of leave that stay in this calendar year, the
+ * default leave year whose balances the tests credit. It is the
+ * `weeksAhead`-th Monday after today, moved back a week at a time near the
+ * year's end, when that Monday is this week's or an earlier one (a new
+ * Company does not limit back-dated leave).
+ */
+export function mondayInThisLeaveYear(weeksAhead = 1, days = 1): string {
+  const year = todayInIndia().slice(0, 4);
+  let from = nextMonday(weeksAhead);
+  while (addDays(from, days - 1).slice(0, 4) !== year) from = addDays(from, -7);
+  return from;
+}
+
 /** `YYYY-MM-DD` plus `days`. */
 export function addDays(date: string, days: number): string {
   const at = new Date(`${date}T00:00:00Z`);
