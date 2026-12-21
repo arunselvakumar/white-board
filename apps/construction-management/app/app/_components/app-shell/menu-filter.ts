@@ -9,18 +9,20 @@ import {
  * main menu and inside a Project. It is not a global search. The matching
  * rule itself (trim, ignore case, `includes`) is `@repo/ui`'s
  * `sidebar-menu-filter`, shared with Whiteboard; this file applies it to
- * an area's grouped submenu:
+ * an area's grouped screens. The main menu shows those only as search
+ * results, under the area's row (ADR CM-0060); a department's menu always
+ * shows them:
  *
  * 1. An empty query filters nothing and forces nothing open.
  * 2. A row matches when its label contains the query ("pay" finds
  *    Payments and Central Payment).
- * 3. An area (a row with a submenu) whose own label matches shows its
- *    whole submenu.
+ * 3. An area (a row with screens) whose own label matches shows all its
+ *    screens.
  * 4. Otherwise a group whose heading matches shows all its entries, and
  *    any other group keeps only its matching entries; a group left with
  *    none is dropped, heading and all.
  * 5. An area with no matching label, heading or entry is not shown.
- * 6. While a query is set, every area still shown is open.
+ * 6. While a query is set, every area still shown lists what matched.
  */
 
 export { labelMatches, menuQuery, noMatchMessage };
@@ -36,7 +38,7 @@ export type AreaMatch<G> = {
   groups: G[];
   /** The area's own label matched: everything under it shows. */
   all: boolean;
-  /** The submenu is held open (a query is set). */
+  /** A query is set: the screens are shown (held open, in a group). */
   forceOpen: boolean;
 };
 

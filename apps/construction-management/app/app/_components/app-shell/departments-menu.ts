@@ -14,7 +14,7 @@ function row({ href, label, icon }: DepartmentCard) {
 }
 
 /**
- * Departments' submenu (ADR CM-0046): one row per department the viewer
+ * Departments' entries (ADR CM-0046): one row per department the viewer
  * may open, then Manage Departments with Departments Read (ADR CM-0049). A
  * department's screens are cards on its page, not rows here.
  */
@@ -33,7 +33,7 @@ export function departmentsMenuGroups(
 }
 
 /**
- * Departments under the (normalised) menu search. The submenu lists only
+ * Departments under the (normalised) menu search. Its entries list only
  * the departments, so the shared rule (`menu-filter.ts`) would lose the
  * screens on their pages; this one finds them too:
  *

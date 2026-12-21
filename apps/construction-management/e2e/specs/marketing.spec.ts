@@ -82,11 +82,18 @@ marketingPageTest.describe("Marketing", () => {
   marketingPageTest(
     "should show every Marketing entry as a card, when the Owner opens Marketing from Departments",
     async ({ marketingPage }) => {
-      await marketingPage.currentPage.goto("/app/departments");
+      await marketingPage.currentPage.goto("/app/projects");
       await marketingPage.openSidebar();
-      await marketingPage.departmentsSubmenu
-        .getByRole("link", { name: "Marketing" })
-        .click();
+      // Departments is one link to its page of cards, with no arrow that
+      // folds a list out in the sidebar (ADR CM-0060).
+      await expect(
+        marketingPage.mainMenu.getByRole("button", {
+          name: "Show Departments list",
+        }),
+      ).toHaveCount(0);
+      await marketingPage.menuLink("Departments").click();
+      await expect(marketingPage.currentPage).toHaveURL("/app/departments");
+      await marketingPage.departmentsCard("Marketing").click();
       await expect(marketingPage.currentPage).toHaveURL(
         marketingPage.departmentUrl,
       );

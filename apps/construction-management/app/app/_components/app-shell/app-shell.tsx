@@ -261,10 +261,12 @@ function FooterMenu({ pathname }: { pathname: string }) {
 }
 
 /**
- * The Company Dashboard, Projects, then the areas with a submenu each:
- * Departments (ADR CM-0046), Workspace and Masters, then Settings (ADR
- * CM-0034), each when the Role opens something in it. The menu search
- * narrows it (`menu-filter.ts`, `departments-menu.ts`).
+ * The Company Dashboard, Projects, Departments (ADR CM-0046), Workspace,
+ * Masters and Settings (ADR CM-0034), each when the Role opens something
+ * in it. Every row is one link: Departments, Workspace and Masters open
+ * their page of cards and have no submenu (ADR CM-0060). The menu search
+ * narrows it and lists the screens it finds under their area
+ * (`menu-filter.ts`, `departments-menu.ts`).
  */
 function MainMenu({
   pathname,
@@ -297,7 +299,7 @@ function MainMenu({
                     pathname,
                     buttonClassName: NAV_BUTTON_CLASS,
                     groups: match.groups,
-                    forceOpen: match.forceOpen,
+                    listEntries: match.forceOpen,
                   };
                   if (item.href === "/app/masters")
                     return <MastersNavMenu key={item.href} {...area} />;

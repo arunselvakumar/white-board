@@ -5,20 +5,20 @@ import { activeMastersSection } from "@/lib/masters-nav";
 import { AreaNavMenu, type AreaNavGroup } from "./area-nav-menu";
 
 /**
- * Masters in the sidebar: the area link plus a submenu of every master,
- * grouped. `groups` and `forceOpen` narrow it to what the menu search
- * matches.
+ * Masters in the sidebar: one row to the Masters page of cards (ADR
+ * CM-0060), lit on every master. While the menu search has a query
+ * (`listEntries`), the masters it matched (`groups`) are listed under it.
  */
 export function MastersNavMenu({
   pathname,
   buttonClassName,
   groups,
-  forceOpen,
+  listEntries,
 }: {
   pathname: string;
   buttonClassName: string;
   groups: readonly AreaNavGroup[];
-  forceOpen?: boolean;
+  listEntries?: boolean;
 }) {
   return (
     <AreaNavMenu
@@ -28,7 +28,7 @@ export function MastersNavMenu({
       currentHref={activeMastersSection(pathname)?.href}
       pathname={pathname}
       buttonClassName={buttonClassName}
-      forceOpen={forceOpen}
+      listEntries={listEntries}
     />
   );
 }

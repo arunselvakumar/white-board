@@ -6,9 +6,15 @@ export class MarketingPage extends AppShellPage {
     return "/app/marketing";
   }
 
-  /** The Departments submenu in the main menu, open on `/app/departments` (ADR CM-0046). */
-  public get departmentsSubmenu() {
-    return this.mainMenu.getByRole("list", { name: "Departments" });
+  /**
+   * A card on the Departments page (ADR CM-0046), by the department's name.
+   * The main menu's Departments row opens that page and has no submenu
+   * (ADR CM-0060).
+   */
+  public departmentsCard(name: string) {
+    return this.page
+      .getByRole("main")
+      .getByRole("link", { name: new RegExp(`^${name}`) });
   }
 
   /** Marketing's own sidebar menu, in place of the main menu on its pages (ADR CM-0047). */
