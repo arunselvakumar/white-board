@@ -2,9 +2,19 @@ import { z } from "zod";
 
 import type { RoleReadModel } from "@/src/organization/application/role-read-model";
 import { ROLE_DESCRIPTION_MAX } from "@/src/organization/domain/role";
-import type { PermissionGrants } from "@/src/shared-kernel/access";
+import {
+  FLAGS,
+  MENUS,
+  type PermissionGrants,
+} from "@/src/shared-kernel/access";
 
-import { PermissionGrantsModel } from "../team-members/team-member-models";
+const MENU_KEYS = MENUS.map((menu) => menu.key) as [string, ...string[]];
+
+/** `{ "<menu key>": ["create", …] }`; unsupported cells are dropped (ADR CM-0003). */
+export const PermissionGrantsModel = z.partialRecord(
+  z.enum(MENU_KEYS),
+  z.array(z.enum(FLAGS)),
+);
 
 export const ROLES_PATH = "/api/construction/organization/roles";
 
@@ -18,21 +28,22 @@ export const ConstructionOrganizationRoleResponseModel = z.object({
   description: z.string().nullable(),
   /** Copied from the seed set when the Company was created ("Default"). */
   isSeed: z.boolean(),
+  isOwner: z
+    .boolean()
+    .describe(
+      "The Owner Role (ADR CM-0062 §3), under Management: held only by the Owner's Employee; its name, Department and cells cannot change (409 ROLE_OWNER_LOCKED) and it is never deleted. The Owner can do everything whatever it holds.",
+    ),
   department: z
     .object({ id: z.uuid(), name: z.string() })
     .nullable()
     .describe("The Department the Role is under, or null (ADR CM-0050)"),
   permissions: PermissionGrantsModel,
-  userCount: z
-    .int()
-    .nonnegative()
-    .describe(
-      "Live Team Members other than the Owner on this Role; Employees' sign-ins are counted as Employees",
-    ),
   employeeCount: z
     .int()
     .nonnegative()
-    .describe("Live Employees on this Role (ADR CM-0055 §2)"),
+    .describe(
+      "Live Employees on this Role (ADR CM-0055 §2, CM-0062 §1); deleting the Role is refused while any are",
+    ),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 });

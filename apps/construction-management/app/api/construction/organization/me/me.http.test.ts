@@ -118,7 +118,7 @@ describe("GET /api/construction/organization/me/profile", () => {
 describe("POST /api/construction/organization/me/profile/update", () => {
   it("changes name, email, address and emergency contact", async () => {
     const { workspaceId, ownerId } = await newCompany();
-    const { userId, memberId } = await addMember(
+    const { userId, memberId, employeeId } = await addMember(
       workspaceId,
       ownerId,
       {},
@@ -154,6 +154,34 @@ describe("POST /api/construction/organization/me/profile/update", () => {
       aadhaar: "XXXXXXXX2346",
     });
     expect(JSON.stringify(audit)).not.toContain("234123412346");
+    // Their Employee follows, so the two never disagree (ADR CM-0062 §2).
+    await expect(
+      prisma.constructionLabourEmployee.findUniqueOrThrow({
+        where: { id: employeeId },
+        select: {
+          name: true,
+          mobile: true,
+          email: true,
+          address: true,
+          emergencyContact: true,
+        },
+      }),
+    ).resolves.toEqual({
+      name: "Prabhu Saravanan",
+      mobile: before.mobile,
+      email: "prabhu@anugraha.in",
+      address: "Meenakshipuram, Nagercoil",
+      emergencyContact: "Meena Sakthi, +91 98111 22233",
+    });
+    await expect(
+      prisma.constructionOrganizationAuditEvent.findFirstOrThrow({
+        where: { entityId: employeeId, action: "employee.updated" },
+        select: { actorUserId: true, after: true },
+      }),
+    ).resolves.toMatchObject({
+      actorUserId: userId,
+      after: { email: "prabhu@anugraha.in" },
+    });
 
     // Omitted fields stay; null clears.
     const again = await updateMyProfile(
@@ -316,7 +344,11 @@ describe("POST /api/construction/organization/me/profile/reveal-identifiers", ()
 describe("My Profile photo in storage", () => {
   it("uploads, streams, replaces and removes the caller's photo", async () => {
     const { workspaceId, ownerId } = await newCompany();
-    const { userId, memberId } = await addMember(workspaceId, ownerId, {});
+    const { userId, memberId, employeeId } = await addMember(
+      workspaceId,
+      ownerId,
+      {},
+    );
     actAs({ userId, workspaceId, role: "member" });
     const first = pngBytes(500);
     const uploaded = await uploadPhoto(upload(first, "image/png"));
@@ -340,20 +372,34 @@ describe("My Profile photo in storage", () => {
     expect(row.photoKey).toMatch(
       new RegExp(`^companies/${workspaceId}/member-photos/`),
     );
-    await expect(
-      prisma.constructionOrganizationStoredFile.findMany({
-        where: { workspaceId, deletedAt: null },
-        select: { kind: true, bytes: true, createdBy: true },
-      }),
-    ).resolves.toEqual([
+    // Their Employee has a copy of its own (ADR CM-0062 §2).
+    const files = await prisma.constructionOrganizationStoredFile.findMany({
+      where: { workspaceId, deletedAt: null },
+      select: { kind: true, bytes: true, createdBy: true },
+      orderBy: { kind: "asc" },
+    });
+    expect(files).toEqual([
+      { kind: "employee_photo", bytes: 600, createdBy: userId },
       { kind: "member_photo", bytes: 600, createdBy: userId },
     ]);
+    const employee = await prisma.constructionLabourEmployee.findUniqueOrThrow({
+      where: { id: employeeId },
+      select: { photoKey: true },
+    });
+    expect(employee.photoKey).not.toBeNull();
+    expect(employee.photoKey).not.toBe(row.photoKey);
 
     const removed = await removePhoto(post("/photo/remove"));
     expect(await json(removed)).toMatchObject({ photoUrl: null });
     const gone = await getPhoto(get("/photo"));
     expect(gone.status).toBe(StatusCodes.NOT_FOUND);
     expect(await json(gone)).toMatchObject({ code: "PHOTO_NOT_FOUND" });
+    await expect(
+      prisma.constructionLabourEmployee.findUniqueOrThrow({
+        where: { id: employeeId },
+        select: { photoKey: true },
+      }),
+    ).resolves.toEqual({ photoKey: null });
   });
 
   it("keeps the photo when the Team Member record is saved again", async () => {

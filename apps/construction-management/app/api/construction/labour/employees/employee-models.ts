@@ -1,11 +1,13 @@
 import { z } from "zod";
 
-import type {
-  EmployeeCreated,
-  EmployeeWithSignIn,
+import {
+  SIGN_IN_METHODS,
+  type EmployeeCreated,
+  type EmployeeWithSignIn,
 } from "@/src/composition/employee-sign-ins";
 import type { EmployeeReadModel } from "@/src/labour/application/employee-ports";
 import { BLOOD_GROUPS, GENDERS } from "@/src/labour/domain/employee";
+import { MEMBER_TYPES } from "@/src/organization/domain/team-member";
 import {
   PASSWORD_MAX,
   PASSWORD_MIN,
@@ -42,9 +44,20 @@ const SignInResponseModel = z
       ),
     invitedAt: z.iso.datetime().nullable(),
     joinedAt: z.iso.datetime().nullable(),
+    memberType: z
+      .enum(MEMBER_TYPES)
+      .describe(
+        "Normal, or HRMS: uses HRMS only and counts on the plan's HRMS Team Members (ADR CM-0062 §2).",
+      ),
+    invitePath: z
+      .string()
+      .nullable()
+      .describe(
+        "Same-origin `/join/<token>` while Joining Pending, to share by hand (Share invite link); null otherwise.",
+      ),
   })
   .describe(
-    "How they sign in: their mobile and a password, on their Role (ADR CM-0055 §4).",
+    "How they sign in: their mobile or email, with a password or by invitation, on their Role (ADR CM-0062 §2).",
   );
 
 export const ConstructionLabourEmployeeResponseModel = z.object({
@@ -111,6 +124,11 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
   projects: z.array(ref),
   /** "Can sign in" (ADR CM-0055 §4). */
   canSignIn: z.boolean(),
+  isOwner: z
+    .boolean()
+    .describe(
+      "The Owner's Employee, on the Owner Role (ADR CM-0062 §4): only the Owner edits it; it cannot be deleted, made Inactive, lose its sign-in or change Role.",
+    ),
   signIn: SignInResponseModel.nullable().describe(
     "Null when they do not sign in.",
   ),
@@ -179,6 +197,7 @@ export function toEmployeeResponse(
     reportsTo: item.reportsTo,
     projects: item.projects,
     canSignIn: item.teamMemberId != null,
+    isOwner: item.isOwner,
     signIn:
       signIn == null
         ? null
@@ -202,6 +221,12 @@ const optionalText = z.string().nullable().optional();
 const SignInRequestModel = z
   .object({
     canSignIn: z.boolean(),
+    method: z
+      .enum(SIGN_IN_METHODS)
+      .optional()
+      .describe(
+        "How a new sign-in starts (ADR CM-0062 §2), `password` when left out: `password` sets a first password; `invite` sends an invitation (400 MEMBER_EMAIL_REQUIRED when nothing can carry it). Ignored for an Employee who already signs in.",
+      ),
     password: z
       .string()
       .min(PASSWORD_MIN)
@@ -209,11 +234,17 @@ const SignInRequestModel = z
       .nullable()
       .optional()
       .describe(
-        "A first password, required when a sign-in is made (400 PASSWORD_REQUIRED): they sign in with their mobile and it, and must change it. Ignored for an Employee who already signs in (use Set password).",
+        "A first password, required with method `password` when a sign-in is made (400 PASSWORD_REQUIRED): they sign in with their mobile or email and it, and must change it. Ignored for an Employee who already signs in (use Set password).",
+      ),
+    memberType: z
+      .enum(MEMBER_TYPES)
+      .optional()
+      .describe(
+        "Normal (default on a new sign-in) or HRMS. Omit on update to keep it.",
       ),
   })
   .describe(
-    "Can sign in (ADR CM-0055 §4): on needs a mobile (400 MOBILE_REQUIRED); off removes their sign-in. Omit on update to keep it as it is.",
+    "Can sign in (ADR CM-0062 §2): on needs a mobile or an email (400 MEMBER_CONTACT_REQUIRED); off removes their sign-in. Omit on update to keep it as it is.",
   );
 
 /** The fields Add and Edit share. */

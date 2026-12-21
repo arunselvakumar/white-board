@@ -1,24 +1,19 @@
 /**
- * The wage set-up an Employee has and Staff share (ADR CM-0033): Daily or
- * Monthly, the amount, overtime per hour, working hours per day and weekly
- * holidays. A form keeps it as one nested object (`wage` on Add Employee,
- * `salary` on Add Staff) and renders it with `WageFields`.
- *
- * Staff use it with `noun: "Salary"`, an optional amount (blank is no
- * salary), Monthly by default, and overtime only once an amount is typed:
+ * An Employee's wage set-up (ADR CM-0033, CM-0055): Daily or Monthly, the
+ * amount, overtime per hour, working hours per day and weekly holidays. A
+ * form keeps it as one nested object (`wage` on Add Employee) and renders
+ * it with `WageFields`:
  *
  * ```ts
  * const schema = z
- *   .object({ name: z.string(), salary: wageValuesSchema })
+ *   .object({ name: z.string(), wage: wageValuesSchema })
  *   .superRefine((values, ctx) => {
- *     checkWage(values.salary, ctx, { path: ["salary"], ...STAFF_SALARY });
+ *     checkWage(values.wage, ctx, { path: ["wage"], ...EMPLOYEE_WAGE });
  *   });
- * const defaults = { salary: wageDefaults(saved, STAFF_SALARY) };
- * const body = wagePayload(values.salary); // paise for the API
- * const fields = wageErrorFields("salary", values.salary); // server codes
+ * const defaults = { wage: wageDefaults(saved, EMPLOYEE_WAGE) };
+ * const body = wagePayload(values.wage); // paise for the API
+ * const fields = wageErrorFields("wage", values.wage); // server codes
  * ```
- *
- * Opening balance stays on the Employee form: Staff have no ledger.
  */
 import { z } from "zod";
 
@@ -72,14 +67,6 @@ export const EMPLOYEE_WAGE: WageOptions = {
   required: true,
   defaultType: "daily",
   overtimeOnlyWithAmount: false,
-};
-
-/** A staff member's salary (ADR CM-0033): optional, Monthly by default. */
-export const STAFF_SALARY: WageOptions = {
-  noun: "Salary",
-  required: false,
-  defaultType: "monthly",
-  overtimeOnlyWithAmount: true,
 };
 
 /** The form values: rupees and hours as typed. */

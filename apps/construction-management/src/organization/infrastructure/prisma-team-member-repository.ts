@@ -79,7 +79,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
         weeklyHolidays: row.weeklyHolidays,
       }),
       memberType: row.memberType,
-      employee: row.employee,
       isOwner: row.isOwner,
       status: row.status,
       projectIds: row.projects.map((project) => project.projectId).sort(),
@@ -120,7 +119,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
       workingHoursPerDay: member.salary.workingHoursPerDay,
       weeklyHolidays: [...member.salary.weeklyHolidays],
       memberType: member.memberType,
-      employee: member.employee,
       isOwner: member.isOwner,
       status: member.status,
       inviteToken: member.inviteToken,
@@ -192,37 +190,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
     return rows.map((row) => this.toDomain(row));
   }
 
-  async listForProject(
-    workspaceId: string,
-    projectId: string,
-  ): Promise<TeamMember[]> {
-    const rows = await this.db.constructionOrganizationTeamMember.findMany({
-      where: {
-        workspaceId,
-        deletedAt: null,
-        OR: [{ isOwner: true }, { projects: { some: { projectId } } }],
-      },
-      include: INCLUDE,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
-    });
-    return rows.map((row) => this.toDomain(row));
-  }
-
-  async listAssignable(workspaceId: string): Promise<TeamMember[]> {
-    const rows = await this.db.constructionOrganizationTeamMember.findMany({
-      where: {
-        workspaceId,
-        deletedAt: null,
-        isOwner: false,
-        memberType: "normal",
-        status: { in: ["joining_pending", "active"] },
-      },
-      include: INCLUDE,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
-    });
-    return rows.map((row) => this.toDomain(row));
-  }
-
   private async findOne(
     db: Db,
     where: Prisma.ConstructionOrganizationTeamMemberWhereInput,
@@ -271,7 +238,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
     if (params.status != null) filters.push({ status: params.status });
     if (params.memberType != null)
       filters.push({ memberType: params.memberType });
-    if (params.includeEmployees !== true) filters.push({ employee: false });
     if (search.length > 0)
       filters.push({
         OR: [

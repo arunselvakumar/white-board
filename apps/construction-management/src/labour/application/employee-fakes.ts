@@ -285,6 +285,7 @@ export function fakeQueries(
       panMasked: pan == null ? null : `XXXXXX${pan.slice(-4)}`,
       bankAccountLast4: bankAccountNumber?.slice(-4) ?? null,
       role: { id: details.roleId, name: details.roleId },
+      isOwner: false,
       department: null,
       grade:
         details.gradeId == null
@@ -337,6 +338,8 @@ export function fakeDirectories(input: {
   projects?: string[];
   labourCategories?: string[];
   roles?: string[];
+  /** The Owner Role among `roles` (ADR CM-0062 §3). */
+  ownerRole?: string;
   disabled?: string[];
   /** Level ids by Grade id. */
   grades?: Record<string, string[]>;
@@ -369,7 +372,15 @@ export function fakeDirectories(input: {
           new Map(
             wanted
               .filter((id) => (input.roles ?? [ROLE]).includes(id))
-              .map((id) => [id, { id, name: id, department: null }]),
+              .map((id) => [
+                id,
+                {
+                  id,
+                  name: id,
+                  department: null,
+                  isOwner: id === input.ownerRole,
+                },
+              ]),
           ),
         ),
     },

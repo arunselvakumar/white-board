@@ -1,31 +1,34 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
 
-import type {
-  CreateEmployeeInput,
-  EmployeeHandlers,
-  UpdateEmployeeInput,
+import {
+  ownerEmployeeRefused,
+  type CreateEmployeeInput,
+  type EmployeeHandlers,
+  type UpdateEmployeeInput,
 } from "@/src/labour/application/employee-handlers";
 import type { EmployeeReadModel } from "@/src/labour/application/employee-ports";
 import type { Employee } from "@/src/labour/domain/employee";
 import { createEmployeeHandlers } from "@/src/labour/infrastructure/create-employee-handlers";
 import type { CompanyMemberships } from "@/src/organization/application/company-memberships";
-import {
-  mobileRequired,
-  type PasswordIgnored,
-  type TeamMemberHandlers,
-  type TeamMemberWithPassword,
+import type {
+  PasswordIgnored,
+  TeamMemberHandlers,
+  TeamMemberWithPassword,
 } from "@/src/organization/application/team-member-handlers";
 import type { TeamMemberReadModel } from "@/src/organization/application/team-member-read-model";
-import type { TeamMemberStatus } from "@/src/organization/domain/team-member";
+import type {
+  MemberType,
+  TeamMemberStatus,
+} from "@/src/organization/domain/team-member";
 import { authCompanyMemberships } from "@/src/organization/infrastructure/auth-company-memberships";
 import { createTeamMemberHandlers } from "@/src/organization/infrastructure/create-team-member-handlers";
 import type { MemberAccess } from "@/src/shared-kernel/access";
 import { DomainError, conflict } from "@/src/shared-kernel/domain-error";
 
 /**
- * An Employee's sign-in (ADR CM-0055 §4): a membership on their Role,
- * marked `employee` and left off Office Staff. They sign in with their
- * mobile and the password set for them (ADR CM-0053).
+ * An Employee's sign-in (ADR CM-0055 §4, CM-0062 §2): a membership on
+ * their Role. They sign in with their mobile or their email, with the
+ * password set for them or by accepting an invitation.
  */
 export type EmployeeSignIn = {
   memberId: string;
@@ -36,6 +39,9 @@ export type EmployeeSignIn = {
   mobileLocked: boolean;
   invitedAt: Date | null;
   joinedAt: Date | null;
+  memberType: MemberType;
+  /** `/join/<token>` while Joining Pending (ADR CM-0062 §2). */
+  invitePath: string | null;
 };
 
 export type EmployeeWithSignIn = EmployeeReadModel & {
@@ -44,14 +50,22 @@ export type EmployeeWithSignIn = EmployeeReadModel & {
 };
 
 /**
- * "Can sign in" and, to turn it on, a first password. Left out on Edit
- * keeps the sign-in as it is; the password is only read when a sign-in is
- * made (Set password changes it later).
+ * "Can sign in" and, to turn it on, a first password or an invitation.
+ * Left out on Edit keeps the sign-in as it is; the method and password are
+ * only read when a sign-in is made (Set password changes it later).
  */
 export type EmployeeSignInInput = {
   canSignIn: boolean;
+  /** How a new sign-in starts; `password` when left out (ADR CM-0062 §2). */
+  method?: SignInMethod;
   password?: string | null;
+  /** Normal on a new sign-in when left out; kept on Edit when left out. */
+  memberType?: MemberType;
 };
+
+/** Set a first password, or send an invitation (ADR CM-0062 §2). */
+export const SIGN_IN_METHODS = ["password", "invite"] as const;
+export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 export type EmployeeCreated = EmployeeWithSignIn & {
   /** `existing_account`: they got a Join Request; the password was not set. */
@@ -63,8 +77,28 @@ export type EmployeeCreated = EmployeeWithSignIn & {
 function passwordRequired(): DomainError {
   return new DomainError(
     "PASSWORD_REQUIRED",
-    "An Employee who can sign in needs a first password: set one for them.",
+    "Set a first password for them, or invite them instead.",
     { details: { field: "password" } },
+  );
+}
+
+/**
+ * 400 `MEMBER_CONTACT_REQUIRED` on the Mobile field: they sign in with
+ * their mobile or their email (ADR CM-0062 §2).
+ */
+function memberContactRequired(): DomainError {
+  return new DomainError(
+    "MEMBER_CONTACT_REQUIRED",
+    "An Employee who can sign in needs a mobile number or an email: enter one.",
+    { details: { field: "mobile" } },
+  );
+}
+
+/** 409 `EMPLOYEE_NOT_INVITED`: Resend invite needs a Joining Pending sign-in. */
+function notInvited(): DomainError {
+  return conflict(
+    "EMPLOYEE_NOT_INVITED",
+    "This Employee has no invitation waiting. Turn on Can sign in and invite them first.",
   );
 }
 
@@ -82,6 +116,8 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
     mobileLocked: member.userId != null && member.inOtherCompany,
     invitedAt: member.invitedAt,
     joinedAt: member.joinedAt,
+    memberType: member.memberType,
+    invitePath: member.invitePath,
   };
 }
 
@@ -89,11 +125,12 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
 type Made = { member: TeamMemberWithPassword | null };
 
 /**
- * Employees and their optional sign-in (ADR CM-0055 §4). The labour
- * context holds the Employee; the organization context the membership,
- * which follows the Employee: their Role, name, mobile and email, and
- * their Projects (`employee_projects`), so they see what they work on.
- * Turning "Can sign in" off, or deleting the Employee, removes it.
+ * Employees and their optional sign-in (ADR CM-0055 §4, CM-0062): the only
+ * way a sign-in is made, changed or removed. The labour context holds the
+ * Employee; the organization context the membership, which follows the
+ * Employee: their Role, name, mobile and email, and their Projects
+ * (`employee_projects`), so they see what they work on. Turning "Can sign
+ * in" off, or deleting the Employee, removes it.
  *
  * The two contexts write in their own transactions. The membership is made
  * or changed after every check of the Employee has passed and before the
@@ -101,6 +138,11 @@ type Made = { member: TeamMemberWithPassword | null };
  * just made. Routes check the Employees menu (`masters.labours`) first;
  * making a sign-in or changing its Role also needs every cell of the Role
  * (403 `CANNOT_GRANT`).
+ *
+ * The Owner's Employee (on the Owner Role, ADR CM-0062 §4) is edited only
+ * by the Owner, and nobody turns its sign-in off, changes its Role, sets
+ * its password or deletes it (403 `OWNER_EMPLOYEE`). Its membership is the
+ * Owner's, which keeps no Role.
  */
 export class EmployeeSignInHandlers {
   constructor(
@@ -143,15 +185,9 @@ export class EmployeeSignInHandlers {
       ),
     );
     if (ids.size === 0) return items.map((item) => ({ ...item, signIn: null }));
-    const page = await this.members.list({
-      workspaceId,
-      limit: 10_000,
-      includeEmployees: true,
-    });
+    const members = await this.members.getMany(workspaceId, [...ids]);
     const byId = new Map(
-      page.items
-        .filter((member) => ids.has(member.id))
-        .map((member) => [member.id, signInOf(member)]),
+      members.map((member) => [member.id, signInOf(member)]),
     );
     return items.map((item) => ({
       ...item,
@@ -170,20 +206,29 @@ export class EmployeeSignInHandlers {
   }
 
   /**
-   * A new membership on the Employee's Role and Projects; recorded on the
-   * Employee and in `made`.
+   * A new membership on the Employee's Role and Projects (an HRMS one is on
+   * none), with a first password or an invitation; recorded on the
+   * Employee and in `made`. 400 `MEMBER_CONTACT_REQUIRED` with neither
+   * mobile nor email, `PASSWORD_REQUIRED` with method `password` and no
+   * password; `invite` refuses `MEMBER_EMAIL_REQUIRED` and checks the
+   * plan's seats.
    */
   private async newSignIn(input: {
     workspaceId: string;
     by: string;
     grantor: MemberAccess;
     employee: Employee;
-    password: string;
+    signIn: EmployeeSignInInput;
     made: Made;
   }): Promise<void> {
-    const { employee } = input;
+    const { employee, signIn } = input;
     const { details } = employee;
-    if (details.mobile == null) throw mobileRequired();
+    if (details.mobile == null && details.email == null)
+      throw memberContactRequired();
+    const inviting = signIn.method === "invite";
+    const password = inviting ? null : (signIn.password ?? null);
+    if (!inviting && password == null) throw passwordRequired();
+    const memberType = signIn.memberType ?? "normal";
     input.made.member = await this.members.invite({
       workspaceId: input.workspaceId,
       by: input.by,
@@ -193,12 +238,11 @@ export class EmployeeSignInHandlers {
         mobile: details.mobile,
         email: details.email,
       },
-      memberType: "normal",
-      employee: true,
-      projectIds: [...employee.projectIds],
+      memberType,
+      projectIds: memberType === "hrms" ? [] : [...employee.projectIds],
       roleId: details.roleId,
-      invite: false,
-      password: input.password,
+      invite: inviting,
+      password,
     });
     employee.setSignIn(input.made.member.id, input.by, employee.updatedAt);
   }
@@ -225,10 +269,12 @@ export class EmployeeSignInHandlers {
   }
 
   /**
-   * Add Employee. With "Can sign in", 400 `MOBILE_REQUIRED` without a
-   * mobile and `PASSWORD_REQUIRED` without a password; someone who already
-   * signs in with that mobile gets a Join Request instead
-   * (`passwordIgnored`).
+   * Add Employee. With "Can sign in": 400 `MEMBER_CONTACT_REQUIRED` with
+   * neither mobile nor email; `PASSWORD_REQUIRED` without a password when
+   * setting one; `MEMBER_EMAIL_REQUIRED` when inviting and nothing can carry
+   * the invitation. Someone who already signs in with that mobile or email
+   * gets a Join Request instead (`passwordIgnored`). 400 `OWNER_ROLE` for
+   * the Owner Role.
    */
   async create(input: {
     workspaceId: string;
@@ -237,9 +283,7 @@ export class EmployeeSignInHandlers {
     employee: CreateEmployeeInput;
     signIn?: EmployeeSignInInput;
   }): Promise<EmployeeCreated> {
-    const password = input.signIn?.password ?? null;
-    if (input.signIn?.canSignIn === true && password == null)
-      throw passwordRequired();
+    const { signIn } = input;
     const made: Made = { member: null };
     let created: EmployeeReadModel;
     try {
@@ -248,10 +292,10 @@ export class EmployeeSignInHandlers {
         employee: input.employee,
         by: input.by,
         beforeWrite:
-          input.signIn?.canSignIn !== true || password == null
+          signIn?.canSignIn !== true
             ? undefined
             : (employee) =>
-                this.newSignIn({ ...input, employee, password, made }),
+                this.newSignIn({ ...input, employee, signIn, made }),
       });
     } catch (error) {
       if (made.member != null)
@@ -263,7 +307,10 @@ export class EmployeeSignInHandlers {
       ...created,
       signIn: member == null ? null : signInOf(member),
       passwordIgnored: member?.passwordIgnored ?? null,
-      passwordSet: member != null && member.passwordIgnored == null,
+      passwordSet:
+        member != null &&
+        member.passwordIgnored == null &&
+        member.status === "active",
     };
   }
 
@@ -271,8 +318,11 @@ export class EmployeeSignInHandlers {
    * Edit Employee. "Can sign in" turned on makes a sign-in (as on Add);
    * left on, the sign-in takes the new Role, name, mobile and email (a new
    * mobile moves it, 409 `MOBILE_IN_USE` / `MOBILE_LOCKED`, ADR CM-0053
-   * §3) and the Employee's Projects; turned off, it is removed. 409
-   * `EMPLOYEE_CHANGED` when the Employee is stale.
+   * §3), its Member Type when given (the plan's seats checked) and the
+   * Employee's Projects; turned off, it is removed. 409 `EMPLOYEE_CHANGED`
+   * when the Employee is stale; 403 `OWNER_EMPLOYEE` for the Owner's
+   * Employee unless the Owner edits it, and for anyone turning its sign-in
+   * off or changing its Role.
    */
   async update(input: {
     workspaceId: string;
@@ -286,8 +336,7 @@ export class EmployeeSignInHandlers {
     const had =
       (await this.member(input.workspaceId, current.teamMemberId))?.id ?? null;
     const wants = input.signIn?.canSignIn ?? current.teamMemberId != null;
-    const password = input.signIn?.password ?? null;
-    if (wants && had == null && password == null) throw passwordRequired();
+    const signIn = input.signIn ?? { canSignIn: wants };
     const made: Made = { member: null };
     let updated: EmployeeReadModel;
     try {
@@ -296,11 +345,20 @@ export class EmployeeSignInHandlers {
         id: input.id,
         employee: input.employee,
         by: input.by,
+        actor: input.grantor,
         beforeWrite: async (employee) => {
-          if (wants && had == null && password != null)
-            await this.newSignIn({ ...input, employee, password, made });
+          if (!wants && current.isOwner)
+            throw ownerEmployeeRefused("The Owner always signs in.");
+          if (wants && had == null)
+            await this.newSignIn({ ...input, employee, signIn, made });
           else if (wants && had != null)
-            await this.follow(input, had, current.details.roleId, employee);
+            await this.follow(
+              input,
+              had,
+              current.details.roleId,
+              employee,
+              signIn.memberType,
+            );
           // Turned off, or a membership already gone: cleared.
           else if (employee.teamMemberId != null)
             employee.setSignIn(null, input.by, employee.updatedAt);
@@ -321,16 +379,22 @@ export class EmployeeSignInHandlers {
     };
   }
 
-  /** The sign-in takes the Employee's Role, name, mobile and email. */
+  /**
+   * The sign-in takes the Employee's Role, name, mobile and email, and the
+   * Member Type when given. The Owner's keeps no Role (ADR CM-0062 §3).
+   */
   private async follow(
     input: { workspaceId: string; by: string; grantor: MemberAccess },
     memberId: string,
     roleBefore: string,
     employee: Employee,
+    memberType: MemberType | undefined,
   ): Promise<void> {
     const { details } = employee;
-    if (details.mobile == null) throw mobileRequired();
-    if (details.roleId !== roleBefore)
+    if (details.mobile == null && details.email == null)
+      throw memberContactRequired();
+    const member = await this.members.get(input.workspaceId, memberId);
+    if (details.roleId !== roleBefore && !member.isOwner)
       await this.members.setRole({
         workspaceId: input.workspaceId,
         id: memberId,
@@ -347,14 +411,15 @@ export class EmployeeSignInHandlers {
         mobile: details.mobile,
         email: details.email,
       },
-      memberType: "normal",
+      memberType: memberType ?? member.memberType,
     });
   }
 
   /**
    * Gives the sign-ins of these Employees their Projects (ADR CM-0055 §4),
    * after Edit, a transfer or a change on a Project's Teams. Each change
-   * is audited `team_member.projects_changed`.
+   * is audited `team_member.projects_changed`. HRMS members are on no
+   * Project; the Owner is on every one, so neither changes.
    */
   async syncProjects(
     workspaceId: string,
@@ -363,7 +428,8 @@ export class EmployeeSignInHandlers {
   ): Promise<void> {
     for (const employee of employees) {
       const member = await this.member(workspaceId, employee.teamMemberId);
-      if (member == null) continue;
+      if (member == null || member.memberType === "hrms" || member.isOwner)
+        continue;
       const projectIds = employee.projects.map((project) => project.id);
       if (sameSet(member.projectIds, projectIds)) continue;
       await this.members.assignProjects({
@@ -399,8 +465,26 @@ export class EmployeeSignInHandlers {
   }
 
   /**
+   * Active or Inactive (403 `OWNER_EMPLOYEE` for the Owner's Employee: only
+   * the Owner touches it, and nobody makes it Inactive).
+   */
+  async setActive(input: {
+    workspaceId: string;
+    id: string;
+    active: boolean;
+    by: string;
+    actor: MemberAccess;
+  }): Promise<EmployeeWithSignIn> {
+    return this.withSignIn(
+      input.workspaceId,
+      await this.employees.setActive(input),
+    );
+  }
+
+  /**
    * A new temporary password (ADR CM-0030 §7); 409 `EMPLOYEE_NO_SIGN_IN`
-   * for an Employee who does not sign in.
+   * for an Employee who does not sign in; 403 `OWNER_EMPLOYEE` for the
+   * Owner's Employee (the Owner changes their own, ADR CM-0062 §4).
    */
   async setPassword(input: {
     workspaceId: string;
@@ -410,6 +494,10 @@ export class EmployeeSignInHandlers {
     password: string;
   }): Promise<EmployeeWithSignIn & { passwordIgnored: PasswordIgnored }> {
     const current = await this.get(input.workspaceId, input.id);
+    if (current.isOwner)
+      throw ownerEmployeeRefused(
+        "The Owner changes their own password in My Profile.",
+      );
     if (current.signIn == null)
       throw conflict(
         "EMPLOYEE_NO_SIGN_IN",
@@ -429,8 +517,29 @@ export class EmployeeSignInHandlers {
   }
 
   /**
+   * Resend invite (ADR CM-0062 §2): a fresh invite link, sent again. 409
+   * `EMPLOYEE_NOT_INVITED` unless their sign-in is Joining Pending; 409
+   * `MEMBER_EMAIL_REQUIRED` when nothing can carry it (SMS off, no email).
+   */
+  async resendInvite(input: {
+    workspaceId: string;
+    id: string;
+    by: string;
+  }): Promise<EmployeeWithSignIn> {
+    const current = await this.get(input.workspaceId, input.id);
+    if (current.signIn?.status !== "joining_pending") throw notInvited();
+    await this.members.resendInvite({
+      workspaceId: input.workspaceId,
+      id: current.signIn.memberId,
+      by: input.by,
+    });
+    return this.get(input.workspaceId, input.id);
+  }
+
+  /**
    * Deletes the Employee (409 `EMPLOYEE_HAS_RECORDS` while they have
-   * attendance or payments) and then takes back their sign-in.
+   * attendance or payments; 403 `OWNER_EMPLOYEE` for the Owner's) and then
+   * takes back their sign-in.
    */
   async delete(input: {
     workspaceId: string;

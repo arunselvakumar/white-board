@@ -86,17 +86,34 @@ describe("Team Members on Postgres (CM-108)", () => {
       });
     expect(row.aadhaarEncrypted).not.toContain("234123412346");
     expect(row.aadhaarLast4).toBe("2346");
+  });
+
+  it("never gives a member the Owner Role (ADR CM-0062 §3)", async () => {
+    const { workspaceId, userId, roleId } = await newCompany();
     await expect(
-      handlers.revealIdentifiers({ workspaceId, id: invited.id, by: userId }),
-    ).resolves.toEqual({ aadhaar: "234123412346", pan: "ABCPE1234F" });
-    await expect(
-      prisma.constructionOrganizationAuditEvent.count({
-        where: {
-          entityId: invited.id,
-          action: "team_member.identifiers_revealed",
-        },
+      handlers.invite({
+        workspaceId,
+        by: userId,
+        memberType: "normal",
+        details: { name: "Prabhu Saravanan", email: "prabhu@owner.in" },
+        roleId: roleId("Owner"),
       }),
-    ).resolves.toBe(1);
+    ).rejects.toMatchObject({ code: "OWNER_ROLE" });
+    const member = await handlers.invite({
+      workspaceId,
+      by: userId,
+      memberType: "normal",
+      details: { name: "Prabhu Saravanan", email: "prabhu@owner.in" },
+      roleId: roleId("Site Engineer"),
+    });
+    await expect(
+      handlers.setRole({
+        workspaceId,
+        id: member.id,
+        by: userId,
+        roleId: roleId("Owner"),
+      }),
+    ).rejects.toMatchObject({ code: "OWNER_ROLE" });
   });
 
   it("puts an HRMS member on HRMS Staff with no projects", async () => {

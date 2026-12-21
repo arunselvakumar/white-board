@@ -148,7 +148,7 @@ Bookings and Units were removed by ADR [CM-0061](./adr/CM-0061-remove-wings-and-
 
 ## Flow 5 — Office staff (HRMS) vs site labour
 
-Two parallel attendance systems coexist and must not be merged:
+Two parallel attendance systems coexist and must not be merged. Since [CM-0062](adr/CM-0062-office-staff-become-employees.md) both kinds of people are Employees: the office employee is an Employee who signs in (a Team Member), and the Owner is one too.
 
 |            | Site labour / vendor gang (08)                     | Office employee (10 HRMS)                                        |
 | ---------- | -------------------------------------------------- | ---------------------------------------------------------------- |

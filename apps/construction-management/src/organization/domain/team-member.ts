@@ -9,8 +9,12 @@ import {
 
 import { NO_SALARY, sameSalary, type StaffSalary } from "./staff-salary";
 
-/** Normal Team Members work on Projects; HRMS ones only use HRMS (ADR CM-0002). */
-export type MemberType = "normal" | "hrms";
+/**
+ * Normal Team Members work on Projects; HRMS ones only use HRMS (ADR
+ * CM-0002) and count on the plan's HRMS Team Members (CM-116).
+ */
+export const MEMBER_TYPES = ["normal", "hrms"] as const;
+export type MemberType = (typeof MEMBER_TYPES)[number];
 
 /** `left`: the User deleted their account; the record stays (CM-907). */
 export type TeamMemberStatus =
@@ -118,12 +122,6 @@ export type TeamMemberProps = {
   /** The salary set-up; the amounts may be null (ADR CM-0033 §3). */
   salary: StaffSalary;
   memberType: MemberType;
-  /**
-   * The sign-in of an Employee (ADR CM-0055 §4): made and managed from
-   * their Employee page, left off Office Staff and a Project's Team
-   * Members.
-   */
-  employee: boolean;
   isOwner: boolean;
   status: TeamMemberStatus;
   projectIds: readonly string[];
@@ -144,8 +142,8 @@ export type TeamMemberProps = {
 };
 
 /**
- * A User's employee record inside one Company (`modules/01`, CM-108). Added
- * by the Owner or a Team Member with `organization.team_members` create; the
+ * The sign-in membership of one Employee inside one Company (`modules/01`,
+ * CM-108; ADR CM-0062): made and managed from their Employee page. The
  * record is the Join Request until the invitee accepts (ADR CM-0002).
  */
 export class TeamMember {
@@ -159,8 +157,6 @@ export class TeamMember {
     /** Validated with `staffSalary`; none when left out. */
     salary?: StaffSalary;
     memberType: MemberType;
-    /** An Employee's sign-in (ADR CM-0055 §4); false when left out. */
-    employee?: boolean;
     projectIds?: readonly string[];
     roleId: string | null;
     by: string;
@@ -173,7 +169,6 @@ export class TeamMember {
       details: input.details,
       salary: input.salary ?? NO_SALARY,
       memberType: input.memberType,
-      employee: input.employee ?? false,
       isOwner: false,
       status: "joining_pending",
       projectIds: [],
@@ -206,7 +201,6 @@ export class TeamMember {
       details: input.details,
       salary: NO_SALARY,
       memberType: "normal",
-      employee: false,
       isOwner: true,
       status: "active",
       projectIds: [],
@@ -243,9 +237,6 @@ export class TeamMember {
   }
   get memberType(): MemberType {
     return this.props.memberType;
-  }
-  get employee(): boolean {
-    return this.props.employee;
   }
   get isOwner(): boolean {
     return this.props.isOwner;

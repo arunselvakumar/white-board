@@ -278,4 +278,23 @@ rolesPageTest.describe("Role Management", () => {
       await expect(roles.role(role.name)).toHaveCount(0);
     },
   );
+
+  rolesPageTest(
+    "should show the Owner Role as able to do everything, with no way to change, copy or delete it",
+    async ({ rolesPage, page }) => {
+      await rolesPage.goto();
+      // The Owner's Employee is on it (ADR CM-0062 §3).
+      const owner = rolesPage.role("Owner");
+      await expect(owner).toContainText("Management");
+      await expect(owner).toContainText("1 Employee");
+      await page.getByRole("button", { name: "Actions for Owner" }).click();
+      await expect(page.getByRole("menuitem")).toHaveText(["View"]);
+      await rolesPage.menuItem("View").click();
+      await expect(
+        page.getByText("The Owner can do everything."),
+      ).toBeVisible();
+      await expect(new RoleFormPage(page).roleNameField).not.toBeEditable();
+      await expect(rolesPage.button("Save")).toHaveCount(0);
+    },
+  );
 });

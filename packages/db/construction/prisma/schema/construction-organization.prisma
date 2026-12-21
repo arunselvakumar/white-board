@@ -87,6 +87,10 @@ model ConstructionOrganizationRole {
   name         String
   description  String?
   isSeed       Boolean   @default(false) @map("is_seed")
+  /// The Owner Role (ADR CM-0062 §3): one live per Company, under
+  /// Management, held only by the Owner's Employee. It cannot be renamed,
+  /// moved, given cells or deleted; the Owner's access does not come from it.
+  isOwner      Boolean   @default(false) @map("is_owner")
   /// The Department the Role is under, or none (ADR CM-0050). A Department
   /// with live Roles in it cannot be deleted.
   departmentId String?   @map("department_id") @db.Uuid
@@ -177,8 +181,9 @@ enum ConstructionOrganizationTeamMemberStatus {
   @@schema("construction_organization")
 }
 
-/// A User's employee record in one Company (CM-108). Until `user_id` is set
-/// it is the Join Request (ADR CM-0002). Aadhaar and PAN are AES-256-GCM
+/// The sign-in membership of one Employee in one Company (CM-108; the
+/// Employee's `team_member_id`, ADR CM-0062), the Owner's too. Until
+/// `user_id` is set it is the Join Request (ADR CM-0002). Aadhaar and PAN are AES-256-GCM
 /// ciphertext; the last four characters are kept for masking. Mobile and
 /// email are each unique among live members (partial indexes in the
 /// migration); at least one is set.
@@ -215,9 +220,6 @@ model ConstructionOrganizationTeamMember {
   /// Storage key of the photo set in My Profile (CM-115); a `stored_files` row.
   photoKey            String?                                  @map("photo_key")
   memberType          ConstructionOrganizationMemberType       @default(normal) @map("member_type")
-  /// The sign-in of an Employee (ADR CM-0055, was a Site Engineer's,
-  /// CM-0037): managed from their Employee page and left off Office Staff.
-  employee            Boolean                                  @default(false)
   isOwner             Boolean                                  @default(false) @map("is_owner")
   status              ConstructionOrganizationTeamMemberStatus @default(joining_pending)
   inviteToken         String?                                  @unique @map("invite_token")

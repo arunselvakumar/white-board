@@ -167,6 +167,8 @@ function isPaise(value: unknown): value is number {
 export function checkEmployeeDetails(
   input: EmployeeDetailsInput,
   today: CalendarDate,
+  /** A wage of 0 is allowed: the Owner's Employee only (ADR CM-0062 §4). */
+  { zeroWage = false }: { zeroWage?: boolean } = {},
 ): { details: EmployeeDetails; problems: [] } | { problems: FieldProblem[] } {
   const problems: FieldProblem[] = [];
   const problem = (
@@ -266,12 +268,13 @@ export function checkEmployeeDetails(
   if (!wageTypeValid)
     problem("wageType", "WAGE_TYPE_INVALID", "Choose Daily or Monthly wages.");
 
-  // The wage of the chosen type is required and more than zero; the other
-  // wage is cleared, so changing the wage type never leaves two wages.
+  // The wage of the chosen type is required and more than zero (0 allowed
+  // for the Owner's Employee, ADR CM-0062 §4); the other wage is cleared,
+  // so changing the wage type never leaves two wages.
   const wageField = wageType === "monthly" ? "wagePerMonth" : "wagePerDay";
   const wage = wageType === "monthly" ? input.wagePerMonth : input.wagePerDay;
   if (wageTypeValid) {
-    if (wage == null || wage === 0)
+    if (wage == null || (wage === 0 && !zeroWage))
       problem(
         wageField,
         "WAGE_REQUIRED",
@@ -484,8 +487,9 @@ export function checkEmployeeDetails(
 export function employeeDetails(
   input: EmployeeDetailsInput,
   today: CalendarDate,
+  options: { zeroWage?: boolean } = {},
 ): EmployeeDetails {
-  const checked = checkEmployeeDetails(input, today);
+  const checked = checkEmployeeDetails(input, today, options);
   const [first] = checked.problems;
   if (first != null)
     throw new DomainError(first.code, first.message, {

@@ -1,5 +1,7 @@
 # 14 — Marketing (Prospect Companies, Visits and Follow-ups)
 
+> **Since [ADR CM-0062](../adr/CM-0062-office-staff-become-employees.md) (2026-12-21):** there is no Office Staff page. Everyone the Company employs, office people and the Owner included, is an **Employee**; a Team Member is only an Employee's sign-in, made and changed on the Employee's Sign-in card (mobile or email; a password or an invitation; Member Type). The Owner is an Employee on the fixed **Owner** Role under the system Department **Management**. Wherever this spec says Office Staff, Staff (for a person), Add Staff or Edit Staff, read Employee, Add Employee or the Employee's page. The ADR wins where they differ.
+
 Marketing is the register of the marketing team's work to win construction contracts. A Marketing Person visits a **Prospect Company**, meets its **Contacts**, logs a **Visit** with what was discussed, photos and files, and owes **Follow-ups** after it. The company moves through fixed **Stages** until it is Won (and becomes a Project's client) or Lost. A **Dashboard**, a **Team** page with monthly visit targets, and three **Reports** show how the team is doing.
 
 It is a Company-level main-menu area, not a Project module, and it is not the Sales CRM: Inquiries and Bookings (module 09) sell a Project's units to buyers, while Marketing is the contractor's business development with other companies. "Lead", "Inquiry" and "Booking" stay Sales CRM words and are not used here.
@@ -8,7 +10,7 @@ Who uses it:
 
 | Actor                                                                                                     | What they do                                                                                                                                                             |
 | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Marketing Person** (Office Staff on the default Marketing Role, or the Owner)                           | Adds Prospect Companies and Contacts, plans and logs Visits, checks in at the site, adds notes, photos and files, works through their Follow-ups; sees only their own    |
+| **Marketing Person** (an Employee who signs in on the default Marketing Role, or the Owner)               | Adds Prospect Companies and Contacts, plans and logs Visits, checks in at the site, adds notes, photos and files, works through their Follow-ups; sees only their own    |
 | Marketing manager (a Role the Owner duplicates from Marketing and gives View all, Transfer, Delete, Team) | Sees the team's Visits, Follow-ups, Companies and Dashboard figures, sets visit targets, reassigns companies, edits locked Visits, deletes, exports, imports and reports |
 | Owner / Admin                                                                                             | Everything; adds Marketing People under Human Resources → Staff                                                                                                          |
 
@@ -149,7 +151,7 @@ A **Marketing Person** is not a table: it is a Team Member whose Role holds `mar
 
 ### 1. Add a Marketing Person
 
-1. Human Resources → Staff → Add Staff on the Marketing Role, as any Office Staff member. **Add Marketing Person** on Marketing → Team opens that form at `/app/staff/office-staff/new?roleId=…` with the Company's default Marketing Role preselected (shown to members who may add Team Members).
+1. Human Resources → Staff → Add Employee on the Marketing Role, with Can sign in on (ADR CM-0062). **Add Marketing Person** on Marketing → Team opens that form at `/app/staff/employees/new?roleId=…` with the Company's default Marketing Role preselected and Can sign in on (shown to members who may add Employees).
 2. They appear on Team, and in every picker (Visited by, Follow-up owner, assigned person, Reassign to) while active.
 
 ### 2. Prospect Company and its Stage

@@ -33,6 +33,48 @@ export type MyProfileChanges = {
   pan?: string | null;
 };
 
+/**
+ * The person's Employee follows My Profile (ADR CM-0062 §2): the labour
+ * context writes it; the composition root hands it over. Each call is its
+ * own transaction, made right after My Profile's, and does nothing for a
+ * membership without an Employee.
+ */
+export type ProfileEmployees = {
+  followDetails(input: {
+    workspaceId: string;
+    memberId: string;
+    details: {
+      name: string;
+      mobile: string | null;
+      email: string | null;
+      address: string | null;
+      emergencyContact: string | null;
+    };
+    by: string;
+    now: Date;
+  }): Promise<void>;
+  /** The same photo, stored again as the Employee's own. */
+  setPhoto(input: {
+    workspaceId: string;
+    memberId: string;
+    bytes: Uint8Array;
+    contentType: string | null;
+    by: string;
+  }): Promise<void>;
+  removePhoto(input: {
+    workspaceId: string;
+    memberId: string;
+    by: string;
+  }): Promise<void>;
+};
+
+/** For tests and seeds without Employees. */
+export const NO_PROFILE_EMPLOYEES: ProfileEmployees = {
+  followDetails: () => Promise.resolve(),
+  setPhoto: () => Promise.resolve(),
+  removePhoto: () => Promise.resolve(),
+};
+
 function masked(value: string | null): string | null {
   return value == null ? null : maskIdentifier(value);
 }
@@ -54,7 +96,9 @@ function audited(member: TeamMember) {
 /**
  * My Profile (CM-115): the signed-in User's own Team Member record in the
  * Active Company. Any member may read and change their own; routes pass
- * the Session's User, never an id from the request.
+ * the Session's User, never an id from the request. Name, mobile, email,
+ * address, emergency contact and photo are written to their Employee too,
+ * so the two never disagree (ADR CM-0062 §2).
  */
 export class MyProfileHandlers {
   constructor(
@@ -64,6 +108,7 @@ export class MyProfileHandlers {
     private readonly clock: () => Date = () => new Date(),
     /** Whether a mobile is a way to sign in (SMS on, ADR CM-0009). */
     private readonly mobileSignIn: () => boolean = () => true,
+    private readonly employees: ProfileEmployees = NO_PROFILE_EMPLOYEES,
   ) {}
 
   private async mine(workspaceId: string, userId: string): Promise<TeamMember> {
@@ -130,13 +175,30 @@ export class MyProfileHandlers {
         changes.aadhaar === undefined ? current.aadhaar : changes.aadhaar,
       pan: changes.pan === undefined ? current.pan : changes.pan,
     });
-    member.updateDetails(details, input.userId, this.clock(), {
+    const now = this.clock();
+    member.updateDetails(details, input.userId, now, {
       mobileIsSignIn,
     });
     await this.members.save(member, {
       ...this.audit(member, input.userId, "team_member.profile_updated"),
       before,
       after: audited(member),
+    });
+    // The Employee is the labour context's: its own transaction, right
+    // after this one. A failure here leaves the profile saved and is
+    // reported; saving My Profile again writes the Employee.
+    await this.employees.followDetails({
+      workspaceId: member.workspaceId,
+      memberId: member.id,
+      details: {
+        name: member.details.name,
+        mobile: member.details.mobile,
+        email: member.details.email,
+        address: member.details.address,
+        emergencyContact: member.details.emergencyContact,
+      },
+      by: input.userId,
+      now,
     });
     return this.view(member);
   }
@@ -191,6 +253,14 @@ export class MyProfileHandlers {
         },
       }),
     );
+    // A copy of its own for the Employee, after the profile's write.
+    await this.employees.setPhoto({
+      workspaceId: member.workspaceId,
+      memberId: member.id,
+      bytes: input.bytes,
+      contentType: input.contentType,
+      by: input.userId,
+    });
     return this.view(member);
   }
 
@@ -219,6 +289,11 @@ export class MyProfileHandlers {
       },
     });
     await this.images.discard(loadedKey);
+    await this.employees.removePhoto({
+      workspaceId: member.workspaceId,
+      memberId: member.id,
+      by: input.userId,
+    });
     return this.view(member);
   }
 

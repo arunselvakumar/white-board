@@ -9,8 +9,17 @@ import { viewerCan, viewerFlags } from "../../../_lib/viewer-can";
 
 export const metadata: Metadata = { title: "Add Employee" };
 
-/** The Bank card needs Financial on Employees (`masters.labours`). */
-export default async function NewEmployeePage() {
+/**
+ * The Bank card needs Financial on Employees (`masters.labours`).
+ * `?roleId=` starts on that Role with Can sign in on: the Marketing team's
+ * Add Marketing Person (ADR CM-0062 §1).
+ */
+export default async function NewEmployeePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ roleId?: string | string[] }>;
+}) {
+  const { roleId } = await searchParams;
   const can = await viewerFlags("masters.labours", ["create", "financial"]);
   if (!can.create) return <NoAccess what="adding Employees" />;
   return (
@@ -18,6 +27,7 @@ export default async function NewEmployeePage() {
       <NewEmployeeScreen
         canSeeBank={can.financial}
         canAddCategory={await viewerCan("masters.labour_categories", "create")}
+        roleId={typeof roleId === "string" ? roleId : undefined}
       />
     </QuerySuspense>
   );

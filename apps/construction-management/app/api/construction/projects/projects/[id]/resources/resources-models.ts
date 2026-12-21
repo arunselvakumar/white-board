@@ -8,7 +8,6 @@ import type {
 
 /** The path segment of each party kind under `…/resources/`. */
 export const RESOURCE_SEGMENTS: Record<ResourceKind, string> = {
-  team_members: "team-members",
   contractors: "contractors",
   suppliers: "suppliers",
   vendors: "vendors",
@@ -21,12 +20,12 @@ const resourceFields = {
     .string()
     .nullable()
     .describe(
-      "A second line: Role (Team Members), contact person (Contractors and Suppliers) or mobile.",
+      "A second line: contact person (Contractors and Suppliers) or mobile.",
     ),
   isActive: z
     .boolean()
     .describe(
-      "False for an inactive Contractor, Supplier or Vendor, or a declined Team Member: they stay on the Project but cannot be added again.",
+      "False for an inactive Contractor, Supplier or Vendor: they stay on the Project but cannot be added again.",
     ),
 };
 
@@ -36,15 +35,7 @@ export type ConstructionProjectsProjectResourceResponseModel = z.infer<
   typeof ConstructionProjectsProjectResourceResponseModel
 >;
 
-export const ConstructionProjectsProjectTeamMemberResourceResponseModel =
-  z.object({
-    ...resourceFields,
-    isOwner: z
-      .boolean()
-      .describe("The Owner is on every Project and cannot be taken off."),
-  });
-
-/** A Project's Resources, each kind by name (the Owner first). */
+/** A Project's Resources, each kind by name. */
 export const ConstructionProjectsProjectResourcesResponseModel = z.object({
   today: z.iso
     .date()
@@ -54,11 +45,8 @@ export const ConstructionProjectsProjectResourcesResponseModel = z.object({
   employees: z
     .object({ total: z.int() })
     .describe(
-      "How many Employees are on the Project; the list is GET …/resources/employees. Their sign-ins are not in teamMembers.",
+      "How many Employees are on the Project; the list is GET …/resources/employees.",
     ),
-  teamMembers: z.array(
-    ConstructionProjectsProjectTeamMemberResourceResponseModel,
-  ),
   contractors: z.array(ConstructionProjectsProjectResourceResponseModel),
   suppliers: z.array(ConstructionProjectsProjectResourceResponseModel),
   vendors: z.array(ConstructionProjectsProjectResourceResponseModel),
@@ -85,7 +73,7 @@ export const SetConstructionProjectsProjectResourcesRequestModel = z.object({
     .array(z.uuid())
     .max(500)
     .describe(
-      "The ones the screen loaded (the Owner left out). A mismatch is 409 PROJECT_RESOURCES_CHANGED.",
+      "The ones the screen loaded. A mismatch is 409 PROJECT_RESOURCES_CHANGED.",
     ),
 });
 export type SetConstructionProjectsProjectResourcesRequestModel = z.infer<
@@ -109,10 +97,6 @@ export function toResourcesResponse(
   return {
     today: resources.today,
     employees: { total: resources.employees.total },
-    teamMembers: resources.teamMembers.map((item) => ({
-      ...toResource(item),
-      isOwner: item.isOwner,
-    })),
     contractors: resources.contractors.map(toResource),
     suppliers: resources.suppliers.map(toResource),
     vendors: resources.vendors.map(toResource),

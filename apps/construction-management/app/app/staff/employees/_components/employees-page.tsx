@@ -1,5 +1,6 @@
 "use client";
 
+import { useCompanyAuth } from "@repo/auth/construction/react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { MagnifyingGlassIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import {
@@ -384,6 +385,7 @@ function EmployeeRows({
   className?: string;
 }) {
   const { data } = useSuspenseQuery(employeesQuery(filter));
+  const { role } = useCompanyAuth();
   const command = useEmployeeCommand();
   const [selected, setSelected] = useState<Map<string, TransferTarget>>(
     new Map(),
@@ -586,7 +588,10 @@ function EmployeeRows({
                       <MoreHorizontal />
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
-                      {actions.update ? (
+                      {/* Only the Owner edits the Owner's Employee, which is
+                          never made Inactive or deleted (ADR CM-0062 §4). */}
+                      {actions.update &&
+                      (!employee.isOwner || role === "owner") ? (
                         <DropdownMenuItem
                           render={<Link href={employeePagePath(employee.id)} />}
                         >
@@ -609,7 +614,7 @@ function EmployeeRows({
                       >
                         Transfer history
                       </DropdownMenuItem>
-                      {actions.update ? (
+                      {actions.update && !employee.isOwner ? (
                         <DropdownMenuItem
                           onClick={() => {
                             setError(undefined);
@@ -625,7 +630,7 @@ function EmployeeRows({
                           {employee.isActive ? "Deactivate" : "Activate"}
                         </DropdownMenuItem>
                       ) : null}
-                      {actions.delete ? (
+                      {actions.delete && !employee.isOwner ? (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem

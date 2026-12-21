@@ -10,11 +10,6 @@ export type TeamMemberListParams = {
   search?: string;
   status?: TeamMemberStatus;
   memberType?: "normal" | "hrms";
-  /**
-   * Employees' sign-ins (ADR CM-0055 §4) are left out unless true:
-   * Office Staff never lists them.
-   */
-  includeEmployees?: boolean;
 };
 
 export type TeamMemberListPage = {
@@ -26,7 +21,7 @@ export type TeamMemberListPage = {
 export type TeamMemberRepository = {
   /** Writes the member, its projects and the audit event atomically. */
   save(member: TeamMember, audit?: AuditEvent): Promise<void>;
-  /** Several `save`s in one transaction (a Project's Resources, CM-406). */
+  /** Several `save`s in one transaction. */
   saveMany(
     entries: readonly { member: TeamMember; audit: AuditEvent }[],
   ): Promise<void>;
@@ -35,13 +30,6 @@ export type TeamMemberRepository = {
   findByInviteToken(token: string): Promise<TeamMember | null>;
   /** The live Team Members among `ids`. */
   findByIds(workspaceId: string, ids: readonly string[]): Promise<TeamMember[]>;
-  /** Live Team Members on the Project, and the Owner (on every Project), by name. */
-  listForProject(workspaceId: string, projectId: string): Promise<TeamMember[]>;
-  /**
-   * Live Normal Team Members, Joining Pending or active, other than the
-   * Owner, by name: who a Project's Resources can add.
-   */
-  listAssignable(workspaceId: string): Promise<TeamMember[]>;
   /** Pending Join Requests in any Company for this verified mobile or email. */
   findPendingFor(contact: {
     mobile: string | null;

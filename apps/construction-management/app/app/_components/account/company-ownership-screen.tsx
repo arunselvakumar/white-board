@@ -68,7 +68,8 @@ function OwnerActions({ companyName }: { companyName: string }) {
           <ItemContent className="min-w-0">
             <ItemTitle>Transfer ownership</ItemTitle>
             <ItemDescription>
-              Hand {companyName} to another Team Member. You stay as an Admin.
+              Hand {companyName} to another Employee who signs in. You stay as
+              an Admin.
             </ItemDescription>
           </ItemContent>
           <ItemActions>

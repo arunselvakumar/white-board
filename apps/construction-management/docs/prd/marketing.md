@@ -34,7 +34,7 @@ Read first: [CM-0034](../adr/CM-0034-hr-main-menu.md) (main-menu shape), [CM-003
 | Clients     | A Project carries a free-text `clientName` in its contract details; the Projects home groups by it (CM-0027). There is no Client record.                                                |
 | Photos      | The attachments kernel service handles direct upload, type and size checks, plan storage and browser-made thumbnails (CM-0014). Each context keeps its own file rows.                   |
 | Own entries | Without the `view_all` flag on a menu, list queries return only what the member created (`ownEntriesOnly`, CM-0003).                                                                    |
-| Staff       | Office Staff sign in on a Role, managed at `/app/staff` under Human Resources. Site Engineers are a record of their own (CM-0037).                                                      |
+| Staff       | Employees sign in on a Role, managed at `/app/staff/employees` under Human Resources (CM-0055, CM-0062). There is no Office Staff page.                                                 |
 
 ## 2. Words
 
@@ -46,7 +46,7 @@ Read first: [CM-0034](../adr/CM-0034-hr-main-menu.md) (main-menu shape), [CM-003
 | **Visit**            | One planned or completed visit by one or more marketing people to a Prospect Company.                                |
 | **Follow-up**        | Something owed after a Visit: a call, a return visit, an email, a quotation to send. It has an owner and a due date. |
 | **Stage**            | Where a Prospect Company stands: New, Contacted, Requirement received, Quotation sent, Negotiation, Won, Lost.       |
-| **Marketing Person** | An Office Staff member on the Marketing Role. Not a new kind of record.                                              |
+| **Marketing Person** | An Employee who signs in on the Marketing Role (CM-0062). Not a new kind of record.                                  |
 
 "Lead", "Inquiry" and "Booking" stay Sales CRM words and are not used on Marketing screens.
 
@@ -73,9 +73,9 @@ Read first: [CM-0034](../adr/CM-0034-hr-main-menu.md) (main-menu shape), [CM-003
 
 ### 3.2 Marketing People (Team)
 
-- A Marketing Person is added under Human Resources → Staff, on the Marketing Role, as any Office Staff member is. There is no second profile form.
+- A Marketing Person is added under Human Resources → Staff → Employees, on the Marketing Role with Can sign in on, as any Employee is (CM-0062). There is no second profile form.
 - **Marketing → Team** lists everyone on a Role that holds `marketing.visits` create: name, mobile, active or not, visits this month against target, follow-ups overdue, date of last visit. A row links to that person's Visits and Follow-ups, filtered.
-- **Add Marketing Person** on this page opens Add Staff with the Marketing Role preselected.
+- **Add Marketing Person** on this page opens Add Employee with the Marketing Role preselected and Can sign in on.
 - With `marketing.team` update, a monthly **visit target** (a whole number, optional) can be set per person. A change takes effect from the current month; past months keep the target they had.
 - Deactivating a Staff member does not change their Visits. Their open Follow-ups and Prospect Companies show in a "needs reassigning" list for anyone with `transfer`.
 
@@ -202,15 +202,15 @@ Sequential. Update the Status column.
 
 Answered on 2026-11-12 by accepting the recommended default for each.
 
-| Question                                                               | Answer                                                                                             |
-| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Is a Marketing Person an Office Staff member or a record of their own? | **Office Staff on the Marketing Role.** Marketing → Team lists them; there is no second profile.   |
-| One Role or a separate Marketing Manager Role?                         | **One seeded Role.** A manager is a duplicate with `view_all`; the Owner sees everything.          |
-| Is the company a list of its own or typed on each Visit?               | **A Prospect Company list** with Contacts, created inline from the Visit form.                     |
-| Are Stages and Won → Client in the first version?                      | **Yes.** Fixed Stages; Won offers Create Project with the client name filled in. No Client master. |
-| GPS check-in?                                                          | **Optional.** A Visit can be completed without it.                                                 |
-| Monthly visit targets?                                                 | **Yes**, a simple count per person per month.                                                      |
-| Are Visits planned ahead or only logged afterwards?                    | **Both.** Planned Visits show on a calendar; a past Visit can be logged directly as completed.     |
+| Question                                                               | Answer                                                                                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Is a Marketing Person an Office Staff member or a record of their own? | **Office Staff on the Marketing Role** (since CM-0062: an Employee who signs in on it). Marketing → Team lists them; there is no second profile. |
+| One Role or a separate Marketing Manager Role?                         | **One seeded Role.** A manager is a duplicate with `view_all`; the Owner sees everything.                                                        |
+| Is the company a list of its own or typed on each Visit?               | **A Prospect Company list** with Contacts, created inline from the Visit form.                                                                   |
+| Are Stages and Won → Client in the first version?                      | **Yes.** Fixed Stages; Won offers Create Project with the client name filled in. No Client master.                                               |
+| GPS check-in?                                                          | **Optional.** A Visit can be completed without it.                                                                                               |
+| Monthly visit targets?                                                 | **Yes**, a simple count per person per month.                                                                                                    |
+| Are Visits planned ahead or only logged afterwards?                    | **Both.** Planned Visits show on a calendar; a past Visit can be logged directly as completed.                                                   |
 
 ### Still open
 

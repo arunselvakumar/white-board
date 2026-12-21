@@ -4,7 +4,6 @@ import {
   HammerIcon,
   StorefrontIcon,
   TruckIcon,
-  UsersThreeIcon,
 } from "@phosphor-icons/react/ssr";
 
 import type { ResourceSection } from "@/src/queries/project-resources";
@@ -27,20 +26,8 @@ export type ResourceSectionInfo = {
   tone: EmptyStateTone;
 };
 
-/** The four sections of a Project's Resources, in screen order. */
+/** The party sections of a Project's Teams, in screen order (ADR CM-0062 §1). */
 export const RESOURCE_SECTIONS: readonly ResourceSectionInfo[] = [
-  {
-    key: "teamMembers",
-    title: "Team Members",
-    singular: "Team Member",
-    description:
-      "Team Members on a Project see it and work on it. The Owner is on every Project.",
-    addPath: "/app/staff/office-staff/new",
-    pagePath: (id) => pageHref("/app/staff/office-staff/[id]", { id }),
-    area: "Human Resources",
-    icon: UsersThreeIcon,
-    tone: "violet",
-  },
   {
     key: "contractors",
     title: "Contractors",

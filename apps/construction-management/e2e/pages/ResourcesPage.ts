@@ -5,22 +5,17 @@ export class ResourcesPage extends ProjectPage {
     return `${this.base}/teams`;
   }
 
-  public section(
-    name:
-      "Employees" | "Team Members" | "Contractors" | "Suppliers" | "Vendors",
-  ) {
+  public section(name: "Employees" | "Contractors" | "Suppliers" | "Vendors") {
     return this.page.getByRole("region", { name: new RegExp(`^${name} \\d+`) });
   }
 
-  public editButton(
-    name: "Team Members" | "Contractors" | "Suppliers" | "Vendors",
-  ) {
+  public editButton(name: "Contractors" | "Suppliers" | "Vendors") {
     return this.button(`Edit ${name}`);
   }
 
-  /** Ticks one in a section's Edit dialog (Team Members, Vendors…) and saves. */
+  /** Ticks one in a section's Edit dialog (Contractors, Vendors…) and saves. */
   public async assign(
-    section: "Team Members" | "Contractors" | "Suppliers" | "Vendors",
+    section: "Contractors" | "Suppliers" | "Vendors",
     name: string,
   ) {
     await this.editButton(section).click();

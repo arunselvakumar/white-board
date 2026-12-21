@@ -1,5 +1,12 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
 
+// The composition root is wiring, not another context: it hands this
+// factory the labour context's Employee reads and writes (ADR CM-0062).
+// eslint-disable-next-line no-restricted-imports
+import {
+  employeeRoleWriter,
+  membershipEmployees,
+} from "@/src/composition/member-employees";
 import { verifyActionCode } from "@/src/shared-kernel/action-codes";
 
 import { AccountDeletionHandlers } from "../application/account-deletion-handlers";
@@ -37,8 +44,9 @@ export function createOwnershipHandlers(deps?: { prisma?: PrismaClient }) {
   return new OwnershipHandlers(
     members,
     roles,
-    new PrismaOwnershipTransferStore(db, members, roles),
+    new PrismaOwnershipTransferStore(db, members, roles, employeeRoleWriter),
     verifyActionCode,
+    membershipEmployees(db),
   );
 }
 

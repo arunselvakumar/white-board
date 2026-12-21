@@ -20,4 +20,8 @@ export class EmployeesPage extends AppShellPage {
   public get importButton() {
     return this.button("Import");
   }
+
+  public get searchBox() {
+    return this.page.getByRole("searchbox", { name: "Search Employees" });
+  }
 }

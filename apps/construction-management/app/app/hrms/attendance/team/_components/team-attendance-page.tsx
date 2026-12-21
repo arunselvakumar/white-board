@@ -92,7 +92,7 @@ function TeamToday() {
         icon={UsersThreeIcon}
         tone="violet"
         title="No Team Members yet"
-        description="Add Team Members in Masters → Team Members. Once they join the Company they appear here with today's check-in."
+        description="Add Employees who can sign in, in Human Resources → Staff → Employees. Once they join the Company they appear here with today's check-in."
       />
     );
   const items = data.items.filter((item) => matches(item, filter));

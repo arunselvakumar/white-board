@@ -41,7 +41,6 @@ export default async function ProjectResourcesRoute({
     canEdit,
     canReadEmployees,
     canTransfer,
-    teamMembers,
     contractors,
     suppliers,
     vendors,
@@ -49,7 +48,6 @@ export default async function ProjectResourcesRoute({
     viewerCan("projects.project", "update", { projectId: id }),
     viewerCan("masters.labours", "read"),
     viewerCan("labour.labour", "transfer", { projectId: id }),
-    viewerFlags("organization.team_members", ["read", "create"]),
     viewerFlags("masters.contractors", ["read", "create"]),
     viewerFlags("masters.suppliers", ["read", "create"]),
     viewerFlags("masters.vendors", ["read", "create"]),
@@ -63,13 +61,11 @@ export default async function ProjectResourcesRoute({
         canEdit={canEdit}
         canReadEmployees={canReadEmployees}
         canOpenSections={{
-          teamMembers: teamMembers.read,
           contractors: contractors.read,
           suppliers: suppliers.read,
           vendors: vendors.read,
         }}
         canAddToSections={{
-          teamMembers: teamMembers.create,
           contractors: contractors.create,
           suppliers: suppliers.create,
           vendors: vendors.create,

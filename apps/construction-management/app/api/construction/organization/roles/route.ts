@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * Every live Role of the Active Company, by name (ADR CM-0030). Role
- * Management reads it, so does Add Staff to offer the Roles, so does
+ * Management reads it, so does Add Employee to offer the Roles, so does
  * Back-dated Entry to offer override Roles (ADR CM-0033), and so do the
  * Employee form and list to offer each Employee's Role (ADR CM-0055).
  */

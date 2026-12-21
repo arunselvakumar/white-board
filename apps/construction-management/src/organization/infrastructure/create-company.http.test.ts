@@ -61,7 +61,7 @@ describe("createCompany on Postgres (CM-104)", () => {
     ).resolves.toBe(1);
   });
 
-  it("gives the Company its own copy of the eleven seed Roles (ADR CM-0030 §5)", async () => {
+  it("gives the Company its own copy of the eleven seed Roles and the Owner Role (ADR CM-0030 §5, CM-0062 §3)", async () => {
     const userId = await newUser();
     const { workspaceId } = await createCompanyHandlers().create.execute({
       name: "Anugraha Engineers",
@@ -73,7 +73,7 @@ describe("createCompany on Postgres (CM-104)", () => {
     });
     const stored = await createRoleHandlers().list(workspaceId);
     const seeds = seedRoles({ workspaceId, by: userId, now: new Date() });
-    expect(stored).toHaveLength(11);
+    expect(stored).toHaveLength(12);
     for (const seed of seeds)
       expect(
         stored.find((role) => role.name === seed.name),
@@ -82,7 +82,8 @@ describe("createCompany on Postgres (CM-104)", () => {
         isSeed: true,
         description: seed.description,
         permissions: seed.permissions.toGrants(),
-        userCount: 0,
+        isOwner: false,
+        employeeCount: 0,
       });
     // Site Engineer, Labour and Vendor start under Human Resources (ADR
     // CM-0054); the others under no Department.
@@ -95,6 +96,13 @@ describe("createCompany on Postgres (CM-104)", () => {
       Vendor: "Human Resources",
       Admin: null,
       "HRMS Staff": null,
+      Owner: "Management",
+    });
+    expect(stored.find((role) => role.isOwner)).toMatchObject({
+      name: "Owner",
+      isSeed: true,
+      permissions: {},
+      employeeCount: 1,
     });
     expect(departmentOf).not.toHaveProperty("Site Supervisor");
     // The Owner has no Role: they can do everything.
@@ -103,6 +111,60 @@ describe("createCompany on Postgres (CM-104)", () => {
         where: { workspaceId, isOwner: true },
       }),
     ).resolves.toMatchObject({ roleId: null });
+  });
+
+  it("makes the Owner's Employee with their sign-in, in the same transaction (ADR CM-0062 §4)", async () => {
+    const userId = await newUser();
+    const mobile = `+9198${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
+    const { workspaceId } = await createCompanyHandlers().create.execute({
+      name: "Anugraha Engineers",
+      country: "IN",
+      userId,
+      userName: "Arun Selva Kumar",
+      userMobile: mobile,
+      userEmail: `${userId}@example.test`,
+    });
+    const member =
+      await prisma.constructionOrganizationTeamMember.findFirstOrThrow({
+        where: { workspaceId, isOwner: true },
+      });
+    const ownerRole =
+      await prisma.constructionOrganizationRole.findFirstOrThrow({
+        where: { workspaceId, isOwner: true, deletedAt: null },
+        include: { department: true },
+      });
+    expect(ownerRole.department).toMatchObject({
+      name: "Management",
+      isSystem: true,
+    });
+    const employees = await prisma.constructionLabourEmployee.findMany({
+      where: { workspaceId, deletedAt: null },
+    });
+    expect(employees).toHaveLength(1);
+    const today = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+    }).format(new Date());
+    expect(employees[0]).toMatchObject({
+      name: "Arun Selva Kumar",
+      mobile,
+      email: `${userId}@example.test`,
+      roleId: ownerRole.id,
+      teamMemberId: member.id,
+      wageType: "monthly",
+      wagePerMonth: 0,
+      overtimeWagePerHour: 0,
+      weeklyHolidays: [0],
+      isActive: true,
+    });
+    expect(employees[0]?.joiningDate.toISOString().slice(0, 10)).toBe(today);
+    expect(String(employees[0]?.workingHoursPerDay)).toBe("8");
+    // The Owner's own sign-in keeps no Role.
+    expect(member.roleId).toBeNull();
+    await expect(
+      prisma.constructionOrganizationAuditEvent.count({
+        where: { workspaceId, action: "employee.created" },
+      }),
+    ).resolves.toBe(1);
   });
 
   it("lets one User own several Companies", async () => {

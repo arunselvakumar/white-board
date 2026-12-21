@@ -29,7 +29,6 @@ describe("Departments (ADR CM-0046)", () => {
       "Employees",
       "Vendor",
       "Grades",
-      "Office Staff",
       "Role Management",
     ]);
     expect(groups[1]?.sections.map((card) => card.href)).toEqual(

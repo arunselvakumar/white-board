@@ -59,7 +59,7 @@ export type AttendanceDay = {
 
 export type PersonAttendance = {
   measure: AttendanceMeasure;
-  /** Absences are recorded (Labours, Office Staff); a log has none. */
+  /** Absences are recorded (Employees); a log has none. */
   recordsAbsence: boolean;
   timeZone: string;
   today: CalendarDate;

@@ -35,7 +35,7 @@ describe("Department (ADR CM-0049)", () => {
     );
   });
 
-  it("seeds Human Resources and Marketing as system departments", () => {
+  it("seeds Human Resources, Marketing and Management as system departments", () => {
     const seeded = Department.systemSet({
       workspaceId: "w1",
       by: "u1",
@@ -44,8 +44,9 @@ describe("Department (ADR CM-0049)", () => {
     expect(seeded.map((item) => [item.name, item.isSystem])).toEqual([
       ["Human Resources", true],
       ["Marketing", true],
+      ["Management", true],
     ]);
-    expect(new Set(seeded.map((item) => item.id)).size).toBe(2);
+    expect(new Set(seeded.map((item) => item.id)).size).toBe(3);
   });
 
   it("renames and deletes a Company-made department", () => {

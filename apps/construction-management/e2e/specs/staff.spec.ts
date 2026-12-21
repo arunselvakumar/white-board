@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { todayInIndia } from "../api/dates";
 import { emailCodeFor, emailLinkFor } from "../api/mailpit";
 import { inviteMember, roleId } from "../api/organization";
 import { createProject } from "../api/projects";
@@ -7,40 +8,46 @@ import {
   PASSWORD,
   newApiSession,
   newEmail,
-  newMobile,
+  signInByMobile,
   signUpByEmail,
   unique,
 } from "../api/session";
-import { staffPageTest } from "../helpers/staffPageTest";
-import { AddStaffPage } from "../pages/AddStaffPage";
-import { EditStaffPage } from "../pages/EditStaffPage";
+import { companyTest } from "../helpers/companyTest";
+import { AddEmployeePage } from "../pages/AddEmployeePage";
+import { EmployeePage } from "../pages/EmployeePage";
+import { EmployeesPage } from "../pages/EmployeesPage";
 import { JoinPage } from "../pages/JoinPage";
 import { ProjectsPage } from "../pages/ProjectsPage";
-import { ResourcesPage } from "../pages/ResourcesPage";
 import { SignUpPage } from "../pages/SignUpPage";
-import { StaffPage } from "../pages/StaffPage";
-import { signInByMobile } from "../api/session";
 
 const GUEST = { storageState: { cookies: [], origins: [] } };
 
-staffPageTest.describe("Staff", () => {
-  staffPageTest(
-    "should show the invitee as Active, when the Owner invites by email and they join from the emailed link",
+// Office Staff are Employees who sign in; the Owner is an Employee on the
+// Owner Role (ADR CM-0062).
+companyTest.describe("Employees who sign in", () => {
+  companyTest(
+    "should show the invitee as Active, when the Owner invites an Employee by email and they join from the emailed link",
     { tag: ["@pr"] },
-    async ({ staffPage, owner, page, browser }) => {
+    async ({ owner, page, browser }) => {
       const name = unique("Prabhu Saravanan");
       const email = newEmail("invitee");
 
-      await staffPage.goto();
-      await staffPage.addUserLink.click();
-      const addStaffPage = new AddStaffPage(page);
-      await addStaffPage.fillDetails({ name, email });
-      await expect(addStaffPage.inviteCheckbox).toBeChecked();
-      await addStaffPage.chooseRole("Site Engineer");
-      await addStaffPage.button("Add and invite").click();
-      await expect(addStaffPage.heading(`${name} is invited`)).toBeVisible();
-      await staffPage.goto();
-      await expect(staffPage.user(name)).toContainText("Joining Pending");
+      const addEmployeePage = new AddEmployeePage(page);
+      await addEmployeePage.goto();
+      await addEmployeePage.fill({
+        name,
+        email,
+        department: "Human Resources",
+        role: "Site Engineer",
+        wagePerDay: "1200",
+        joiningDate: todayInIndia(-1),
+      });
+      await addEmployeePage.invite();
+      await addEmployeePage.saveButton.click();
+      await expect(addEmployeePage.heading(`${name} is invited`)).toBeVisible();
+      await addEmployeePage.link(`Open ${name}`).click();
+      const employeePage = new EmployeePage(page, "");
+      await expect(employeePage.summary).toContainText("Joining Pending");
 
       const invitee = await (await browser.newContext(GUEST)).newPage();
       const joinPath = await emailLinkFor(email, "/join/", /^Join /);
@@ -59,72 +66,31 @@ staffPageTest.describe("Staff", () => {
       await invitee.context().close();
 
       await page.reload();
-      await expect(staffPage.user(name)).toContainText("Active");
+      await expect(employeePage.summary).toContainText("Active");
     },
   );
 
-  staffPageTest(
-    "should add an Active staff member with their salary on the chosen Project and Role, when the Owner adds staff with a mobile and a password",
-    async ({ staffPage, owner, page }) => {
-      const project = await createProject(owner.api);
-      const name = unique("Murugan K");
-
-      const addStaffPage = new AddStaffPage(page);
-      await addStaffPage.goto();
-      await addStaffPage.fillDetails({
-        name,
-        mobile: newMobile().slice(3),
-        password: PASSWORD,
-        salary: "18,000",
-      });
-      // One page: Details, Salary, Role and Sign-in together.
-      await addStaffPage.workingHoursField.fill("9");
-      await addStaffPage.chooseRole("Store Keeper");
-      await addStaffPage.button("Add Staff").click();
-      await expect(
-        addStaffPage.heading(`${name} can sign in now`),
-      ).toBeVisible();
-
-      await staffPage.goto();
-      const row = staffPage.user(name);
-      await expect(row).toContainText("Active");
-      await expect(row).toContainText("Store Keeper");
-
-      await row.getByRole("link", { name }).click();
-      const editStaffPage = new EditStaffPage(page);
-      await expect(editStaffPage.salaryField).toHaveValue("18000");
-      await expect(editStaffPage.workingHoursField).toHaveValue("9");
-
-      // Projects are set from the Project's Team Members, not here.
-      const resourcesPage = new ResourcesPage(page, project.id);
-      await resourcesPage.goto();
-      await resourcesPage.assign("Team Members", name);
-      await expect(resourcesPage.section("Team Members")).toContainText(name);
-    },
-  );
-
-  staffPageTest(
-    "should list the invitee under Joining Pending with a shareable link, when the invitation is not accepted yet",
-    async ({ staffPage, owner }) => {
+  companyTest(
+    "should show the invitee as Joining Pending with a shareable link, when the invitation is not accepted yet",
+    async ({ owner, page }) => {
       const invitee = await inviteMember(owner.api, {
         roleId: await roleId(owner.api, "Site Engineer"),
       });
 
-      await staffPage.goto();
-      await staffPage.statusFilter("Joining Pending").click();
-      await expect(staffPage.user(invitee.name)).toBeVisible();
-      await expect(staffPage.user(owner.name)).toHaveCount(0);
-
-      await staffPage.rowAction(invitee.name, "Share invite link");
-      await expect(staffPage.dialog.getByLabel("Invite link")).toHaveValue(
+      const employeePage = new EmployeePage(page, invitee.employeeId);
+      await employeePage.goto();
+      await expect(employeePage.summary).toContainText("Joining Pending");
+      await expect(employeePage.resendInviteButton).toBeVisible();
+      await employeePage.shareInviteButton.click();
+      await expect(employeePage.dialog.getByLabel("Invite link")).toHaveValue(
         /\/join\//,
       );
     },
   );
 
-  staffPageTest(
+  companyTest(
     "should show the invitation as Declined, when the invitee declines it",
-    async ({ staffPage, owner, browser, playwright, baseURL }) => {
+    async ({ owner, page, browser, playwright, baseURL }) => {
       const invitee = await inviteMember(owner.api, {
         roleId: await roleId(owner.api, "Site Engineer"),
       });
@@ -146,15 +112,15 @@ staffPageTest.describe("Staff", () => {
       await context.close();
       await request.dispose();
 
-      await staffPage.goto();
-      await staffPage.statusFilter("Declined").click();
-      await expect(staffPage.user(invitee.name)).toBeVisible();
+      const employeePage = new EmployeePage(page, invitee.employeeId);
+      await employeePage.goto();
+      await expect(employeePage.summary).toContainText("Declined");
     },
   );
 
-  staffPageTest(
-    "should take away the Company's Projects, when the Owner deletes a member",
-    async ({ staffPage, owner, newMember }) => {
+  companyTest(
+    "should take away the Company's Projects, when the Owner deletes an Employee who signs in",
+    async ({ owner, page, newMember }) => {
       const project = await createProject(owner.api);
       const member = await newMember({
         roleName: "Site Engineer",
@@ -165,16 +131,17 @@ staffPageTest.describe("Staff", () => {
       await memberProjects.goto();
       await expect(memberProjects.projectCard(project.name)).toBeVisible();
 
-      await staffPage.goto();
-      await staffPage.rowAction(member.name, "Delete");
-      await staffPage.clickAndWaitFor(
-        staffPage.alertDialog.getByRole("button", { name: /Delete/ }),
-        "/remove",
+      const employees = new EmployeesPage(page);
+      await employees.goto();
+      await employees.rowAction(member.name, "Delete");
+      await employees.clickAndWaitFor(
+        employees.alertDialog.getByRole("button", { name: /Delete/ }),
+        "/delete",
       );
       // An open dialog hides the list from role locators, so the row only
       // counts as gone once the dialog has closed.
-      await expect(staffPage.alertDialog).toHaveCount(0);
-      await expect(staffPage.user(member.name)).toHaveCount(0);
+      await expect(employees.alertDialog).toHaveCount(0);
+      await expect(employees.row(member.name)).toHaveCount(0);
 
       await memberProjects.goto();
       await expect(memberPage).toHaveURL(/\/create-company$/);
@@ -186,34 +153,44 @@ staffPageTest.describe("Staff", () => {
     },
   );
 
-  staffPageTest(
-    "should find a staff member by name, when the Owner searches Staff",
-    async ({ newMember, owner, page }) => {
+  companyTest(
+    "should list the Owner on the Owner Role with their Role and sign-in fixed, when the Owner opens Employees",
+    async ({ owner, page, newMember }) => {
       const member = await newMember({
         roleName: "Site Engineer",
         name: unique("Karthik R"),
       });
-      const users = new StaffPage(page);
-      await users.goto();
-      await users.searchBox.fill(member.name);
-      await expect(users.user(member.name)).toBeVisible();
-      await expect(users.user(owner.name)).toHaveCount(0);
+      const employees = new EmployeesPage(page);
+      await employees.goto();
+      await employees.searchBox.fill(member.name);
+      await expect(employees.row(member.name)).toBeVisible();
+      await expect(employees.row(owner.name)).toHaveCount(0);
+
+      await employees.searchBox.fill(owner.name);
+      await expect(employees.row(owner.name)).toContainText("Owner");
+      // The Owner's Employee is never made Inactive or deleted.
+      await page
+        .getByRole("button", { name: `Actions for ${owner.name}` })
+        .click();
+      await expect(employees.menuItem("Delete")).toHaveCount(0);
+      await expect(employees.menuItem("Deactivate")).toHaveCount(0);
+      await employees.menuItem("Edit").click();
+      const ownerPage = new EmployeePage(page, "");
+      await expect(ownerPage.roleSelect).toBeDisabled();
+      await expect(ownerPage.canSignInSwitch).toBeChecked();
+      await expect(ownerPage.canSignInSwitch).toBeDisabled();
+      await expect(ownerPage.setPasswordButton).toHaveCount(0);
     },
   );
 
-  staffPageTest(
-    "should make the member choose a new password, when the Owner sets one for them",
+  companyTest(
+    "should make the Employee choose a new password, when the Owner sets one for them",
     async ({ newMember, page, playwright, baseURL }) => {
       const member = await newMember({ roleName: "Site Engineer" });
-      const users = new StaffPage(page);
-      await users.goto();
-      await users
-        .user(member.name)
-        .getByRole("link", { name: member.name })
-        .click();
-      const editUser = new EditStaffPage(page);
-      await editUser.setPasswordButton.click();
-      const dialog = page.getByRole("dialog", { name: "Set a new password" });
+      const employeePage = new EmployeePage(page, member.employeeId);
+      await employeePage.goto();
+      await employeePage.setPasswordButton.click();
+      const dialog = page.getByRole("dialog", { name: "Set password" });
       await dialog.getByLabel("New password").fill("owner-set-pass-77");
       await dialog.getByRole("button", { name: "Set password" }).click();
       await expect(dialog).toHaveCount(0);

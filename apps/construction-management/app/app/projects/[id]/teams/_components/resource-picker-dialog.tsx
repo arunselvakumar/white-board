@@ -231,7 +231,7 @@ export function ResourcePickerDialog({
 }: {
   projectId: string;
   section: ResourceSectionInfo;
-  /** Who is on the Project now (the Owner left out). */
+  /** Who is on the Project now. */
   assigned: readonly ProjectResource[];
   /** The viewer may add a new one in that menu. */
   canAdd: boolean;

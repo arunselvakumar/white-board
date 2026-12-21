@@ -11,27 +11,49 @@ export type RoleOption = {
   id: string;
   name: string;
   department: { id: string; name: string } | null;
+  /** The Owner Role: held by the Owner's Employee alone (ADR CM-0062 §3). */
+  isOwner?: boolean;
 };
 
 export type Choice = { value: string; label: string };
 
 /**
+ * The Roles an Employee can be given: never the Owner Role, which only
+ * ownership transfer moves (ADR CM-0062 §3).
+ */
+export function pickableRoles<T extends RoleOption>(roles: readonly T[]): T[] {
+  return roles.filter((role) => role.isOwner !== true);
+}
+
+/**
  * The Company's live Departments by name, then "No department" when a live
- * Role is under none.
+ * Role is under none. A Department whose only Roles are the Owner Role
+ * (Management, ADR CM-0062 §3) offers nothing to pick, so it is left out.
  */
 export function departmentChoices(
   departments: readonly { id: string; name: string }[],
   roles: readonly RoleOption[],
 ): Choice[] {
+  const ownerOnly = new Set(
+    roles
+      .filter((role) => role.isOwner === true && role.department != null)
+      .map((role) => role.department?.id),
+  );
+  for (const role of pickableRoles(roles))
+    if (role.department != null) ownerOnly.delete(role.department.id);
   const choices = [...departments]
+    .filter((department) => !ownerOnly.has(department.id))
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((department) => ({ value: department.id, label: department.name }));
-  if (roles.some((role) => role.department == null))
+  if (pickableRoles(roles).some((role) => role.department == null))
     choices.push({ value: NO_DEPARTMENT, label: "No department" });
   return choices;
 }
 
-/** The live Roles under a Department choice, by name. */
+/**
+ * The live Roles under a Department choice, by name. Pass `pickableRoles`
+ * where a Role is given, so the Owner Role is never offered.
+ */
 export function rolesUnder(
   roles: readonly RoleOption[],
   departmentId: string,

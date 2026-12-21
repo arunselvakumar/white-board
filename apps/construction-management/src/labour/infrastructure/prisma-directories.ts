@@ -60,6 +60,7 @@ export class PrismaDirectories {
         select: {
           id: true,
           name: true,
+          isOwner: true,
           department: { select: { id: true, name: true, deletedAt: true } },
         },
       });
@@ -69,6 +70,7 @@ export class PrismaDirectories {
           {
             id: row.id,
             name: row.name,
+            isOwner: row.isOwner,
             department:
               row.department != null && row.department.deletedAt == null
                 ? { id: row.department.id, name: row.department.name }

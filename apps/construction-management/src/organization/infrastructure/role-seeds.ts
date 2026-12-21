@@ -1,6 +1,7 @@
 import { PermissionSet, type Flag } from "@/src/shared-kernel/access";
 import { newId } from "@/src/shared-kernel/ids";
 
+import { MANAGEMENT_DEPARTMENT } from "../domain/department";
 import { Role } from "../domain/role";
 import seeds from "./seeds/roles.json";
 
@@ -33,6 +34,11 @@ export const VENDOR_ROLE = "Vendor";
 /** The seed Role Add Marketing Person preselects (ADR CM-0040 §3). */
 export const MARKETING_ROLE = "Marketing";
 
+/** The Owner Role (ADR CM-0062 §3), as the migration names it. */
+export const OWNER_ROLE = "Owner";
+const OWNER_ROLE_DESCRIPTION =
+  "The Owner of the Company. They can do everything, whatever this Role holds.";
+
 function permissionsOf(seed: SeedFile["roles"][number]): PermissionSet {
   return seed.permissions === "ALL"
     ? PermissionSet.everything()
@@ -42,7 +48,8 @@ function permissionsOf(seed: SeedFile["roles"][number]): PermissionSet {
 /**
  * A fresh copy of the seed Roles for one Company (ADR CM-0030 §5). A seed
  * under a Department (ADR CM-0054) takes the id of the Company's Department
- * of that name, when `departments` has it.
+ * of that name, when `departments` has it. With Management among them, the
+ * Owner Role under it comes too (ADR CM-0062 §3): no cells, `isOwner`.
  */
 export function seedRoles(input: {
   workspaceId: string;
@@ -56,7 +63,24 @@ export function seedRoles(input: {
       department.id,
     ]),
   );
-  return SEEDS.roles.map((seed) =>
+  const managementId = departmentIds.get(MANAGEMENT_DEPARTMENT);
+  const owner =
+    managementId == null
+      ? []
+      : [
+          Role.create({
+            id: newId(input.now.getTime()),
+            workspaceId: input.workspaceId,
+            name: OWNER_ROLE,
+            description: OWNER_ROLE_DESCRIPTION,
+            departmentId: managementId,
+            permissions: PermissionSet.empty(),
+            isOwner: true,
+            by: input.by,
+            now: input.now,
+          }),
+        ];
+  const seeded = SEEDS.roles.map((seed) =>
     Role.create({
       id: newId(input.now.getTime()),
       workspaceId: input.workspaceId,
@@ -72,6 +96,7 @@ export function seedRoles(input: {
       now: input.now,
     }),
   );
+  return [...seeded, ...owner];
 }
 
 /** The raw seed grants, for the test that every cell is a supported one. */

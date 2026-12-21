@@ -4,6 +4,8 @@ import { prisma, type PrismaClient } from "@repo/construction-db";
 // factory the other contexts' `CompanyCreated` listeners (seed copies).
 // eslint-disable-next-line no-restricted-imports
 import { companyCreatedListeners } from "@/src/composition/company-created-listeners";
+// eslint-disable-next-line no-restricted-imports
+import { ownerEmployeeWriter } from "@/src/composition/member-employees";
 import {
   InProcessEventDispatcher,
   type EventDispatcher,
@@ -29,6 +31,7 @@ export function createCompanyHandlers(deps?: {
       new PrismaNewCompanyStore(
         db,
         new PrismaTeamMemberRepository(db, privateDataCipher),
+        ownerEmployeeWriter,
       ),
       seedRoles,
       deps?.events ?? new InProcessEventDispatcher(companyCreatedListeners()),

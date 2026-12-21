@@ -72,10 +72,11 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("starts every new Company with Human Resources and Marketing as system departments", async () => {
+  it("starts every new Company with Human Resources, Management and Marketing as system departments", async () => {
     const owner = await ownerWithCompany();
     expect(await list(owner.cookie)).toEqual([
       expect.objectContaining({ name: "Human Resources", isSystem: true }),
+      expect.objectContaining({ name: "Management", isSystem: true }),
       expect.objectContaining({ name: "Marketing", isSystem: true }),
     ]);
   });
@@ -89,6 +90,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
     expect((await list(owner.cookie)).map((item) => item.name)).toEqual([
       "Accounts Team",
       "Human Resources",
+      "Management",
       "Marketing",
     ]);
 
@@ -105,6 +107,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
     expect(deleted.status).toBe(StatusCodes.NO_CONTENT);
     expect((await list(owner.cookie)).map((item) => item.name)).toEqual([
       "Human Resources",
+      "Management",
       "Marketing",
     ]);
     // The name is free again.
@@ -167,6 +170,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
     });
     expect((await list(owner.cookie)).map((item) => item.name)).toEqual([
       "Human Resources",
+      "Management",
       "Marketing",
     ]);
   });
@@ -264,6 +268,7 @@ describe("Manage Departments HTTP (ADR CM-0049)", () => {
     );
     expect((await list(two.cookie)).map((item) => item.name)).toEqual([
       "Human Resources",
+      "Management",
       "Marketing",
     ]);
     const response = await remove(two.cookie, accounts);
@@ -344,6 +349,7 @@ describe("the Manage Departments migration (ADR CM-0049)", () => {
     for (const statement of statements)
       await prisma.$executeRawUnsafe(statement);
 
+    // That migration made the first two; Management came with ADR CM-0062.
     expect(await list(owner.cookie)).toEqual([
       expect.objectContaining({ name: "Human Resources", isSystem: true }),
       expect.objectContaining({ name: "Marketing", isSystem: true }),

@@ -1,5 +1,7 @@
 # 10 — HRMS (office and staff employees)
 
+> **Since [ADR CM-0062](../adr/CM-0062-office-staff-become-employees.md) (2026-12-21):** there is no Office Staff page. Everyone the Company employs, office people and the Owner included, is an **Employee**; a Team Member is only an Employee's sign-in, made and changed on the Employee's Sign-in card (mobile or email; a password or an invitation; Member Type). The Owner is an Employee on the fixed **Owner** Role under the system Department **Management**. Wherever this spec says Office Staff, Staff (for a person), Add Staff or Edit Staff, read Employee, Add Employee or the Employee's page. The ADR wins where they differ.
+
 > **Since [ADR CM-0055](../adr/CM-0055-employees-replace-labours-and-site-engineers.md) (2026-11-27):** Labours and Site Engineers are one **Employee** record (Human Resources → Staff → Employees), told apart by their Role and its Department. Wherever this spec says Labour, Labourer, Supervisor or Site Engineer for a person, read Employee; the rules (wages, attendance, Check-In, transfers, ledger) apply to every Employee. The ADR wins where they differ.
 
 HRMS manages the company's own salaried staff: office employees, engineers, supervisors, store keepers and other Team Members. It covers GPS / geo-fenced attendance, shifts and rotations, holidays, leave types, leave structures and balances, leave requests with approvals, salary structures, and monthly salary runs with payslips.

@@ -4,15 +4,15 @@
  * The wage set-up fields (ADR CM-0033): type, amount, overtime per hour,
  * working hours per day and weekly holidays, for the nested object `name`
  * of a react-hook-form form (see `wage-schema.ts`). Add and Edit Employee use
- * it as "Wage"; Add and Edit Staff as "Salary":
+ * it as "Wage":
  *
  * ```tsx
  * <WageFields
  *   form={form}
- *   name="salary"
- *   idPrefix="staff"
- *   options={STAFF_SALARY}
- *   showAmounts={canSeeSalary}
+ *   name="wage"
+ *   idPrefix="employee"
+ *   options={EMPLOYEE_WAGE}
+ *   showAmounts={mode.showAmounts}
  * />
  * ```
  *

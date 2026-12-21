@@ -49,8 +49,11 @@ projectTest.describe("Masters", () => {
         wagePerDay: "1200",
       });
       await addEmployeePage.canSignInSwitch.click();
-      // They sign in with their mobile; nobody is invited (ADR CM-0053).
-      await expect(addEmployeePage.mobileLoginCheckbox).toBeChecked();
+      // A password by default; they sign in with their mobile (ADR CM-0062).
+      await expect(
+        addEmployeePage.signInMethod("Set a password"),
+      ).toBeChecked();
+      await expect(addEmployeePage.memberType("Normal")).toBeChecked();
       await addEmployeePage.passwordField.fill(PASSWORD);
       await addEmployeePage.saveButton.click();
       await expect(

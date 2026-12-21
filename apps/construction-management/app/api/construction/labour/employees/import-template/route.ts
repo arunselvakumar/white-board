@@ -23,7 +23,10 @@ export async function GET(request: Request): Promise<Response> {
     const lookups = await employee.lookups.all(session.workspaceId);
     const bytes = await employeeTemplate({
       departments: lookups.departments.map((item) => item.name),
-      roles: lookups.roles.map((item) => item.name),
+      // The Owner Role is never picked (ADR CM-0062 §3).
+      roles: lookups.roles
+        .filter((item) => !item.isOwner)
+        .map((item) => item.name),
       projects: lookups.projects.map((item) => item.name),
       labourCategories: lookups.labourCategories
         .filter((item) => !item.disabled)

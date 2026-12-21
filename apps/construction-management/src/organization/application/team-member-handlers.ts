@@ -1,4 +1,4 @@
-import type { MemberAccess } from "@/src/shared-kernel/access";
+import { PermissionSet, type MemberAccess } from "@/src/shared-kernel/access";
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import {
   DomainError,
@@ -67,30 +67,26 @@ function assertPassword(password: string): void {
     );
 }
 
-/** 400 `MOBILE_REQUIRED`: an Employee signs in with it (ADR CM-0053, CM-0055). */
-export function mobileRequired(): DomainError {
+/**
+ * 400 `OWNER_ROLE` on the Role field: the Owner Role is held only by the
+ * Owner's Employee and moves only by ownership transfer (ADR CM-0062 §3).
+ */
+export function ownerRoleRefused(): DomainError {
   return new DomainError(
-    "MOBILE_REQUIRED",
-    "An Employee signs in with their mobile number: enter it.",
+    "OWNER_ROLE",
+    "The Owner Role is only for the Owner. Choose another Role.",
+    { details: { field: "roleId" } },
   );
 }
 
-/** The Owner, or a member who is not an Employee's sign-in. */
-function notEmployee(member: TeamMember): boolean {
-  return member.isOwner || !member.employee;
+/** 400 `MEMBER_EMAIL_REQUIRED` on the Email field: nothing can carry an invitation. */
+export function memberEmailRequired(): DomainError {
+  return new DomainError(
+    "MEMBER_EMAIL_REQUIRED",
+    "Enter an email to invite them, or set a password for them.",
+    { details: { field: "email" } },
+  );
 }
-
-/** One line of a Project's Resources (CM-406). */
-export type ProjectTeamMemberReadModel = {
-  id: string;
-  name: string;
-  /** Their Role, and "Joining Pending" until they accept. */
-  detail: string | null;
-  /** False for a declined Join Request: it stays but cannot be added again. */
-  isActive: boolean;
-  /** The Owner is on every Project and cannot be taken off. */
-  isOwner: boolean;
-};
 
 /** Raised when a Team Member is added or invited again; CM-109 notifies them. */
 export type TeamMemberInvited = {
@@ -101,9 +97,10 @@ export type TeamMemberInvited = {
 };
 
 /**
- * Team Member commands and queries (CM-108); screens call them Staff (ADR
- * CM-0032). Routes check the Permission Matrix (`organization.team_members`)
- * before calling these.
+ * Sign-in memberships (CM-108): every one belongs to an Employee, which
+ * makes, changes and removes it through the sign-in composition
+ * (`src/composition/employee-sign-ins`, ADR CM-0062). Access is checked by
+ * the Employee routes first.
  */
 export class TeamMemberHandlers {
   constructor(
@@ -129,10 +126,12 @@ export class TeamMemberHandlers {
     return member;
   }
 
+  /** A live Role a member may be given: never the Owner Role (400 `OWNER_ROLE`). */
   private async role(workspaceId: string, id: string): Promise<Role> {
     const role = await this.roles.findById(workspaceId, id);
     if (role == null)
       throw new DomainError("ROLE_NOT_FOUND", "Choose a Role from the list.");
+    if (role.isOwner) throw ownerRoleRefused();
     return role;
   }
 
@@ -214,6 +213,16 @@ export class TeamMemberHandlers {
     return this.view(await this.load(workspaceId, id));
   }
 
+  /** The live members among `ids`, in one read. */
+  async getMany(
+    workspaceId: string,
+    ids: readonly string[],
+  ): Promise<TeamMemberReadModel[]> {
+    const members = await this.members.findByIds(workspaceId, ids);
+    const lookups = await this.lookups(workspaceId, members);
+    return members.map((member) => toTeamMemberReadModel(member, lookups));
+  }
+
   /**
    * Whether an invitation can reach them: an email, or a mobile while SMS
    * is on (ADR CM-0009).
@@ -226,8 +235,8 @@ export class TeamMemberHandlers {
   }
 
   /**
-   * Add Staff (ADR CM-0030 §6). Joining Pending with an invite link; then
-   * one of three outcomes:
+   * A new sign-in (ADR CM-0030 §6, CM-0062 §2). Joining Pending with an
+   * invite link; then one of three outcomes:
    *
    * - `password`: the sign-in account is made and the member is Active at
    *   once, to change it at first sign-in — unless a User already has that
@@ -254,8 +263,6 @@ export class TeamMemberHandlers {
      */
     salary?: StaffSalaryInput;
     memberType: MemberType;
-    /** An Employee's sign-in (ADR CM-0055 §4), left off Office Staff. */
-    employee?: boolean;
     projectIds?: readonly string[];
     roleId?: string | null;
     invite?: boolean;
@@ -285,17 +292,13 @@ export class TeamMemberHandlers {
       details,
       salary,
       memberType: input.memberType,
-      employee: input.employee ?? false,
       projectIds: input.memberType === "hrms" ? [] : (input.projectIds ?? []),
       roleId: role?.id ?? null,
       by: input.by,
       now,
     });
     if (password == null && input.invite === true && !this.reachable(member))
-      throw new DomainError(
-        "MEMBER_EMAIL_REQUIRED",
-        "Enter an email to invite them, or set a password for them.",
-      );
+      throw memberEmailRequired();
     await this.members.save(
       member,
       this.audit(member, input.by, "team_member.invited"),
@@ -316,14 +319,11 @@ export class TeamMemberHandlers {
 
   /**
    * A member without a User gets one with `password` (ADR CM-0030 §3, §6):
-   * made, added to the Company and linked, so they are Active. When a User
-   * already has their mobile or email, the password is ignored and the
-   * member stays (or is again) a Join Request, invited when there is an
+   * made with their mobile and email, either of which signs them in (ADR
+   * CM-0062 §2), added to the Company and linked, so they are Active. When
+   * a User already has their mobile or email, the password is ignored and
+   * the member stays (or is again) a Join Request, invited when there is an
    * email.
-   *
-   * An Employee signs in with their mobile only (ADR CM-0053, CM-0055): the
-   * account is made from the mobile, their email stays a contact, and no
-   * invitation is sent.
    */
   private async giveAccount(
     member: TeamMember,
@@ -332,11 +332,9 @@ export class TeamMemberHandlers {
   ): Promise<TeamMemberWithPassword> {
     const { accounts, memberships } = this.passwordAccounts();
     const { details } = member;
-    const mobileOnly = member.employee;
-    if (mobileOnly && details.mobile == null) throw mobileRequired();
     const account = await accounts.createPasswordAccount({
       name: details.name,
-      email: mobileOnly ? null : details.email,
+      email: details.email,
       phoneNumber: details.mobile,
       password,
     });
@@ -348,7 +346,7 @@ export class TeamMemberHandlers {
           this.audit(member, by, "team_member.invite_resent"),
         );
       }
-      if (details.email != null && !mobileOnly) await this.invited(member);
+      if (details.email != null) await this.invited(member);
       return {
         ...(await this.view(member)),
         passwordIgnored: "existing_account",
@@ -404,16 +402,15 @@ export class TeamMemberHandlers {
           ? member.details.pan
           : input.details.pan,
     });
-    // An Employee's mobile is the one they sign in with whatever the
-    // SMS switch (ADR CM-0053): a change moves their sign-in with it.
+    // A mobile signs them in whatever the SMS switch (ADR CM-0053, CM-0062
+    // §2): a new one moves their sign-in with it. A mobile cleared leaves
+    // the account as it is; they still sign in with their email.
     const moveSignIn =
-      member.employee &&
       member.userId != null &&
+      details.mobile != null &&
       details.mobile !== member.details.mobile;
-    member.updateDetails(details, input.by, now, {
-      mobileIsSignIn: this.mobileSignIn() && !member.employee,
-    });
-    if (moveSignIn)
+    member.updateDetails(details, input.by, now, { mobileIsSignIn: false });
+    if (moveSignIn && details.mobile != null)
       await this.moveSignInMobile(input.workspaceId, member, details.mobile);
     if (input.salary !== undefined)
       member.setSalary(
@@ -435,19 +432,17 @@ export class TeamMemberHandlers {
   }
 
   /**
-   * Points an Employee's sign-in at their new mobile (ADR CM-0053). 400
-   * `MOBILE_REQUIRED` to clear it; 409 `MOBILE_LOCKED` when their User also
-   * works with another Company; 409 `MOBILE_IN_USE` when someone else signs
-   * in with it.
+   * Points a member's sign-in at their new mobile (ADR CM-0053). 409
+   * `MOBILE_LOCKED` when their User also works with another Company; 409
+   * `MOBILE_IN_USE` when someone else signs in with it.
    */
   private async moveSignInMobile(
     workspaceId: string,
     member: TeamMember,
-    mobile: string | null,
+    mobile: string,
   ): Promise<void> {
     const userId = member.userId;
     if (userId == null) return;
-    if (mobile == null) throw mobileRequired();
     const { accounts } = this.passwordAccounts();
     const others = await accounts.inOtherCompanies(workspaceId, [userId]);
     if (others.has(userId))
@@ -465,8 +460,9 @@ export class TeamMemberHandlers {
 
   /**
    * Gives the member another Role (ADR CM-0030). 409 `OWNER_HAS_NO_ROLE`
-   * for the Owner; 403 `OWN_ROLE` for the grantor's own record and
-   * `CANNOT_GRANT` for a cell of the Role the grantor lacks.
+   * for the Owner; 400 `OWNER_ROLE` for the Owner Role; 403 `OWN_ROLE` for
+   * the grantor's own record and `CANNOT_GRANT` for a cell of the Role the
+   * grantor lacks.
    */
   async setRole(input: {
     workspaceId: string;
@@ -495,8 +491,8 @@ export class TeamMemberHandlers {
    * with a password. With one: only when that User belongs to no other
    * Company (409 `USER_IN_OTHER_COMPANY`), never the Owner's (409
    * `OWNER_PASSWORD`); they must change it at their next sign-in and every
-   * session of theirs ends. An Employee's needs a mobile (400
-   * `MOBILE_REQUIRED`), which their sign-in then uses (ADR CM-0053).
+   * session of theirs ends. With a mobile, their sign-in then uses it too
+   * (ADR CM-0053).
    */
   async setPassword(input: {
     workspaceId: string;
@@ -517,12 +513,11 @@ export class TeamMemberHandlers {
       if (member.roleId != null)
         assertCanGrant(
           input.grantor,
-          (await this.role(input.workspaceId, member.roleId)).permissions,
+          (await this.roles.findById(input.workspaceId, member.roleId))
+            ?.permissions ?? PermissionSet.empty(),
         );
     }
     assertPassword(input.password);
-    if (member.employee && member.details.mobile == null)
-      throw mobileRequired();
     const { accounts } = this.passwordAccounts();
     if (member.userId == null)
       return this.giveAccount(member, input.password, input.by);
@@ -534,9 +529,9 @@ export class TeamMemberHandlers {
         "USER_IN_OTHER_COMPANY",
         "This User also works with another Company, so only they can change their password.",
       );
-    // A sign-in made by email before ADR CM-0053 may have no sign-in mobile
-    // yet: the password they get works with their mobile.
-    if (member.employee)
+    // A sign-in made by email may have no sign-in mobile yet: the password
+    // they get works with their mobile too (ADR CM-0053).
+    if (member.details.mobile != null)
       await this.moveSignInMobile(
         input.workspaceId,
         member,
@@ -567,169 +562,6 @@ export class TeamMemberHandlers {
       this.audit(member, input.by, "team_member.projects_changed", before),
     );
     return this.view(member);
-  }
-
-  private async projectLines(
-    workspaceId: string,
-    members: readonly TeamMember[],
-  ): Promise<ProjectTeamMemberReadModel[]> {
-    const roles = new Map(
-      (await this.roles.listAll(workspaceId)).map((role) => [
-        role.id,
-        role.name,
-      ]),
-    );
-    return members.map((member) => {
-      const role =
-        member.roleId == null ? null : (roles.get(member.roleId) ?? null);
-      const pending =
-        member.status === "joining_pending" ? "Joining Pending" : null;
-      const detail = [role, pending].filter(Boolean).join(" · ");
-      return {
-        id: member.id,
-        name: member.details.name,
-        detail: detail === "" ? null : detail,
-        isActive: member.status !== "rejected",
-        isOwner: member.isOwner,
-      };
-    });
-  }
-
-  /**
-   * A Project's Team Members for its Teams (CM-406): the Owner, who is on
-   * every Project without being assigned, and those assigned, by name.
-   * Employees' sign-ins are left out: they are on the Project as Employees
-   * (ADR CM-0055 §5).
-   */
-  async projectTeam(
-    workspaceId: string,
-    projectId: string,
-  ): Promise<ProjectTeamMemberReadModel[]> {
-    const members = (
-      await this.members.listForProject(workspaceId, projectId)
-    ).filter(notEmployee);
-    const owners = members.filter((member) => member.isOwner);
-    const others = members.filter((member) => !member.isOwner);
-    return this.projectLines(workspaceId, [...owners, ...others]);
-  }
-
-  /**
-   * Who a Project's Teams can add: Normal, not declined, not the Owner, not
-   * an Employee's sign-in.
-   */
-  async assignableToProjects(
-    workspaceId: string,
-  ): Promise<ProjectTeamMemberReadModel[]> {
-    return this.projectLines(
-      workspaceId,
-      (await this.members.listAssignable(workspaceId)).filter(notEmployee),
-    );
-  }
-
-  /**
-   * Makes `ids` the Team Members assigned to the Project (Resources,
-   * CM-406), keeping the rules of Assign Projects: HRMS Team Members are on
-   * no Project (400 `HRMS_MEMBER_HAS_NO_PROJECTS`) and the Owner is on
-   * every Project, so the Owner's id is ignored. `expectedIds` is the set
-   * the screen loaded (409 `PROJECT_RESOURCES_CHANGED` when it moved); 400
-   * `TEAM_MEMBER_NOT_FOUND` for an id that is not a live Team Member of
-   * the Company, `TEAM_MEMBER_DECLINED` for a declined one newly added.
-   * The caller has checked the Project is live and visible.
-   *
-   * An Employee's sign-in follows the Employee's Projects (ADR CM-0055
-   * §4): it is ignored in `ids` and `expectedIds` and keeps its Projects,
-   * and adding one is 400 `TEAM_MEMBER_NOT_FOUND`.
-   */
-  async setProjectTeam(input: {
-    workspaceId: string;
-    projectId: string;
-    ids: readonly string[];
-    expectedIds: readonly string[];
-    by: string;
-  }): Promise<void> {
-    const onProject = await this.members.listForProject(
-      input.workspaceId,
-      input.projectId,
-    );
-    const employees = new Set(
-      onProject.filter((member) => member.employee).map((member) => member.id),
-    );
-    const inScope = (id: string) => !employees.has(id);
-    const current = onProject.filter(
-      (member) => !member.isOwner && !member.employee,
-    );
-    const currentIds = new Set(current.map((member) => member.id));
-    const expected = new Set(input.expectedIds.filter(inScope));
-    const ids = input.ids.filter(inScope);
-    if (
-      expected.size !== currentIds.size ||
-      [...expected].some((id) => !currentIds.has(id))
-    )
-      throw conflict(
-        "PROJECT_RESOURCES_CHANGED",
-        "Someone else changed this Project's Teams after you opened them. Reload to see their changes.",
-      );
-    const addedIds = [...new Set(ids)].filter((id) => !currentIds.has(id));
-    const found = (
-      await this.members.findByIds(input.workspaceId, addedIds)
-    ).filter(notEmployee);
-    const foundIds = new Set(found.map((member) => member.id));
-    const missing = addedIds.filter((id) => !foundIds.has(id));
-    if (missing.length > 0)
-      throw new DomainError(
-        "TEAM_MEMBER_NOT_FOUND",
-        "Choose Team Members from the list. One of them was not found.",
-        { details: { ids: missing } },
-      );
-    const added = found.filter((member) => !member.isOwner);
-    const wanted = new Set([
-      ...added.map((member) => member.id),
-      ...ids.filter((id) => currentIds.has(id)),
-    ]);
-    const now = this.clock();
-    const entries: { member: TeamMember; audit: AuditEvent }[] = [];
-    for (const member of added) {
-      if (member.status === "rejected")
-        throw new DomainError(
-          "TEAM_MEMBER_DECLINED",
-          `${member.details.name} declined the Join Request, so they cannot be added to a Project.`,
-          { details: { id: member.id } },
-        );
-      const before = { projectIds: member.projectIds };
-      member.assignToProjects(
-        [...member.projectIds, input.projectId],
-        input.by,
-        now,
-      );
-      entries.push({
-        member,
-        audit: this.audit(
-          member,
-          input.by,
-          "team_member.projects_changed",
-          before,
-        ),
-      });
-    }
-    for (const member of current) {
-      if (wanted.has(member.id)) continue;
-      const before = { projectIds: member.projectIds };
-      member.assignToProjects(
-        member.projectIds.filter((id) => id !== input.projectId),
-        input.by,
-        now,
-      );
-      entries.push({
-        member,
-        audit: this.audit(
-          member,
-          input.by,
-          "team_member.projects_changed",
-          before,
-        ),
-      });
-    }
-    await this.members.saveMany(entries);
   }
 
   /**
@@ -773,25 +605,5 @@ export class TeamMemberHandlers {
       this.audit(member, input.by, "team_member.removed"),
     );
     return { userId: member.userId };
-  }
-
-  /**
-   * The full Aadhaar and PAN. Logged every time; the route first checks a
-   * reveal code verified in the session (CM-108, ADR CM-0021 §11).
-   */
-  async revealIdentifiers(input: {
-    workspaceId: string;
-    id: string;
-    by: string;
-  }): Promise<{ aadhaar: string | null; pan: string | null }> {
-    const member = await this.load(input.workspaceId, input.id);
-    await this.members.save(member, {
-      workspaceId: member.workspaceId,
-      actorUserId: input.by,
-      action: "team_member.identifiers_revealed",
-      entityType: "team_member",
-      entityId: member.id,
-    });
-    return { aadhaar: member.details.aadhaar, pan: member.details.pan };
   }
 }

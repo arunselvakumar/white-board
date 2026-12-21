@@ -67,7 +67,7 @@ export const roleOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/update`,
     summary:
-      "Replace a Role's name, description, Department and matrix; everyone on it has the new access from their next request (400 ROLE_DEFAULT_NAME_LOCKED when a default Role's name changes, ROLE_DEPARTMENT_NOT_FOUND; 409 STALE_ROLE; 403 OWN_ROLE, CANNOT_GRANT)",
+      "Replace a Role's name, description, Department and matrix; everyone on it has the new access from their next request (400 ROLE_DEFAULT_NAME_LOCKED when a default Role's name changes, ROLE_DEPARTMENT_NOT_FOUND; 409 STALE_ROLE, ROLE_OWNER_LOCKED for the Owner Role's name, Department or cells; 403 OWN_ROLE, CANNOT_GRANT)",
     tags: ORGANIZATION,
     params: ConstructionOrganizationRoleParamsModel,
     body: UpdateConstructionOrganizationRoleRequestModel,
@@ -102,7 +102,7 @@ export const roleOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/delete`,
     summary:
-      "Delete a Role (409 ROLE_IS_DEFAULT for a default Role; 409 ROLE_IN_USE with `{ userCount, employeeCount }` while Team Members or Employees are on it)",
+      "Delete a Role (409 ROLE_IS_DEFAULT for a default Role or the Owner Role; 409 ROLE_IN_USE with `{ employeeCount }` while Employees are on it)",
     tags: ORGANIZATION,
     params: ConstructionOrganizationRoleParamsModel,
     successStatus: StatusCodes.NO_CONTENT,

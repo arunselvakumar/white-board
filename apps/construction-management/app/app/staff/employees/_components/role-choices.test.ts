@@ -4,6 +4,7 @@ import {
   NO_DEPARTMENT,
   defaultRoleAssignment,
   departmentChoices,
+  pickableRoles,
   rolesUnder,
   type RoleOption,
 } from "./role-choices";
@@ -54,5 +55,37 @@ describe("Department and Role choices (ADR CM-0055 §2)", () => {
         { id: "r-labour", name: "Labour", department: SITE },
       ]),
     ).toEqual({ departmentId: "", roleId: "" });
+  });
+
+  it("never offers the Owner Role, nor Management when it holds only that (ADR CM-0062 §3)", () => {
+    const MANAGEMENT = { id: "d-mgmt", name: "Management" };
+    const withOwner: RoleOption[] = [
+      ...roles,
+      { id: "r-owner", name: "Owner", department: MANAGEMENT, isOwner: true },
+    ];
+    expect(pickableRoles(withOwner).map((role) => role.id)).not.toContain(
+      "r-owner",
+    );
+    expect(
+      departmentChoices([SITE, HR, MANAGEMENT], withOwner).map(
+        (choice) => choice.label,
+      ),
+    ).toEqual(["Human Resources", "Site", "No department"]);
+    // A Role the Company added under Management keeps it on offer.
+    const director: RoleOption = {
+      id: "r-director",
+      name: "Director",
+      department: MANAGEMENT,
+    };
+    expect(
+      departmentChoices([MANAGEMENT], [...withOwner, director]).map(
+        (choice) => choice.label,
+      ),
+    ).toContain("Management");
+    expect(
+      rolesUnder(pickableRoles([...withOwner, director]), "d-mgmt").map(
+        (role) => role.name,
+      ),
+    ).toEqual(["Director"]);
   });
 });

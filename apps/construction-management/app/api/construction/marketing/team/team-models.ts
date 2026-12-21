@@ -40,9 +40,13 @@ export const GetConstructionMarketingTeamResponseModel = z.object({
     }),
   ),
   canSetTargets: z.boolean(),
-  /** Add Staff with this Role preselected; null without one or the right. */
+  /** Add Employee with this Role preselected; null without one or the right. */
   addPersonRoleId: z.uuid().nullable(),
-  canAddPerson: z.boolean(),
+  canAddPerson: z
+    .boolean()
+    .describe(
+      "Employees Create (`masters.labours`): Add person opens Add Employee (ADR CM-0062 §1).",
+    ),
 });
 
 export const GetConstructionMarketingNeedsReassigningResponseModel = z.object({

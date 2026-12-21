@@ -12,6 +12,7 @@ export type SeedEmployee = {
   roleId?: string;
   employeeCode?: string | null;
   mobile?: string | null;
+  email?: string | null;
   /** Daily (the default) or monthly. */
   wageType?: "daily" | "monthly";
   /** Paise a day, on a daily wage. Default ₹600. */
@@ -66,6 +67,7 @@ export async function seedEmployee(input: SeedEmployee): Promise<string> {
       roleId,
       teamMemberId: input.teamMemberId ?? null,
       mobile: input.mobile ?? null,
+      email: input.email ?? null,
       joiningDate,
       wageType: input.wageType ?? "daily",
       wagePerDay:

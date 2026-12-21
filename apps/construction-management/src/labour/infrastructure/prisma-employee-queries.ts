@@ -44,6 +44,8 @@ type RoleLine = {
   id: string;
   name: string;
   department: { id: string; name: string } | null;
+  /** The Owner Role (ADR CM-0062 §3). */
+  isOwner: boolean;
 };
 
 /** Shown for a Role whose row is gone. */
@@ -67,6 +69,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
       select: {
         id: true,
         name: true,
+        isOwner: true,
         department: { select: { id: true, name: true, deletedAt: true } },
       },
     });
@@ -76,6 +79,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         {
           id: row.id,
           name: row.name,
+          isOwner: row.isOwner,
           department:
             row.department != null && row.department.deletedAt == null
               ? { id: row.department.id, name: row.department.name }
@@ -87,7 +91,12 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
 
   private roleOf(roles: Map<string, RoleLine>, roleId: string): RoleLine {
     return (
-      roles.get(roleId) ?? { id: roleId, name: DELETED_ROLE, department: null }
+      roles.get(roleId) ?? {
+        id: roleId,
+        name: DELETED_ROLE,
+        department: null,
+        isOwner: false,
+      }
     );
   }
 
@@ -226,6 +235,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         panMasked: masked(row.panLast4, 10),
         bankAccountLast4: row.bankAccountLast4,
         role: { id: role.id, name: role.name },
+        isOwner: role.isOwner,
         department: role.department,
         grade: row.grade,
         gradeLevel: row.gradeLevel,
@@ -556,6 +566,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
             id: true,
             name: true,
             isSeed: true,
+            isOwner: true,
             department: { select: { id: true, name: true, deletedAt: true } },
           },
           orderBy: { name: "asc" },
@@ -583,6 +594,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         id: row.id,
         name: row.name,
         isSeed: row.isSeed,
+        isOwner: row.isOwner,
         department:
           row.department != null && row.department.deletedAt == null
             ? { id: row.department.id, name: row.department.name }
