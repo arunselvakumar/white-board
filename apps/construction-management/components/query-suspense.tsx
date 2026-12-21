@@ -17,7 +17,7 @@ import {
   TableSkeleton,
 } from "@repo/ui/components/skeleton-kit";
 
-import { PageNoAccess } from "@/components/page-no-access";
+import { NoAccess } from "@/components/no-access";
 import { isServerRendered } from "@/lib/server-rendered-routes";
 import { isPermissionDenied } from "@/src/queries/http";
 
@@ -137,7 +137,7 @@ class QueryErrorBoundary extends Component<
 
   override render() {
     const { error } = this.state;
-    if (isPermissionDenied(error)) return <PageNoAccess />;
+    if (isPermissionDenied(error)) return <NoAccess />;
     if (error != null) {
       return (
         <EmptyState

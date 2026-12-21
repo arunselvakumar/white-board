@@ -29,7 +29,7 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { FormAlert } from "@/components/auth/form-alert";
-import { ForgetDeniedReads } from "@/components/page-no-access";
+import { ForgetDeniedReads } from "@/components/forget-denied-reads";
 import { QueryHttpError } from "@/src/queries/http";
 
 /**

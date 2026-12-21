@@ -3,14 +3,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
-import { NoAccess } from "@/components/no-access";
 import { isPermissionDenied } from "@/src/queries/http";
 import { menuAccessQuery } from "@/src/queries/menu-access";
 
 /**
- * Shown with a page whose read the Role refused (ADR CM-0059). The menu
- * offered the page, so the Role may have changed since: the menus read it
- * again. The refusal is forgotten too, so opening the page later asks the
+ * Shown with a page the Role refused (ADR CM-0059). The menu offered the
+ * page, so the Role may have changed since: the menus read it again. A read
+ * that was refused is forgotten too, so opening the page later asks the
  * server rather than repeating it.
  */
 export function ForgetDeniedReads() {
@@ -22,14 +21,4 @@ export function ForgetDeniedReads() {
     void queryClient.invalidateQueries({ queryKey: menuAccessQuery.queryKey });
   }, [queryClient]);
   return null;
-}
-
-/** A page whose read the Role refused. */
-export function PageNoAccess() {
-  return (
-    <>
-      <ForgetDeniedReads />
-      <NoAccess />
-    </>
-  );
 }
