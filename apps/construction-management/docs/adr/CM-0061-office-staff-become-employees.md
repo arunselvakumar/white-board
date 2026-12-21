@@ -24,12 +24,12 @@ The owner called the second list a blunder: everyone who works for the Company, 
 
 ### 1. One list: Employees
 
-- `/app/staff/office-staff` (list, `/new`, `/<id>`) is removed with **no redirect** (CM-0036's choice); so is the old `/app/masters/team-members/…` redirect that led to it. Human Resources → **Staff** lists **Employees, Vendor, Role Management**.
+- `/app/staff/office-staff` (list, `/new`, `/<id>`) is removed with **no redirect** (CM-0036's choice); so is the old `/app/masters/team-members/…` redirect that led to it. Human Resources → **Staff** lists **Employees, Vendor, Grades, Role Management**.
 - The `/api/construction/organization/team-members/…` routes (list, add, read, update, Role, password, Projects, remove, resend invite, reveal, attendance) are removed. A sign-in is only ever made, changed and removed through its Employee (`/api/construction/labour/employees/…`).
 - A Team Member (`construction_organization.team_members`) stays as the sign-in membership: what a person may do (Role), which Projects they see, their Join Request and invitation. Every live Team Member now belongs to exactly one Employee (`employees.team_member_id`). `team_members.employee` is true for every row and is dropped; nothing reads "Office Staff" any more.
 - Everything that lists or picks Team Members (store in-charge, Paid To, tasks, hindrances, progress reports, sales, reports, marketing team, HRMS, notifications) keeps reading them: they are the Employees who sign in.
 - A Project's **Teams** page loses its **Team Members** section. An Employee's Projects are their sign-in's Projects (CM-0055 §4), set from the Employees section or by Transfer. The Owner sees every Project, as before.
-- The Permission Matrix keeps the key `organization.team_members`; with Office Staff gone it gates only **Role Management**, and is labelled so. No Role changes.
+- The Permission Matrix keeps the key `organization.team_members`, labelled **Team Members (sign-ins)**: with Office Staff gone it only opens Role Management for reading (as `organization.roles` does) and the Team Members backup. No Role changes. Retiring the key (moving its Read onto `organization.roles`) is a later change.
 - Links that led to Office Staff ("Add person" on the Marketing team, "Add Users" on the HRMS dashboard) lead to **Add Employee**.
 - Role Management's counts say how many **Employees** are on each Role. Deleting a Role stays refused while a live Employee is on it (`ROLE_IN_USE`).
 

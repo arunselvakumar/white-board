@@ -191,11 +191,12 @@ const DEFINITIONS = [
   // Master records. Role Management, Employees and Vendors sit in the
   // Human Resources category, like the sidebar (ADR CM-0034); Labour
   // Categories went back to Masters with the sidebar (ADR CM-0035). With
-  // Office Staff gone, `organization.team_members` gates only Role
-  // Management and is labelled so (ADR CM-0061 §1).
+  // Office Staff gone, `organization.team_members` opens Role Management
+  // for reading (beside `organization.roles`) and the Team Members backup;
+  // it keeps its key so no Role changes (ADR CM-0061 §1).
   [
     "organization.team_members",
-    "Role Management",
+    "Team Members (sign-ins)",
     "human_resources",
     "CRUDF",
     false,

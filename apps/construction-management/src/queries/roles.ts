@@ -15,9 +15,7 @@ import { apiJson } from "./http";
  * `isOwner` marks the Owner Role, which is never offered and cannot be
  * changed (ADR CM-0061 §3).
  */
-export type Role = ConstructionOrganizationRoleResponseModel & {
-  isOwner: boolean;
-};
+export type Role = ConstructionOrganizationRoleResponseModel;
 
 export type RoleInput = {
   name: string;
