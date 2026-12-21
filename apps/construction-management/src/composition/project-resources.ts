@@ -33,6 +33,8 @@ export type ProjectResources = {
   today: CalendarDate;
   /** How many; the list is paged on its own route (ADR CM-0038 §2, CM-0055 §5). */
   employees: { total: number };
+  /** How many of them are Site Engineers (ADR CM-0063). */
+  siteEngineers: { total: number };
   contractors: ProjectResource[];
   suppliers: ProjectResource[];
   vendors: ProjectResource[];
@@ -60,6 +62,7 @@ export type ResourceSides = {
 /** Employees (labour) on a Project, and the Company's today. */
 export type StaffingSides = {
   employeeCount(workspaceId: string, projectId: string): Promise<number>;
+  siteEngineerCount(workspaceId: string, projectId: string): Promise<number>;
   today(workspaceId: string): Promise<CalendarDate>;
 };
 
@@ -89,10 +92,11 @@ export class ProjectResourcesService {
   ): Promise<ProjectResources> {
     await this.assertVisible(viewer, projectId);
     const { workspaceId } = viewer;
-    const [today, employees, contractors, suppliers, vendors] =
+    const [today, employees, siteEngineers, contractors, suppliers, vendors] =
       await Promise.all([
         this.staffing.today(workspaceId),
         this.staffing.employeeCount(workspaceId, projectId),
+        this.staffing.siteEngineerCount(workspaceId, projectId),
         this.sides.contractors.onProject(workspaceId, projectId),
         this.sides.suppliers.onProject(workspaceId, projectId),
         this.sides.vendors.onProject(workspaceId, projectId),
@@ -100,6 +104,7 @@ export class ProjectResourcesService {
     return {
       today,
       employees: { total: employees },
+      siteEngineers: { total: siteEngineers },
       contractors,
       suppliers,
       vendors,
@@ -155,6 +160,8 @@ export function createProjectResources(deps?: {
     {
       employeeCount: (workspaceId, projectId) =>
         employees.countOnProject(workspaceId, projectId),
+      siteEngineerCount: (workspaceId, projectId) =>
+        employees.countOnProject(workspaceId, projectId, "site_engineers"),
       today: (workspaceId) => companyToday(db, workspaceId),
     },
   );

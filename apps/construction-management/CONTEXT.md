@@ -141,7 +141,7 @@ The Client Order's value excluding GST, shown only to Team Members with the Proj
 _Avoid_: contract value, budget (that is the Company's own figure)
 
 **Teams**:
-Who works on a Project: its Employees, Contractors, Suppliers and Vendors. Each party keeps its Projects in its own record; an Employee who signs in sees the Projects they are on (the Owner sees every Project). A Project's Teams page shows and changes all four, and each row opens that person's or party's page for a viewer who may read it (ADR CM-0044). Assigned on Add Project's second step, or any time after (ADR CM-0013 §6, CM-0038). The Team Members section went with Office Staff (ADR CM-0062). Called Resources until ADR CM-0042; code and the API still say Resources.
+Who works on a Project: its Employees, Contractors, Suppliers and Vendors. Each party keeps its Projects in its own record; an Employee who signs in sees the Projects they are on (the Owner sees every Project). A Project's Teams page shows and changes all four, its Employees in two sections: **Site Engineers** (those on the default Site Engineer Role) and **Employees** (everyone else) (ADR CM-0063). Each row opens that person's or party's page for a viewer who may read it (ADR CM-0044). Assigned on Add Project's second step, or any time after (ADR CM-0013 §6, CM-0038). The Team Members section went with Office Staff (ADR CM-0062). Called Resources until ADR CM-0042; code and the API still say Resources.
 _Avoid_: Resources (on a site that means manpower, material and machinery), members (for all four), assignment
 
 **Activity**:

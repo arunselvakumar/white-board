@@ -3,6 +3,7 @@ import { prisma, type PrismaClient } from "@repo/construction-db";
 import type {
   ProjectEmployeeChoice,
   ProjectEmployeePage,
+  ProjectTeamSection,
 } from "@/src/labour/application/employee-ports";
 import {
   loadVisibleProject,
@@ -17,7 +18,8 @@ import {
 } from "./employee-sign-ins";
 
 /**
- * Employees on a Project, from its Teams (ADR CM-0038 §2, CM-0055 §5): the
+ * Employees on a Project, from its Teams (ADR CM-0038 §2, CM-0055 §5),
+ * read by section: Site Engineers or everyone else (ADR CM-0063). The
  * projects context checks the Project is visible to the viewer (404
  * otherwise), the labour context reads and writes, and the sign-ins of
  * those who sign in follow their Projects. The Permission Matrix is
@@ -36,6 +38,7 @@ export class ProjectEmployeesService {
     viewer: ProjectViewer,
     projectId: string,
     filter: {
+      section?: ProjectTeamSection;
       search?: string;
       limit: number;
       after?: NameCursor;
@@ -53,7 +56,7 @@ export class ProjectEmployeesService {
   async options(
     viewer: ProjectViewer,
     projectId: string,
-    filter: { search?: string; limit: number },
+    filter: { section?: ProjectTeamSection; search?: string; limit: number },
   ): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
     await this.assertVisible(viewer, projectId);
     return this.signIns.employees.addableToProject({

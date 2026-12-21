@@ -21,6 +21,7 @@ import {
   type ResourceSection,
 } from "@/src/queries/project-resources";
 
+import { EMPLOYEE_SECTIONS } from "./employee-sections";
 import { EmployeesSection } from "./employees-section";
 import { ResourcePickerDialog } from "./resource-picker-dialog";
 import {
@@ -44,8 +45,8 @@ function StepBanner({
       <ListChecks aria-hidden="true" />
       <AlertTitle>Step 2 of 2 · Teams</AlertTitle>
       <AlertDescription>
-        Choose the Employees, Contractors, Suppliers and Vendors on this
-        Project. You can change them any time from Teams.
+        Choose the Site Engineers, Employees, Contractors, Suppliers and Vendors
+        on this Project. You can change them any time from Teams.
       </AlertDescription>
       <AlertAction className="static col-span-full mt-2 sm:absolute sm:top-2.5 sm:right-3 sm:mt-0">
         <Link
@@ -193,10 +194,10 @@ export type ResourcesAccess = {
 };
 
 /**
- * A Project's Teams: who works on it. Employees come first (ADR CM-0038,
- * CM-0055 §5), then Contractors, Suppliers and Vendors, each edited in its
- * own dialog and saved on its own (ADR CM-0062 §1 took the Team Members
- * section away). Opened with `?step=resources` right after Add
+ * A Project's Teams: who works on it. Its Site Engineers come first, then
+ * its other Employees (ADR CM-0038, CM-0055 §5, CM-0063), then Contractors,
+ * Suppliers and Vendors, each edited in its own dialog and saved on its
+ * own (ADR CM-0062 §1 took the Team Members section away). Opened with `?step=resources` right after Add
  * Project, as the wizard's second step; the Project is saved by then, so
  * every section works there too.
  */
@@ -223,15 +224,23 @@ export function ProjectResourcesPage({
     <div className="w-full max-w-5xl space-y-6 p-6">
       {wizard && <StepBanner projectId={projectId} assignedAny={assignedAny} />}
       <div className="grid w-full gap-6 lg:grid-cols-2">
-        <EmployeesSection
-          projectId={projectId}
-          total={data.employees.total}
-          today={data.today}
-          canEdit={canEdit}
-          canPickEmployees={canReadEmployees}
-          canOpenEmployees={canReadEmployees}
-          canTransfer={canTransfer}
-        />
+        {EMPLOYEE_SECTIONS.map((section) => (
+          <EmployeesSection
+            key={section.key}
+            projectId={projectId}
+            section={section}
+            total={
+              section.key === "site_engineers"
+                ? data.siteEngineers.total
+                : data.employees.total - data.siteEngineers.total
+            }
+            today={data.today}
+            canEdit={canEdit}
+            canPickEmployees={canReadEmployees}
+            canOpenEmployees={canReadEmployees}
+            canTransfer={canTransfer}
+          />
+        ))}
         {RESOURCE_SECTIONS.map((section) => (
           <ResourceCard
             key={section.key}

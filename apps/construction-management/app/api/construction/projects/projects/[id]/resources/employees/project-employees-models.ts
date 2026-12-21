@@ -1,11 +1,19 @@
 import { z } from "zod";
 
-import type {
-  ProjectEmployeeChoice,
-  ProjectEmployeeLine,
+import {
+  PROJECT_TEAM_SECTIONS,
+  type ProjectEmployeeChoice,
+  type ProjectEmployeeLine,
 } from "@/src/labour/application/employee-ports";
 
 const date = z.iso.date();
+
+const section = z
+  .enum(PROJECT_TEAM_SECTIONS)
+  .optional()
+  .describe(
+    "The Teams section (ADR CM-0063): `site_engineers`, Employees on the default Site Engineer Role, or `others`, everyone else. Left out: every Employee.",
+  );
 
 export const ConstructionProjectsProjectEmployeeParamsModel = z.object({
   id: z.uuid(),
@@ -40,6 +48,7 @@ export const ListConstructionProjectsProjectEmployeesRequestModel = z
     limit: z.coerce.number().int().min(1).max(100).optional().default(50),
     after: z.string().min(1).optional(),
     before: z.string().min(1).optional(),
+    section,
     search: z
       .string()
       .trim()
@@ -65,6 +74,7 @@ export type ListConstructionProjectsProjectEmployeesResponseModel = z.infer<
 
 export const ListConstructionProjectsProjectEmployeeOptionsRequestModel =
   z.object({
+    section,
     search: z
       .string()
       .trim()

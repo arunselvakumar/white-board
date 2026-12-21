@@ -30,6 +30,7 @@ import { projectQuery } from "@/src/queries/projects";
 
 import { AddEmployeesDialog } from "./add-employees-dialog";
 import { employeeDetail, sinceLabel } from "./employee-lines";
+import type { EmployeeSectionInfo } from "./employee-sections";
 import { RemoveEmployeeDialog } from "./remove-employee-dialog";
 import { TeamRow } from "./team-row";
 import { employeePagePath } from "@/lib/staff-nav";
@@ -96,14 +97,16 @@ function EmployeeRow({
 }
 
 /**
- * The Employees on a Project (ADR CM-0038 §2, CM-0055 §5), by name, 50 a
- * page, each with their Role: search by name, Employee Id or mobile, page
- * with Previous and Next. Add Employees picks many at once from a date; a
- * row's menu removes one after a Last day or opens the Transfer dialog.
- * Every change writes the same history as Edit Employee.
+ * One section of the Employees on a Project (ADR CM-0038 §2, CM-0055 §5):
+ * its Site Engineers or everyone else (ADR CM-0063), by name, 50 a page,
+ * each with their Role: search by name, Employee Id or mobile, page with
+ * Previous and Next. Add picks many at once from a date; a row's menu
+ * removes one after a Last day or opens the Transfer dialog. Every change
+ * writes the same history as Edit Employee.
  */
 export function EmployeesSection({
   projectId,
+  section,
   total,
   today,
   canEdit,
@@ -112,7 +115,8 @@ export function EmployeesSection({
   canTransfer,
 }: {
   projectId: string;
-  /** Every Employee on the Project, whatever the search. */
+  section: EmployeeSectionInfo;
+  /** Every Employee of this section on the Project, whatever the search. */
   total: number;
   /** The Company's today, the dialogs' default date. */
   today: string;
@@ -129,7 +133,7 @@ export function EmployeesSection({
   const [position, setPosition] = useState<Position>(FIRST);
   const [isPaging, startPaging] = useTransition();
   const { data } = useSuspenseQuery(
-    projectEmployeesQuery(projectId, {
+    projectEmployeesQuery(projectId, section.key, {
       search: deferredSearch,
       ...(position.after == null ? {} : { after: position.after }),
       ...(position.before == null ? {} : { before: position.before }),
@@ -145,7 +149,7 @@ export function EmployeesSection({
   const [transferring, setTransferring] = useState<ProjectEmployee | null>(
     null,
   );
-  const headingId = "resources-employees";
+  const headingId = `resources-${section.key}`;
   const searching = deferredSearch.trim() !== "";
   const first = position.page * PROJECT_EMPLOYEES_PAGE_SIZE + 1;
   const last = first + data.items.length - 1;
@@ -159,13 +163,10 @@ export function EmployeesSection({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 id={headingId} className="font-semibold">
-            Employees{" "}
+            {section.title}{" "}
             <span className="text-muted-foreground font-normal">{total}</span>
           </h2>
-          <p className="text-muted-foreground text-sm">
-            Employees on a Project appear on its attendance sheet from their
-            first day, whatever their Role.
-          </p>
+          <p className="text-muted-foreground text-sm">{section.description}</p>
         </div>
         {canEdit && canPickEmployees && (
           <Button
@@ -177,7 +178,7 @@ export function EmployeesSection({
             }}
           >
             <Plus aria-hidden="true" />
-            Add Employees
+            Add {section.title}
           </Button>
         )}
       </div>
@@ -188,7 +189,7 @@ export function EmployeesSection({
           </InputGroupAddon>
           <InputGroupInput
             type="search"
-            aria-label="Search Employees on this Project"
+            aria-label={`Search ${section.title} on this Project`}
             placeholder="Search name, Employee Id or mobile"
             value={search}
             onChange={(event) => {
@@ -210,20 +211,20 @@ export function EmployeesSection({
           tone={searching ? "neutral" : "violet"}
           title={
             searching
-              ? `No Employees match “${deferredSearch.trim()}”`
-              : "No Employees on this Project"
+              ? `No ${section.title} match “${deferredSearch.trim()}”`
+              : `No ${section.title} on this Project`
           }
           description={
             searching
               ? "Search by name, Employee Id or mobile."
               : canEdit && canPickEmployees
-                ? "Add the Employees who work here, from the day they start."
-                : "Nobody has put Employees on this Project yet."
+                ? section.emptyAddDescription
+                : `Nobody has put ${section.title} on this Project yet.`
           }
         />
       ) : (
         <ul
-          aria-label="Employees"
+          aria-label={section.title}
           aria-busy={stale}
           className={`bg-card divide-y overflow-hidden rounded-lg border transition-opacity ${stale ? "opacity-60" : ""}`}
         >
@@ -289,6 +290,7 @@ export function EmployeesSection({
       {canEdit && canPickEmployees && (
         <AddEmployeesDialog
           projectId={projectId}
+          section={section}
           today={today}
           open={adding}
           onOpenChange={setAdding}

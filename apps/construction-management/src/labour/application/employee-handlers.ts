@@ -43,6 +43,7 @@ import type {
   EmployeeTransferRecord,
   ProjectEmployeeChoice,
   ProjectEmployeePage,
+  ProjectTeamSection,
 } from "./employee-ports";
 
 export type CreateEmployeeInput = EmployeeDetailsInput & {
@@ -880,6 +881,7 @@ export class EmployeeHandlers {
   onProject(filter: {
     workspaceId: string;
     projectId: string;
+    section?: ProjectTeamSection;
     search?: string;
     limit: number;
     after?: NameCursor;
@@ -888,14 +890,19 @@ export class EmployeeHandlers {
     return this.queries.onProject(filter);
   }
 
-  countOnProject(workspaceId: string, projectId: string): Promise<number> {
-    return this.queries.countOnProject(workspaceId, projectId);
+  countOnProject(
+    workspaceId: string,
+    projectId: string,
+    section?: ProjectTeamSection,
+  ): Promise<number> {
+    return this.queries.countOnProject(workspaceId, projectId, section);
   }
 
   /** Active Employees not on the Project, for its Add Employees picker. */
   addableToProject(input: {
     workspaceId: string;
     projectId: string;
+    section?: ProjectTeamSection;
     search?: string;
     limit: number;
   }): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
