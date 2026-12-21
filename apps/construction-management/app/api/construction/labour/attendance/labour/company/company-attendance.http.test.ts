@@ -257,7 +257,8 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
       "labour.attendance": ["read", "create"],
       "masters.labours": ["read"],
     });
-    expect(await names(hr)).toEqual([
+    // The members' own Employees ("Member", on no Project) are listed too.
+    expect((await names(hr)).filter(([name]) => name !== "Member")).toEqual([
       ["Arul", null],
       ["Bala", "Tower A"],
       ["Chitra", "Tower A"],

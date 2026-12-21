@@ -470,7 +470,11 @@ describe("the attendance list (ADR CM-0058)", () => {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.load(await response.arrayBuffer());
     const sheet = workbook.getWorksheet("Attendance");
-    const rows = [2, 3, 4].map((at) => sheet?.getRow(at).values as unknown[]);
+    // The viewer's own Employee ("Member") is on the list too.
+    const rows = Array.from(
+      { length: (sheet?.rowCount ?? 1) - 1 },
+      (_, index) => sheet?.getRow(index + 2).values as unknown[],
+    ).filter((row) => row[1] !== "Member");
     expect(rows.map((row) => [row[1], row[7]])).toEqual([
       ["Arul", "Not marked"],
       ["Bala", "Not marked"],
