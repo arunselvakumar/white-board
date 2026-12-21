@@ -14,7 +14,7 @@ BuildControl sells to small and mid-size Indian builders and contractors — a r
 | **Purchase Manager**                | Converts PRs into POs, maintains suppliers, quotations, billing addresses                                                        | 06, 02         |
 | **Accountant**                      | Petty cash vouchers, bank transactions, contractor/supplier/labour/vendor payments, other-party invoices, ledger reports         | 07             |
 | **Site Supervisor / Mukadam**       | Labour and vendor-gang attendance, overtime                                                                                      | 08             |
-| **Sales Executive**                 | Inquiries, follow-ups, funnel, unit bookings                                                                                     | 09             |
+| **Sales Executive**                 | Inquiries, follow-ups, funnel (Bookings removed, ADR CM-0061)                                                                    | 09             |
 | **HR / Office admin**               | Employee attendance with geo-fence, leaves, holidays, shifts, salary runs                                                        | 10             |
 | **Contractor / Supplier / Vendor**  | Not users. They are _parties_ (master records) that work on projects and get paid                                                | 02, 07         |
 | **Labour**                          | Not a user. A record with wages, attendance, and a running balance                                                               | 08             |
@@ -32,7 +32,7 @@ Company (tenant)
 │   ├── Manage Materials: PR → PO → GRN → Inventory → Transfer → modules/06
 │   ├── Payments: Petty Cash, Transactions, Party payments    → modules/07
 │   ├── Attendance: Labour, Vendor                            → modules/08
-│   ├── Inquiry, Booking                                      → modules/09
+│   ├── Inquiry (Bookings removed, ADR CM-0061)               → modules/09
 │   ├── Drawings, Gallery, Testing Reports, Dashboard, Reports → modules/03, 11
 │   └── Project chat
 ├── Workspace (cross-project)
@@ -47,7 +47,7 @@ In our build (ADR CM-0034, ADR CM-0046, ADR CM-0047, ADR CM-0049) the main menu 
 
 Three things define the product's character:
 
-1. **Everything hangs off a Project, and most things hang off a Location inside it.** A worksheet, an issue, an inspection, a PR, a task, a booking — each points at `Wing → Floor → Unit`, or at an Amenity, or at a Common Development. The building structure (module 03) is therefore the first thing a company sets up.
+1. **Everything hangs off a Project, and most things hang off a Location inside it.** A worksheet, an issue, an inspection, a PR, a task — each points at `Wing → Floor → Unit`, or at an Amenity, or at a Common Development. The building structure (module 03) is therefore the first thing a company sets up.
 2. **Money follows paper.** A PR becomes a PO, a PO is received as a GRN, the GRN creates stock and a supplier payable, payments reduce the payable; contractor invoices carry TDS; labour and vendor attendance produce a running balance that payments settle; petty cash and bank transactions are vouchers with an approval status. Every one of these has a numbering sequence, an approval gate, and a report.
 3. **Permissions are a matrix, not roles.** Every menu has up to twelve flags (`create read update delete approve reject print report viewAll notification transfer financial`) and the owner ticks them per team member, optionally starting from a designation template. "viewAll" (see others' entries) and "financial" (see amounts) are the two that shape screens.
 
@@ -71,7 +71,7 @@ Three things define the product's character:
 | **PR / PO / GRN / MT / MR / DN** | Purchase Request, Purchase Order, Goods Receipt Note (Material Received), Material Transfer, Material Request (central store), Delivery Note. |
 | **Petty Cash**                   | Per-user cash float; payment/receipt/transfer vouchers with approval.                                                                         |
 | **Transaction**                  | A company bank/cash account entry (Payment In/Out).                                                                                           |
-| **Inquiry / Booking**            | Pre-sales lead with funnel stage; and the unit-level sale record.                                                                             |
+| **Inquiry**                      | Pre-sales lead with funnel stage. The unit-level Booking was removed by ADR CM-0061.                                                          |
 | **Back-dated entry control**     | How many days in the past an entry may be created/edited; per module; overridable by designation; financial closing date.                     |
 | **Sequence ID**                  | The document number format per module (`PR/26-27/PX/00001`).                                                                                  |
 

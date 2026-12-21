@@ -181,8 +181,7 @@ async function bodyFor(
     }
     // Sales reports (CM-1008).
     case "inquiry_report":
-    case "booking_report":
-      return salesReportBody(job, params, sales, today);
+      return salesReportBody(job, params, sales);
     // Marketing reports (ADR CM-0040 §13).
     case "marketing_visit_register":
     case "marketing_person_summary":

@@ -54,7 +54,6 @@ export async function GET(request: Request): Promise<Response> {
     ) as GetConstructionSalesAccessResponseModel["menus"];
     const body: GetConstructionSalesAccessResponseModel = {
       projectId: model.projectId,
-      structure: project.structure,
       menus,
     };
     return Response.json(body);

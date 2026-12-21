@@ -28,7 +28,6 @@ import { formatDateTime } from "@/app/app/projects/[id]/_components/tracking/iss
 import { QueryHttpError } from "@/src/queries/http";
 import { canInSales, salesAccessQuery } from "@/src/queries/sales-access";
 import { pageHref } from "@/lib/page-href";
-import { bookingsPath } from "@/src/queries/sales-bookings";
 import {
   inquiriesPath,
   inquiryQuery,
@@ -37,7 +36,6 @@ import {
 
 import {
   formatMobile,
-  interestedIn,
   InquiryStatusBadge,
   InterestChip,
   NextFollowUp,
@@ -104,7 +102,6 @@ export function InquiryDetail({
   const listHref = inquiriesPath(projectId);
   const person = (value: { name: string | null } | null) =>
     value == null ? "—" : (value.name ?? "A former member");
-  const wanted = interestedIn(inquiry);
 
   return (
     <div className="flex w-full max-w-6xl min-w-0 flex-col gap-4 p-6">
@@ -179,22 +176,6 @@ export function InquiryDetail({
       <div className="grid w-full min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="min-w-0 space-y-6">
           <dl className="bg-card grid min-w-0 gap-4 rounded-lg border p-4 sm:grid-cols-3">
-            {inquiry.status === "converted" && (
-              <Fact label="Converted to" className="sm:col-span-3">
-                {inquiry.convertedUnit?.name ?? "A removed unit"}
-                {inquiry.convertedBookingId != null && (
-                  <>
-                    {" · "}
-                    <Link
-                      href={bookingsPath(projectId, inquiry.convertedBookingId)}
-                      className="font-medium underline-offset-4 hover:underline"
-                    >
-                      Open the booking
-                    </Link>
-                  </>
-                )}
-              </Fact>
-            )}
             {inquiry.status === "lost" && (
               <Fact label="Lost Reason" className="sm:col-span-3">
                 {inquiry.lostReason?.name ?? "—"}
@@ -215,7 +196,9 @@ export function InquiryDetail({
             </Fact>
             <Fact label="Email">{inquiry.email ?? "—"}</Fact>
             <Fact label="Occupation">{inquiry.occupation ?? "—"}</Fact>
-            <Fact label="Interested In">{wanted ?? "—"}</Fact>
+            <Fact label="Interested In">
+              {inquiry.interestedUnitType ?? "—"}
+            </Fact>
             <Fact label="Lead Source">{inquiry.leadSource?.name ?? "—"}</Fact>
             <Fact label="Next follow-up">
               <NextFollowUp
@@ -270,13 +253,11 @@ export function InquiryDetail({
             onOpenChange={(open) => {
               setDialog(open ? "close" : null);
             }}
-            today={today}
           />
         </Suspense>
       )}
       {inquiry.actions.reopen && (
         <InquiryReopenDialog
-          projectId={projectId}
           inquiry={inquiry}
           open={dialog === "reopen"}
           onOpenChange={(open) => {

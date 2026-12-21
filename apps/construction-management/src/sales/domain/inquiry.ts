@@ -292,15 +292,6 @@ export function inquiryDuplicate(
   );
 }
 
-/** 409 `INQUIRY_HAS_BOOKING`: a Converted inquiry whose booking is active. */
-export function inquiryHasBooking(bookingId: string): DomainError {
-  return conflict(
-    "INQUIRY_HAS_BOOKING",
-    "This Inquiry was converted and its booking is still active. Cancel or delete the booking first.",
-    { bookingId },
-  );
-}
-
 /** 409 `INQUIRY_CHANGED` for a stale `expectedUpdatedAt`. */
 export function inquiryChanged(updatedAt: Date): DomainError {
   return conflict(
@@ -313,15 +304,6 @@ export function inquiryChanged(updatedAt: Date): DomainError {
 // ---------------------------------------------------------------------------
 // Closing and reopening (CM-1007, ADR CM-0022 §6)
 // ---------------------------------------------------------------------------
-
-/** 409 `INQUIRY_BOOKING_ACTIVE`: a Converted inquiry reopens only once its booking is gone. */
-export function inquiryBookingActive(bookingId: string): DomainError {
-  return conflict(
-    "INQUIRY_BOOKING_ACTIVE",
-    "This Inquiry's booking is still On Hold or Booked. Cancel or delete the booking first, then reopen it.",
-    { bookingId },
-  );
-}
 
 /** A Lost inquiry's remarks: optional, ≤ 2,000. */
 export function lostRemarks(raw: string | null | undefined): string | null {
@@ -338,8 +320,6 @@ export function lostRemarks(raw: string | null | undefined): string | null {
 /** What closing writes; reopening clears it all. */
 export type InquiryClosing = {
   status: InquiryStatus;
-  convertedUnitId: string | null;
-  convertedBookingId: string | null;
   lostReasonId: string | null;
   lostRemarks: string | null;
   closedAt: Date | null;
@@ -348,8 +328,6 @@ export type InquiryClosing = {
 
 export const OPEN_CLOSING: InquiryClosing = {
   status: "open",
-  convertedUnitId: null,
-  convertedBookingId: null,
   lostReasonId: null,
   lostRemarks: null,
   closedAt: null,

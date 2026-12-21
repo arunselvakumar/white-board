@@ -9,11 +9,9 @@ import type { ListCursor } from "@/src/shared-kernel/list-cursor";
 import {
   canTransitionInquiry,
   followUpDue,
-  inquiryBookingActive,
   inquiryChanged,
   inquiryDuplicate,
   inquiryFields,
-  inquiryHasBooking,
   inquiryNotFound,
   inquiryNotOpen,
   inquiryTransition,
@@ -69,7 +67,6 @@ export type InquiryContent = {
   address: string | null;
   occupation: string | null;
   interestType: InterestType | null;
-  interestedWingId: string | null;
   interestedUnitType: string | null;
   leadSourceId: string | null;
   funnelStageId: string | null;
@@ -85,8 +82,6 @@ export type StoredInquiry = InquiryContent & {
   workspaceId: string;
   projectId: string;
   status: InquiryStatus;
-  convertedUnitId: string | null;
-  convertedBookingId: string | null;
   lostReasonId: string | null;
   lostRemarks: string | null;
   closedAt: Date | null;
@@ -252,17 +247,11 @@ export type InquiryStore = {
     mobiles: readonly string[],
     emails: readonly string[],
   ): Promise<{ mobiles: Set<string>; emails: Set<string> }>;
-  /** Whether this booking is live and On Hold or Booked. */
-  bookingActive(
-    db: SalesTx,
-    workspaceId: string,
-    bookingId: string,
-  ): Promise<boolean>;
 };
 
 /** Checks one date against the Back-dated Entry policy (`loadBackdatedCheck`). */
 export type InquiryBackdatedCheck = (
-  module: "inquiry" | "inquiry_follow_up" | "booking",
+  module: "inquiry" | "inquiry_follow_up",
   action: "create" | "edit",
   date: CalendarDate,
 ) => void;
@@ -279,8 +268,6 @@ export type InquiryDeps = {
   timeZone: (workspaceId: string) => Promise<string>;
   /** `InquiryAssigned` and the import's `ImportedInquiriesAssigned`, to messaging (CM-0022 §10). */
   events: EventDispatcher;
-  /** Books a unit inside the convert transaction (the bookings' `bookUnitInTx`). */
-  bookings: InquiryBookingPort;
   clock?: () => Date;
 };
 
@@ -290,40 +277,12 @@ export type InquiryDeps = {
 
 /** Edit: a field left out keeps the stored value; `null` clears it. */
 export type InquiryWriteInput = InquiryInput & {
-  interestedWingId?: string | null;
   leadSourceId?: string | null;
   /** Create: the first stage when left out. Edit: left out or null keeps it. */
   funnelStageId?: string | null;
   /** Create: the creator (when on the Project) when left out. Edit: left out keeps it. */
   assigneeMemberId?: string | null;
   leadOwnerMemberId?: string | null;
-};
-
-/**
- * What closing as Converted needs from bookings (CM-1007): a Booked
- * booking for the unit made in the caller's transaction, with every unit
- * rule (404 `UNIT_NOT_FOUND`, 409 `UNIT_UNAVAILABLE`, `UNIT_BOOKED`);
- * `afterCommit` runs once the transaction has committed.
- */
-export type InquiryBookingPort = {
-  bookUnit(
-    tx: SalesTx,
-    input: {
-      workspaceId: string;
-      projectId: string;
-      unitId: string;
-      bookingDate: CalendarDate;
-      customer: {
-        name: string;
-        mobile: string | null;
-        email: string | null;
-        address: string | null;
-      };
-      inquiryId: string;
-      by: string;
-      now: Date;
-    },
-  ): Promise<{ bookingId: string; afterCommit: () => Promise<void> }>;
 };
 
 export type InquiryActions = {
@@ -337,7 +296,7 @@ export type InquiryActions = {
   manageTasks: boolean;
   /** Close as Lost: Update, while Open (CM-1007). */
   close: boolean;
-  /** Close as Converted: Update and Booking Create, while Open. */
+  /** Close as Converted: Update, while Open. */
   convert: boolean;
   /** Reopen: Update, while Converted or Lost. */
   reopen: boolean;
@@ -352,12 +311,9 @@ export type InquiryReadModel = StoredInquiry & {
   due: FollowUpDue | null;
   funnelStage: Named | null;
   leadSource: Named | null;
-  interestedWing: Named | null;
   assignee: Named | null;
   leadOwner: Named | null;
   lostReason: Named | null;
-  /** While Converted: its unit, as "A Wing 101". */
-  convertedUnit: Named | null;
   createdByPerson: Person;
 };
 
@@ -369,7 +325,6 @@ export type InquiryHistoryItem = StoredInquiryEvent & {
 
 export type InquiryFormOptions = {
   members: SalesMemberFacts[];
-  wings: { id: string; name: string }[];
   funnelStages: { id: string; name: string }[];
   leadSources: { id: string; name: string }[];
   lostReasons: { id: string; name: string }[];
@@ -390,10 +345,7 @@ export function inquiryActions(
     followUp: update && inquiry.status === "open",
     manageTasks: update,
     close: update && canTransitionInquiry(inquiry.status, "lose"),
-    convert:
-      update &&
-      can(access, "sales.bookings", "create", scope) &&
-      canTransitionInquiry(inquiry.status, "convert"),
+    convert: update && canTransitionInquiry(inquiry.status, "convert"),
     reopen: update && canTransitionInquiry(inquiry.status, "reopen"),
   };
 }
@@ -425,7 +377,6 @@ function snapshot(content: InquiryContent) {
     address: content.address,
     occupation: content.occupation,
     interestType: content.interestType,
-    interestedWingId: content.interestedWingId,
     interestedUnitType: content.interestedUnitType,
     leadSourceId: content.leadSourceId,
     funnelStageId: content.funnelStageId,
@@ -451,7 +402,7 @@ const clean = (value: string | null | undefined): string | null => {
  * are one command), edit, delete, list and read, scoped by View all. Every
  * write is one transaction with the row lock, the back-dated check on the
  * Inquiry Date, the history rows and the audit event; `InquiryAssigned`
- * is dispatched after commit. Lead Source, Funnel Stage, Wing, Assignee
+ * is dispatched after commit. Lead Source, Funnel Stage, Assignee
  * and Lead Owner are checked when set or changed, so an old inquiry stays
  * editable after its Lead Source is disabled.
  */
@@ -564,23 +515,6 @@ export class InquiryHandlers {
     ): T =>
       current != null && input[key] === undefined ? stored(current) : value;
 
-    const wingId = keep(
-      "interestedWingId",
-      clean(input.interestedWingId),
-      (row) => row.interestedWingId,
-    );
-    if (wingId != null && wingId !== current?.interestedWingId) {
-      const wing = (await directory.wingsById(db, ws, projectId, [wingId])).get(
-        wingId,
-      );
-      if (wing == null || wing.deleted)
-        throw refused(
-          "WING_NOT_FOUND",
-          "Choose a Wing of this Project.",
-          "interestedWingId",
-        );
-    }
-
     const leadSourceId = keep(
       "leadSourceId",
       clean(input.leadSourceId),
@@ -633,7 +567,6 @@ export class InquiryHandlers {
         fields.interestType,
         (row) => row.interestType,
       ),
-      interestedWingId: wingId,
       interestedUnitType: keep(
         "interestedUnitType",
         fields.interestedUnitType,
@@ -915,8 +848,7 @@ export class InquiryHandlers {
 
   /**
    * Deletes an inquiry (a tombstone; Inquiry Delete). The back-dated edit
-   * window applies to its Inquiry Date. 409 `INQUIRY_HAS_BOOKING` for a
-   * Converted inquiry whose booking is still On Hold or Booked.
+   * window applies to its Inquiry Date.
    */
   async delete(
     access: MemberAccess,
@@ -933,16 +865,6 @@ export class InquiryHandlers {
       if (row == null) throw inquiryNotFound();
       if (row.updatedAt.getTime() !== expectedUpdatedAt.getTime())
         throw inquiryChanged(row.updatedAt);
-      if (
-        row.status === "converted" &&
-        row.convertedBookingId != null &&
-        (await store.bookingActive(
-          tx,
-          access.workspaceId,
-          row.convertedBookingId,
-        ))
-      )
-        throw inquiryHasBooking(row.convertedBookingId);
       check("inquiry", "edit", row.inquiryDate);
       await store.tombstone(tx, id, access.userId, at);
       await recordAudit(tx, {
@@ -986,68 +908,34 @@ export class InquiryHandlers {
   // Close and reopen (CM-1007, ADR CM-0022 §6)
   // -------------------------------------------------------------------------
 
-  /**
-   * Closes an Open inquiry as **Converted** (Inquiry Update and Booking
-   * Create): in one transaction a Booked booking for the unit, carrying
-   * the inquiry's name, mobile, email and address and linked to it, and
-   * the inquiry's closing fields and `converted` history row. The booking
-   * date (today unless given) is inside the back-dated `booking` window.
-   * The unit rules are the bookings' (404 `UNIT_NOT_FOUND`, 409
-   * `UNIT_UNAVAILABLE`, `UNIT_BOOKED`). Returns the booking's id.
-   */
+  /** Closes an Open inquiry as **Converted** (Inquiry Update). */
   async convert(
     access: MemberAccess,
     id: string,
     expectedUpdatedAt: Date,
-    input: { unitId: string; bookingDate?: CalendarDate | null },
-  ): Promise<string> {
+  ): Promise<void> {
     const current = await this.visible(access, id);
-    const scope = { projectId: current.projectId };
-    assertCan(access, MENU, "update", scope);
-    assertCan(access, "sales.bookings", "create", scope);
+    assertCan(access, MENU, "update", { projectId: current.projectId });
     inquiryTransition(current.status, "convert");
     const ws = access.workspaceId;
-    const bookingDate = input.bookingDate ?? (await this.deps.today(ws));
-    const check = await this.deps.backdated(access);
-    check("booking", "create", bookingDate);
     const at = this.clock();
-    const { bookingId, afterCommit } = await this.deps.db.$transaction(
-      async (tx) => {
-        const row = await this.lockUnchanged(tx, ws, id, expectedUpdatedAt);
-        inquiryTransition(row.status, "convert");
-        const booked = await this.deps.bookings.bookUnit(tx, {
-          workspaceId: ws,
-          projectId: row.projectId,
-          unitId: input.unitId,
-          bookingDate,
-          customer: {
-            name: row.name,
-            mobile: row.mobile,
-            email: row.email,
-            address: row.address,
-          },
-          inquiryId: id,
-          by: access.userId,
-          now: at,
-        });
-        const closing: InquiryClosing = {
+    await this.deps.db.$transaction(async (tx) => {
+      const row = await this.lockUnchanged(tx, ws, id, expectedUpdatedAt);
+      inquiryTransition(row.status, "convert");
+      await this.close(
+        tx,
+        access,
+        row,
+        {
           ...OPEN_CLOSING,
           status: "converted",
-          convertedUnitId: input.unitId,
-          convertedBookingId: booked.bookingId,
           closedAt: at,
           closedBy: access.userId,
-        };
-        await this.close(tx, access, row, closing, at, {
-          unitId: input.unitId,
-          bookingId: booked.bookingId,
-          bookingDate,
-        });
-        return booked;
-      },
-    );
-    await afterCommit();
-    return bookingId;
+        },
+        at,
+        {},
+      );
+    });
   }
 
   /** Closes an Open inquiry as **Lost** with a live Lost Reason and optional remarks. */
@@ -1119,9 +1007,7 @@ export class InquiryHandlers {
   /**
    * Reopens a Converted or Lost inquiry (Inquiry Update) at the stage it
    * had (the first stage when that one was deleted), clearing its closing
-   * fields. A Converted inquiry reopens only once its booking is cancelled
-   * or deleted (409 `INQUIRY_BOOKING_ACTIVE`); reopening never releases a
-   * unit by itself.
+   * fields.
    */
   async reopen(
     access: MemberAccess,
@@ -1136,11 +1022,6 @@ export class InquiryHandlers {
     await this.deps.db.$transaction(async (tx) => {
       const row = await this.lockUnchanged(tx, ws, id, expectedUpdatedAt);
       inquiryTransition(row.status, "reopen");
-      if (
-        row.convertedBookingId != null &&
-        (await this.deps.store.bookingActive(tx, ws, row.convertedBookingId))
-      )
-        throw inquiryBookingActive(row.convertedBookingId);
       const stages = await this.deps.lists.list(
         tx,
         ws,
@@ -1167,11 +1048,7 @@ export class InquiryHandlers {
         row,
         OPEN_CLOSING,
         at,
-        {
-          from: row.status,
-          stageId,
-          bookingId: row.convertedBookingId,
-        },
+        { from: row.status, stageId },
         stageId,
       );
     });
@@ -1231,26 +1108,6 @@ export class InquiryHandlers {
     });
   }
 
-  /** "A Wing 101" for units of the Project, removed ones included. */
-  private async unitLabels(
-    workspaceId: string,
-    projectId: string,
-    unitIds: readonly string[],
-  ): Promise<Map<string, string>> {
-    if (unitIds.length === 0) return new Map();
-    const { db, directory } = this.deps;
-    const units = await directory.units(db, workspaceId, projectId, unitIds);
-    const wings = await directory.wingsById(db, workspaceId, projectId, [
-      ...new Set([...units.values()].map((unit) => unit.wingId)),
-    ]);
-    return new Map(
-      [...units.values()].map((unit) => [
-        unit.id,
-        `${wings.get(unit.wingId)?.name ?? "A removed Wing"} ${unit.name}`,
-      ]),
-    );
-  }
-
   // -------------------------------------------------------------------------
   // Reads
   // -------------------------------------------------------------------------
@@ -1291,7 +1148,7 @@ export class InquiryHandlers {
     ];
     const projectIds = ids((row) => row.projectId);
     const projectId = projectIds[0] ?? "";
-    const [bounds, timeZone, stages, sources, reasons, members, wings, users] =
+    const [bounds, timeZone, stages, sources, reasons, members, users] =
       await Promise.all([
         this.bounds(workspaceId),
         this.deps.timeZone(workspaceId),
@@ -1317,23 +1174,12 @@ export class InquiryHandlers {
           ...ids((r) => r.assigneeMemberId),
           ...ids((r) => r.leadOwnerMemberId),
         ]),
-        directory.wingsById(
-          db,
-          workspaceId,
-          projectId,
-          ids((r) => r.interestedWingId),
-        ),
         directory.userNames(
           db,
           workspaceId,
           ids((r) => r.createdBy),
         ),
       ]);
-    const units = await this.unitLabels(
-      workspaceId,
-      projectId,
-      ids((r) => r.convertedUnitId),
-    );
     const named = (
       id: string | null,
       map: ReadonlyMap<string, { name: string }>,
@@ -1354,14 +1200,6 @@ export class InquiryHandlers {
         funnelStage: named(row.funnelStageId, stages),
         leadSource: named(row.leadSourceId, sources),
         lostReason: named(row.lostReasonId, reasons),
-        convertedUnit:
-          row.convertedUnitId == null
-            ? null
-            : {
-                id: row.convertedUnitId,
-                name: units.get(row.convertedUnitId) ?? null,
-              },
-        interestedWing: named(row.interestedWingId, wings),
         assignee: named(row.assigneeMemberId, members),
         leadOwner: named(row.leadOwnerMemberId, members),
         createdByPerson: {
@@ -1410,7 +1248,7 @@ export class InquiryHandlers {
       "leadOwnerMemberId",
     ];
     const stageKeys = ["fromStageId", "toStageId", "stageId"];
-    const [members, stages, users, units, reasons] = await Promise.all([
+    const [members, stages, users, reasons] = await Promise.all([
       directory.members(db, workspaceId, projectId, strings(memberKeys)),
       lists.byIds(db, workspaceId, "funnel_stage", strings(stageKeys)),
       directory.userNames(
@@ -1418,14 +1256,10 @@ export class InquiryHandlers {
         workspaceId,
         rows.map((row) => row.actorUserId),
       ),
-      this.unitLabels(workspaceId, projectId, strings(["unitId"])),
       lists.byIds(db, workspaceId, "lost_reason", strings(["lostReasonId"])),
     ]);
     return rows.map((row) => {
       const names: Record<string, string | null> = {};
-      const unitId = row.details?.["unitId"];
-      if (typeof unitId === "string")
-        names["unitId"] = units.get(unitId) ?? null;
       const reasonId = row.details?.["lostReasonId"];
       if (typeof reasonId === "string")
         names["lostReasonId"] = reasons.get(reasonId)?.name ?? null;
@@ -1466,7 +1300,7 @@ export class InquiryHandlers {
 
   /**
    * The form's and filters' pickers: active Team Members on the Project,
-   * its live Wings, Funnel Stages in order, and the enabled Lead Sources
+   * Funnel Stages in order, and the enabled Lead Sources
    * and Lost Reasons.
    */
   async formOptions(
@@ -1476,20 +1310,17 @@ export class InquiryHandlers {
     const { db, directory, lists } = this.deps;
     const ws = access.workspaceId;
     await lists.ensureSeeded(ws, projectId);
-    const [members, wings, stages, sources, reasons, viewer] =
-      await Promise.all([
-        directory.membersOnProject(db, ws, projectId),
-        directory.wings(db, ws, projectId),
-        lists.list(db, ws, projectId, "funnel_stage"),
-        lists.list(db, ws, projectId, "lead_source"),
-        lists.list(db, ws, projectId, "lost_reason"),
-        directory.memberOfUser(db, ws, access.userId, projectId),
-      ]);
+    const [members, stages, sources, reasons, viewer] = await Promise.all([
+      directory.membersOnProject(db, ws, projectId),
+      lists.list(db, ws, projectId, "funnel_stage"),
+      lists.list(db, ws, projectId, "lead_source"),
+      lists.list(db, ws, projectId, "lost_reason"),
+      directory.memberOfUser(db, ws, access.userId, projectId),
+    ]);
     const pick = (rows: readonly { id: string; name: string }[]) =>
       rows.map(({ id, name }) => ({ id, name }));
     return {
       members,
-      wings: pick(wings),
       funnelStages: pick(stages),
       leadSources: pick(sources.filter((row) => row.isActive)),
       lostReasons: pick(reasons.filter((row) => row.isActive)),

@@ -18,7 +18,6 @@ const BASE = "http://localhost/api/construction/sales/access";
 
 type Access = {
   projectId: string;
-  structure: string;
   menus: Record<string, string[]>;
 };
 
@@ -73,7 +72,7 @@ describe("Sales seeds on ProjectCreated (CM-1001, CM-0022 §2)", () => {
 });
 
 describe("GET /api/construction/sales/access (CM-1001)", () => {
-  it("gives the Owner every flag of both sales menus", async () => {
+  it("gives the Owner every flag of the sales menu", async () => {
     const company = await newCompany();
     const projectId = await addProject(company.workspaceId, company.ownerId);
     actAs({ userId: company.ownerId, workspaceId: company.workspaceId });
@@ -82,14 +81,9 @@ describe("GET /api/construction/sales/access (CM-1001)", () => {
     );
     expect(response.status).toBe(StatusCodes.OK);
     const body = await json<Access>(response);
-    expect(body.structure).toBe("wings");
     expect(body.menus["sales.inquiries"]).toEqual(
       expect.arrayContaining(["create", "view_all", "report", "notification"]),
     );
-    expect(body.menus["sales.bookings"]).toEqual(
-      expect.arrayContaining(["create", "update", "delete", "report"]),
-    );
-    expect(body.menus["sales.bookings"]).not.toContain("view_all");
   });
 
   it("gives a member their grants only on a Project they are on", async () => {
@@ -109,7 +103,6 @@ describe("GET /api/construction/sales/access (CM-1001)", () => {
       await getAccess(new Request(`${BASE}?projectId=${projectId}`)),
     );
     expect(on.menus["sales.inquiries"]).toEqual(["create", "read"]);
-    expect(on.menus["sales.bookings"]).toEqual([]);
     const off = await json<Access>(
       await getAccess(new Request(`${BASE}?projectId=${other}`)),
     );

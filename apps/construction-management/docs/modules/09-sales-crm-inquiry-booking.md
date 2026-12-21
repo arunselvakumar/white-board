@@ -1,5 +1,7 @@
 # 09 — Sales CRM (Inquiry & Booking)
 
+> **Bookings and Units were removed by ADR [CM-0061](../adr/CM-0061-remove-wings-and-amenities.md)**, with the Wings they were built on. Only **Inquiries** remain: their list, form, follow-ups, tasks, files, settings, import, Inquiry Report, the dashboard's Inquiry section and the Inquiries backup. The legacy sections and the M10 decisions below still describe Bookings and Units as they were built; the last section says what changed.
+
 This module is the developer's sales desk for a project: capture **Inquiries** (leads) from walk-ins, calls and other lead sources, follow them up through a configurable funnel until they convert to a unit or are lost, and record **Bookings** against the project's units (built in module 03 as Phases → Wings → Floors → Units). It gives the sales team a pipeline and the owner a view of units booked versus available.
 
 It applies to projects that sell inventory — residential, commercial, plotting, bungalow schemes. Contractors building for a client have no use for it and can hide the tiles per project.
@@ -559,3 +561,12 @@ Reports render PDF/Excel with the standard header (module 11).
 - **CM-1006** Booking a unit or marking it Unavailable locks the active booking row and judges it again, so a hold confirmed or extended in the meantime is kept rather than cancelled as "Hold expired".
 - **CM-1005 / CM-1007** Both imports refuse a workbook that unpacks past 40 MB (read from the ZIP before parsing) and stop reading at the row limit.
 - **CM-1006 / CM-1003** A form whose files did not all upload opens the saved booking or inquiry with a notice naming them (`?uploadFailed=`), as the Daily Worksheet does.
+
+<!-- Bookings and Units removed (ADR CM-0061) -->
+
+## Removed by ADR CM-0061
+
+- Bookings and Units are gone: the Bookings module (Units tab and chart, booking list, form and page), the `sales.bookings` menu ("Booking Details"), the unit and booking routes, `booking.created` / `booking.confirmed` / `booking.cancelled` notifications, the back-dated `booking` window, the Booking Report and its Wing filter, the dashboard's **Booking** section and the **Bookings** backup module. Booking Forms and booking photos went with them; sales files belong to inquiries only (Visiting Card and photos).
+- **Interested In** is the unit type in words only; an inquiry no longer names a Wing (the import sample has no Wing column, and a sheet that still has one is read without it).
+- **Close as Converted** needs only Inquiry Update and takes only `expectedUpdatedAt`: the inquiry becomes Converted with its history row and audit event, and books nothing. An inquiry no longer keeps a converted unit or booking, so Reopen and Delete check no booking (`INQUIRY_HAS_BOOKING` and `INQUIRY_BOOKING_ACTIVE` are gone). History rows written before the removal may still carry `unitId`, `bookingId` and `bookingDate`; they are shown as "Closed as Converted".
+- Deleting a Project, a Wing, a floor or a unit no longer looks at bookings.

@@ -189,23 +189,5 @@ describe("Inquiries backup needs View all (review of #93)", () => {
       "You cannot back up Inquiries: it needs View and View all on Inquiries. Ask the Owner to change your Permission Matrix.",
     );
     expect(refused?.details).toEqual({ module: "sales.inquiries" });
-    const bookings = refusal(() =>
-      allowProjectBackup(member({ "projects.project": ["read"] }), PROJECT, [
-        "sales.bookings",
-      ]),
-    );
-    expect(bookings?.message).toContain("it needs View on Bookings.");
-  });
-
-  it("still needs only View for Bookings", () => {
-    const bookings = backupModule("sales.bookings");
-    if (bookings == null) throw new Error("no Bookings module");
-    expect(
-      canBackUpModule(
-        member({ "sales.bookings": ["read"] }),
-        bookings,
-        PROJECT,
-      ),
-    ).toBe(true);
   });
 });

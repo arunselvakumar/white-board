@@ -78,7 +78,6 @@ const DEFINITIONS = [
   // A Project's Employees; the key stays (ADR CM-0055 §5).
   ["labour.labour", "Employees", "project_management", "CRUDPTOF", true],
   ["labour.vendor", "Vendor", "project_management", "CRUDPOF", true],
-  ["sales.bookings", "Booking Details", "project_management", "CRUDPNO", true],
   ["sales.inquiries", "Inquiry", "project_management", "CRUDPNVO", true],
   ["projects.gallery", "Gallery", "project_management", "R", true],
   ["reporting.project_dashboard", "Dashboard", "project_management", "R", true],

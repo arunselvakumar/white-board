@@ -1,7 +1,6 @@
 import {
   Building2,
   BookUser,
-  Handshake,
   BookOpenText,
   CalendarCheck,
   CircleAlert,
@@ -51,7 +50,6 @@ export const PROJECT_MODULE_ICONS: Record<ProjectModuleKey, LucideIcon> = {
   issues: CircleAlert,
   inspections: ClipboardCheck,
   inquiries: BookUser,
-  bookings: Handshake,
   progress_reports: FileChartColumn,
   reports: FileBarChart,
 };

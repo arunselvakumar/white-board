@@ -60,8 +60,9 @@ describe("the menu catalogue", () => {
         ).length;
     }
     expect(counts).toEqual({
-      // M6 (ADR CM-0016): Reject on two menus, Site Diary (5), Hindrance Register (6).
-      project_management: 127,
+      // M6 (ADR CM-0016): Reject on two menus, Site Diary (5), Hindrance
+      // Register (6); − Booking Details (7) (ADR CM-0061).
+      project_management: 120,
       // Dashboard (2), Visits (6), Follow-ups (6), Companies (6), Team (2)
       // (ADR CM-0040 §2).
       marketing: 22,

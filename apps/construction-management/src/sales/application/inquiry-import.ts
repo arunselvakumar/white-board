@@ -26,8 +26,8 @@ import type {
 
 /**
  * Inquiry import (CM-1007, ADR CM-0022 §9): an Excel sheet of leads, one
- * per row, added to a Project all or none. Lead Source, Funnel Stage and
- * Wing must match live names of the Project (they are never created); the
+ * per row, added to a Project all or none. Lead Source and Funnel Stage
+ * must match live names of the Project (they are never created); the
  * Assignee is matched by a Project Team Member's name or mobile and must
  * be unique. At most 1,000 rows; every problem by row.
  */
@@ -40,7 +40,6 @@ export const INQUIRY_IMPORT_COLUMNS = [
   { key: "address", header: "Address", width: 30 },
   { key: "occupation", header: "Occupation", width: 16 },
   { key: "interestType", header: "Interest Type", width: 13 },
-  { key: "wing", header: "Interested In Wing", width: 18 },
   { key: "unitType", header: "Unit type", width: 12 },
   { key: "leadSource", header: "Lead Source", width: 16 },
   { key: "stage", header: "Funnel Stage", width: 16 },
@@ -70,7 +69,6 @@ export type InquiryImportRowError = {
 export type InquiryImportLists = {
   leadSources: string[];
   funnelStages: string[];
-  wings: string[];
   members: string[];
 };
 
@@ -176,16 +174,14 @@ export async function inquiryImportLists(
   assertCan(access, "sales.inquiries", "create", { projectId });
   const ws = access.workspaceId;
   await deps.lists.ensureSeeded(ws, projectId);
-  const [sources, stages, wings, members] = await Promise.all([
+  const [sources, stages, members] = await Promise.all([
     deps.lists.list(deps.db, ws, projectId, "lead_source"),
     deps.lists.list(deps.db, ws, projectId, "funnel_stage"),
-    deps.directory.wings(deps.db, ws, projectId),
     deps.directory.membersOnProject(deps.db, ws, projectId),
   ]);
   return {
     leadSources: sources.filter((row) => row.isActive).map((row) => row.name),
     funnelStages: stages.map((row) => row.name),
-    wings: wings.map((wing) => wing.name),
     members: members.map((member) => member.name),
   };
 }
@@ -222,13 +218,12 @@ export async function importInquiries(
     );
   const { db, directory, lists, store } = deps;
   const ws = access.workspaceId;
-  const [today, timeZone, sources, stages, wings, members, viewer, check] =
+  const [today, timeZone, sources, stages, members, viewer, check] =
     await Promise.all([
       deps.today(ws),
       deps.timeZone(ws),
       lists.list(db, ws, projectId, "lead_source"),
       lists.list(db, ws, projectId, "funnel_stage"),
-      directory.wings(db, ws, projectId),
       directory.membersOnProject(db, ws, projectId),
       directory.memberOfUser(db, ws, access.userId, projectId),
       deps.backdated(access),
@@ -243,7 +238,6 @@ export async function importInquiries(
   };
   const sourcesByName = byName(sources);
   const stagesByName = byName(stages);
-  const wingsByName = byName(wings);
   const membersByName = byName(members);
   const membersByMobile = new Map<string, typeof members>();
   for (const member of members) {
@@ -310,7 +304,6 @@ export async function importInquiries(
       stagesByName.get(key(text(cells.stage))),
       "Funnel Stage",
     );
-    const wing = one("wing", wingsByName.get(key(text(cells.wing))), "Wing");
     let assigneeMemberId = viewerMemberId;
     const assigneeWord = text(cells.assignee);
     if (assigneeWord !== "") {
@@ -374,7 +367,6 @@ export async function importInquiries(
         address: fields.address,
         occupation: fields.occupation,
         interestType: fields.interestType,
-        interestedWingId: wing?.id ?? null,
         interestedUnitType: fields.interestedUnitType,
         leadSourceId: source?.id ?? null,
         funnelStageId: stage?.id ?? stages[0]?.id ?? null,

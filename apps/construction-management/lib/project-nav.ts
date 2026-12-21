@@ -68,7 +68,6 @@ const MODULE_PAGES: Record<ProjectModuleKey, (id: string) => AppHref> = {
   issues: (id) => pageHref("/app/projects/[id]/issues", { id }),
   inspections: (id) => pageHref("/app/projects/[id]/inspections", { id }),
   inquiries: (id) => pageHref("/app/projects/[id]/inquiries", { id }),
-  bookings: (id) => pageHref("/app/projects/[id]/bookings", { id }),
   progress_reports: (id) =>
     pageHref("/app/projects/[id]/progress-reports", { id }),
   reports: (id) => pageHref("/app/projects/[id]/reports", { id }),

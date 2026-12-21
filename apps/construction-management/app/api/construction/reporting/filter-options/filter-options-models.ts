@@ -46,8 +46,6 @@ export const ListConstructionReportingFilterOptionsResponseModel = z.object({
   materials: z.array(Choice),
   /** Who raised the Purchase Requests in scope; `id` is a User id. */
   creators: z.array(Choice),
-  /** A Project's live Wings (the Booking Report). */
-  wings: z.array(Choice),
   /** The Inquiry Report's choices on a Project; stages in funnel order. */
   leadSources: z.array(Choice),
   funnelStages: z.array(Choice),

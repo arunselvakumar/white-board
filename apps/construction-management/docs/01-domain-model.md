@@ -107,7 +107,7 @@ erDiagram
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Project**                     | Name, start/expected end, address, status (Ongoing \| Completed \| Not started \| On hold), type, budget value, logo, `useProjectLogoInReport`, `noOfPhase`; resources: team members, contractors, suppliers, vendors, contacts.                                                                                                     |
 | **Phase / Wing / Floor / Unit** | Wing types: Commercial, Residential, Bungalow scheme, Residential & Commercial, Plotting scheme, Institutional, Individual Unit, Industrial. Floor generation from counts (typed floors, start number, units per floor, basement parking floors) → Terrace, N typed floors, Ground, Basement n. Units are chips with editable names. |
-| **LocationRef** (value object)  | `{ locationType: Wing \| Amenity \| CommonDevelopment, wingId?, floorIds[]?, unitId?, developmentTypeId? }` — used by worksheets, equipment sheets, issues, inspections, tasks, PR/PO, MR, bookings.                                                                                                                                 |
+| **LocationRef** (value object)  | `{ locationType: Wing \| Amenity \| CommonDevelopment, wingId?, floorIds[]?, unitId?, developmentTypeId? }` — used by worksheets, equipment sheets, issues, inspections, tasks, PR/PO, MR.                                                                                                                                           |
 | **DrawingAlbum / Drawing**      | Seeded albums Architect, Electrical, Plumbing, Structural; `.dwg`/PDF/image files with names.                                                                                                                                                                                                                                        |
 | **TestingItem / TestingReport** | Seeded items Rcc cube, Steel, Cement, Bricks; report name, date, file.                                                                                                                                                                                                                                                               |
 
@@ -271,16 +271,13 @@ erDiagram
     Inquiry }o--o| TeamMember : "assignee / lead owner"
     Inquiry ||--o{ FollowUp : log
     Inquiry ||--o{ InquiryTask : todo
-    Inquiry }o--o| Unit : "converted to"
-    Unit ||--o| Booking : "booked as"
-    Booking }o--|| BookingType : "Booked / On Hold / Available"
-    Unit ||--o| UnitArea : "areas / pricing"
 ```
 
-| Entity      | Notes                                                                                                                                                                                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inquiry** | Date, name, mobile, email, address, occupation, interest type (Hot \| Warm \| Cold), interested in, lead source, follow-up date/time, remarks, stage, status Open \| Converted \| Lost (+ lost reason / converted unit), assignee, lead owner, visiting card; reopen. |
-| **Booking** | Unit, type, date, customer name, referred-by name/contact, remarks, booking form file, images.                                                                                                                                                                        |
+Bookings, unit sales details and an inquiry's converted unit were removed by ADR [CM-0061](./adr/CM-0061-remove-wings-and-amenities.md).
+
+| Entity      | Notes                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inquiry** | Date, name, mobile, email, address, occupation, interest type (Hot \| Warm \| Cold), interested in, lead source, follow-up date/time, remarks, stage, status Open \| Converted \| Lost (+ lost reason), assignee, lead owner, visiting card; reopen. Interested in is a unit type in words. |
 
 ## 10. HRMS
 

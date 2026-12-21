@@ -18,7 +18,7 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * An inquiry's or booking's live files with their roles, oldest first
+ * An inquiry's live files with their roles, oldest first
  * (Read on its menu; an inquiry outside View all is 404).
  */
 export async function GET(

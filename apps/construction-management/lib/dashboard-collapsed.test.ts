@@ -46,9 +46,9 @@ describe("collapsedStorageKey", () => {
 
 describe("parseCollapsed", () => {
   it("reads the stored section keys", () => {
-    expect(parseCollapsed('["materials","booking"]')).toEqual([
+    expect(parseCollapsed('["materials","inquiry"]')).toEqual([
       "materials",
-      "booking",
+      "inquiry",
     ]);
   });
 
@@ -93,7 +93,7 @@ describe("createCollapsedStore", () => {
     const store = createCollapsedStore(() => memoryStorage());
     const listener = vi.fn();
     const unsubscribe = store.subscribe(listener);
-    store.write(KEY, ["booking"]);
+    store.write(KEY, ["inquiry"]);
     expect(store.snapshot(KEY)).toBe(store.snapshot(KEY));
     expect(listener).toHaveBeenCalledTimes(1);
     unsubscribe();
@@ -104,7 +104,7 @@ describe("createCollapsedStore", () => {
   it("keeps one member's sections apart from another's", () => {
     const storage = memoryStorage();
     const store = createCollapsedStore(() => storage);
-    store.write(KEY, ["booking"]);
+    store.write(KEY, ["inquiry"]);
     expect(store.snapshot(collapsedStorageKey("user_karthik"))).toBeNull();
   });
 

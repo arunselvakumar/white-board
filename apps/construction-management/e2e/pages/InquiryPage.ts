@@ -39,14 +39,11 @@ export class InquiryPage extends ProjectPage {
     await dialog.waitFor({ state: "detached" });
   }
 
-  /** Close as Converted, booking `unit` (a pattern of its option). */
-  public async convert(customer: string, unit: RegExp) {
+  public async convert(customer: string) {
     await this.button("Close").click();
     const dialog = this.page.getByRole("dialog", { name: `Close ${customer}` });
     await dialog.getByRole("radio", { name: "Converted" }).check();
-    await dialog.getByRole("combobox", { name: "Unit" }).click();
-    await this.page.getByRole("option", { name: unit }).first().click();
-    await dialog.getByRole("button", { name: "Book and close" }).click();
+    await dialog.getByRole("button", { name: "Close as Converted" }).click();
     await dialog.waitFor({ state: "detached" });
   }
 

@@ -52,7 +52,6 @@ export const DASHBOARD_SECTIONS = [
     module: "inspections",
   },
   // Sales (M10, ADR CM-0022 §11, CM-1008).
-  { key: "booking", label: "Booking", milestone: null, module: "bookings" },
   { key: "inquiry", label: "Inquiry", milestone: null, module: "inquiries" },
 ] as const satisfies readonly {
   key: string;

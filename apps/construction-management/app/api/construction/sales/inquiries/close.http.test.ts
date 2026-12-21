@@ -4,19 +4,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
 import type { Flag } from "@/src/shared-kernel/access";
-import { addDays, todayIn } from "@/src/shared-kernel/calendar-date";
-import { newId } from "@/src/shared-kernel/ids";
 import { actAs, addMember, newCompany } from "@/test/companies";
-import {
-  salesBookingRow,
-  salesLists,
-  salesProject,
-  salesWing,
-} from "@/test/sales";
+import { salesLists, salesProject } from "@/test/sales";
 import { sharedAssign } from "@/test/site-work";
 
-import { POST as cancelBooking } from "../bookings/[id]/cancel/route";
-import { GET as listBookings } from "../bookings/route";
 import { POST as convert } from "./[id]/convert/route";
 import { POST as lose } from "./[id]/lose/route";
 import { POST as reopen } from "./[id]/reopen/route";
@@ -30,7 +21,6 @@ vi.mock(import("@repo/auth/construction/server"), async (importOriginal) => ({
 }));
 
 const BASE = "http://localhost/api/construction/sales/inquiries";
-const TODAY = todayIn("Asia/Kolkata");
 
 type Named = { id: string; name: string | null } | null;
 type Inquiry = {
@@ -38,9 +28,6 @@ type Inquiry = {
   name: string;
   status: string;
   funnelStage: Named;
-  convertedUnitId: string | null;
-  convertedBookingId: string | null;
-  convertedUnit: Named;
   lostReason: Named;
   lostRemarks: string | null;
   closedAt: string | null;
@@ -75,9 +62,8 @@ async function setup() {
   const owner = { userId: by, workspaceId: ws, role: "owner" as const };
   const projectId = await salesProject(ws, by);
   const lists = await salesLists(projectId);
-  const wing = await salesWing(ws, projectId, by, { name: "A Wing" });
   actAs(owner);
-  return { ws, by, owner, projectId, lists, wing };
+  return { ws, by, owner, projectId, lists };
 }
 
 type Ctx = Awaited<ReturnType<typeof setup>>;
@@ -115,201 +101,59 @@ async function member(ctx: Ctx, flags: Record<string, Flag[]>) {
 const read = async (id: string) =>
   json<Inquiry>(await getOne(new Request(`${BASE}/${id}`), params(id)));
 
-const converting = (
-  inquiry: Inquiry,
-  unitId: string,
-  patch: Record<string, unknown> = {},
-) =>
+const converting = (inquiry: Inquiry, patch: Record<string, unknown> = {}) =>
   convert(
     post(`/${inquiry.id}/convert`, {
-      unitId,
       expectedUpdatedAt: inquiry.updatedAt,
       ...patch,
     }),
     params(inquiry.id),
   );
 
-describe("Close as Converted (CM-1007)", () => {
-  it("books the unit in the same save and links both ways", async () => {
+describe("Close as Converted (CM-1007, ADR CM-0061)", () => {
+  it("closes an Open inquiry as Converted with its history and audit", async () => {
     const ctx = await setup();
     const inquiry = await added(ctx);
-    const unitId = ctx.wing.units["101"] ?? "";
-    const response = await converting(inquiry, unitId);
+    const response = await converting(inquiry);
     expect(response.status).toBe(StatusCodes.OK);
     const closed = await json<Inquiry>(response);
     expect(closed).toMatchObject({
       status: "converted",
-      convertedUnitId: unitId,
-      convertedUnit: { id: unitId, name: "A Wing 101" },
       funnelStage: { name: "Negotiation" },
       actions: { reopen: true, close: false, convert: false, followUp: false },
     });
     expect(closed.closedAt).not.toBeNull();
-    expect(closed.history.at(-1)).toMatchObject({
-      type: "converted",
-      details: { unitId, bookingId: closed.convertedBookingId },
-      names: { unitId: "A Wing 101" },
-    });
-    const booking = await prisma.constructionSalesBooking.findUnique({
-      where: { id: closed.convertedBookingId ?? "" },
-    });
-    expect(booking).toMatchObject({
-      status: "booked",
-      unitId,
-      inquiryId: inquiry.id,
-      customerName: "Lakshmi Narayanan",
-      customerMobile: "+919845012345",
-      customerEmail: "lakshmi@example.com",
-      customerAddress: "12, Gandhi Road",
-    });
-    const page = await json<{
-      items: { id: string; inquiry: { id: string; name: string } | null }[];
-    }>(
-      await listBookings(
-        new Request(
-          `http://localhost/api/construction/sales/bookings?projectId=${ctx.projectId}`,
-        ),
-      ),
-    );
-    expect(page.items.find((item) => item.id === booking?.id)).toMatchObject({
-      inquiry: { id: inquiry.id, name: "Lakshmi Narayanan" },
-    });
+    expect(closed.history.at(-1)).toMatchObject({ type: "converted" });
     const audit = await prisma.constructionOrganizationAuditEvent.findFirst({
       where: { entityId: inquiry.id, action: "inquiry.converted" },
     });
     expect(audit).not.toBeNull();
+    const twice = await converting(closed);
+    expect((await json<ErrorBody>(twice)).code).toBe("INQUIRY_NOT_OPEN");
   });
 
-  it("needs Inquiry Update and Booking Create", async () => {
+  it("needs Inquiry Update and refuses a stale save", async () => {
     const ctx = await setup();
     const inquiry = await added(ctx);
-    const unitId = ctx.wing.units["101"] ?? "";
+    const reader = await member(ctx, {
+      "sales.inquiries": ["read", "view_all"],
+    });
+    actAs(reader.actor);
+    expect((await read(inquiry.id)).actions).toMatchObject({ convert: false });
+    expect((await converting(inquiry)).status).toBe(StatusCodes.FORBIDDEN);
     const seller = await member(ctx, {
       "sales.inquiries": ["read", "update", "view_all"],
     });
     actAs(seller.actor);
     expect((await read(inquiry.id)).actions).toMatchObject({
-      convert: false,
+      convert: true,
       close: true,
     });
-    expect((await converting(inquiry, unitId)).status).toBe(
-      StatusCodes.FORBIDDEN,
-    );
-    const both = await member(ctx, {
-      "sales.inquiries": ["read", "update", "view_all"],
-      "sales.bookings": ["create"],
-    });
-    actAs(both.actor);
-    expect((await converting(inquiry, unitId)).status).toBe(StatusCodes.OK);
-  });
-
-  it("refuses a unit taken, unavailable or not of the Project, and a stale save", async () => {
-    const ctx = await setup();
-    const first = await added(ctx);
-    const second = await added(ctx, { name: "Ravi Kumar" });
-    const unitId = ctx.wing.units["101"] ?? "";
-    // Two inquiries at the same unit at once: one wins.
-    const results = await Promise.all([
-      converting(first, unitId),
-      converting(second, unitId),
-    ]);
-    expect(results.map((result) => result.status).sort()).toEqual([
-      StatusCodes.OK,
-      StatusCodes.CONFLICT,
-    ]);
-    const loser = results.find((result) => !result.ok);
-    expect((await json<ErrorBody>(loser ?? new Response())).code).toBe(
-      "UNIT_BOOKED",
-    );
-    const open = [await read(first.id), await read(second.id)].find(
-      (inquiry) => inquiry.status === "open",
-    );
-    if (open == null) throw new Error("one is still open");
-    const again = await converting(open, unitId);
-    expect((await json<ErrorBody>(again)).code).toBe("UNIT_BOOKED");
-    expect(
-      await prisma.constructionSalesBooking.count({ where: { unitId } }),
-    ).toBe(1);
-
-    const unavailable = ctx.wing.units["102"] ?? "";
-    await prisma.constructionSalesUnitProfile.create({
-      data: {
-        unitId: unavailable,
-        workspaceId: ctx.ws,
-        projectId: ctx.projectId,
-        wingId: ctx.wing.wingId,
-        unavailable: true,
-        unavailableReason: "reserved",
-        createdBy: ctx.by,
-        updatedBy: ctx.by,
-      },
-    });
-    expect(
-      (await json<ErrorBody>(await converting(open, unavailable))).code,
-    ).toBe("UNIT_UNAVAILABLE");
-    expect((await json<ErrorBody>(await converting(open, newId()))).code).toBe(
-      "UNIT_NOT_FOUND",
-    );
-    const future = await converting(open, ctx.wing.units["G01"] ?? "", {
-      bookingDate: addDays(TODAY, 1),
-    });
-    expect(future.status).toBe(StatusCodes.BAD_REQUEST);
-    const stale = await converting(open, ctx.wing.units["G01"] ?? "", {
+    const stale = await converting(inquiry, {
       expectedUpdatedAt: new Date(0).toISOString(),
     });
     expect((await json<ErrorBody>(stale)).code).toBe("INQUIRY_CHANGED");
-    // A hold past its Hold until date does not block: it is cancelled.
-    const held = ctx.wing.units["G02"] ?? "";
-    const holdId = await salesBookingRow(
-      ctx.ws,
-      ctx.projectId,
-      ctx.wing.wingId,
-      held,
-      ctx.by,
-      {
-        status: "on_hold",
-        bookingDate: addDays(TODAY, -10),
-        holdUntil: addDays(TODAY, -2),
-      },
-    );
-    expect((await converting(open, held)).status).toBe(StatusCodes.OK);
-    const hold = await prisma.constructionSalesBooking.findUnique({
-      where: { id: holdId },
-    });
-    expect(hold?.status).toBe("cancelled");
-  });
-
-  it("keeps the back-dated booking window", async () => {
-    const ctx = await setup();
-    const inquiry = await added(ctx);
-    await prisma.constructionOrganizationBackdatedEntryPolicy.create({
-      data: {
-        id: newId(),
-        workspaceId: ctx.ws,
-        createDays: 0,
-        createOverrideRoleIds: [],
-        editDays: 0,
-        editOverrideRoleIds: [],
-        modules: {
-          booking: {
-            mode: "custom",
-            create: { days: 2, overrideRoleIds: [] },
-            edit: { days: 2, overrideRoleIds: [] },
-          },
-        },
-        createdBy: ctx.by,
-        updatedBy: ctx.by,
-      },
-    });
-    const seller = await member(ctx, {
-      "sales.inquiries": ["read", "update", "view_all"],
-      "sales.bookings": ["create"],
-    });
-    actAs(seller.actor);
-    const old = await converting(inquiry, ctx.wing.units["101"] ?? "", {
-      bookingDate: addDays(TODAY, -5),
-    });
-    expect((await json<ErrorBody>(old)).code).toBe("BACKDATED_CREATE_BLOCKED");
+    expect((await converting(inquiry)).status).toBe(StatusCodes.OK);
   });
 });
 
@@ -397,41 +241,10 @@ describe("Close as Lost and Reopen (CM-1007)", () => {
     expect((await json<ErrorBody>(open)).code).toBe("INQUIRY_NOT_CLOSED");
   });
 
-  it("reopens a Converted inquiry only once its booking is cancelled", async () => {
+  it("reopens a Converted inquiry at the stage it had", async () => {
     const ctx = await setup();
     const inquiry = await added(ctx);
-    const converted = await json<Inquiry>(
-      await converting(inquiry, ctx.wing.units["101"] ?? ""),
-    );
-    const blocked = await reopen(
-      post(`/${inquiry.id}/reopen`, { expectedUpdatedAt: converted.updatedAt }),
-      params(inquiry.id),
-    );
-    expect(blocked.status).toBe(StatusCodes.CONFLICT);
-    expect(await json<ErrorBody>(blocked)).toMatchObject({
-      code: "INQUIRY_BOOKING_ACTIVE",
-      details: { bookingId: converted.convertedBookingId },
-    });
-    const bookingId = converted.convertedBookingId ?? "";
-    const booking = await prisma.constructionSalesBooking.findUnique({
-      where: { id: bookingId },
-    });
-    const cancelled = await cancelBooking(
-      new Request(
-        `http://localhost/api/construction/sales/bookings/${bookingId}/cancel`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            reason: "Loan not sanctioned",
-            cancelledOn: TODAY,
-            expectedUpdatedAt: booking?.updatedAt.toISOString(),
-          }),
-        },
-      ),
-      params(bookingId),
-    );
-    expect(cancelled.status).toBe(StatusCodes.OK);
+    const converted = await json<Inquiry>(await converting(inquiry));
     const reopened = await json<Inquiry>(
       await reopen(
         post(`/${inquiry.id}/reopen`, {
@@ -442,19 +255,13 @@ describe("Close as Lost and Reopen (CM-1007)", () => {
     );
     expect(reopened).toMatchObject({
       status: "open",
-      convertedUnitId: null,
-      convertedBookingId: null,
+      closedAt: null,
       funnelStage: { name: "Negotiation" },
     });
     expect(reopened.history.at(-1)).toMatchObject({
       type: "reopened",
-      details: { from: "converted", bookingId },
+      details: { from: "converted" },
     });
-    // Reopening never releases a unit by itself; the cancel did.
-    const after = await prisma.constructionSalesBooking.findUnique({
-      where: { id: bookingId },
-    });
-    expect(after?.status).toBe("cancelled");
   });
 
   it("scopes by View all and needs Update", async () => {

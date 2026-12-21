@@ -250,23 +250,20 @@ describe("Project Dashboard HTTP (CM-412)", () => {
       initial.sections.find((section) => section.key === "task"),
     ).toMatchObject({ milestone: null });
     expect(
-      initial.sections.find((section) => section.key === "booking"),
-    ).toMatchObject({ milestone: null });
-    expect(
       initial.sections.find((section) => section.key === "inquiry"),
     ).toMatchObject({ milestone: null });
 
     const saved = await save(owner.cookie, [
       { key: "attendance", visible: true },
       { key: "summary", visible: true },
-      { key: "booking", visible: false },
+      { key: "inquiry", visible: false },
     ]);
     expect(saved.status).toBe(StatusCodes.OK);
     const after = await layout(owner.cookie);
     expect(after.sections.slice(0, 4)).toMatchObject([
       { key: "attendance", visible: true },
       { key: "summary", visible: true },
-      { key: "booking", visible: false },
+      { key: "inquiry", visible: false },
       { key: "task", visible: true },
     ]);
     expect(after.sections).toHaveLength(DASHBOARD_SECTION_KEYS.length);

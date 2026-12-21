@@ -20,17 +20,17 @@ export const SALES_DOCUMENTS_PATH = "/api/construction/sales/documents";
 
 export const salesDocumentTypeModel = z
   .enum(SALES_DOCUMENT_TYPES)
-  .describe("inquiry or booking; any other value is 404 DOCUMENT_NOT_FOUND.");
+  .describe("inquiry; any other value is 404 DOCUMENT_NOT_FOUND.");
 
 const role = z
   .enum(SALES_FILE_ROLES)
   .describe(
-    "An inquiry takes visiting_card (one image) and photo (images, up to 20); a booking booking_form (one PDF or image) and photo. 400 FILE_ROLE_NOT_ALLOWED otherwise.",
+    "An inquiry takes visiting_card (one image) and photo (images, up to 20). 400 FILE_ROLE_NOT_ALLOWED otherwise.",
   );
 
 export const ConstructionSalesDocumentParamsModel = z.object({
   type: salesDocumentTypeModel,
-  id: z.uuid().describe("The inquiry's or booking's id."),
+  id: z.uuid().describe("The inquiry's id."),
 });
 
 export const ConstructionSalesDocumentFileParamsModel =
@@ -40,11 +40,7 @@ export const ConstructionSalesDocumentFileResponseModel = z.object({
   id: z.uuid(),
   role,
   fileName: z.string(),
-  contentType: z
-    .string()
-    .describe(
-      "What the file is by its content: an image, or a PDF Booking Form.",
-    ),
+  contentType: z.string().describe("What the file is by its content."),
   bytes: z.int(),
   viewable: z.boolean().describe("A PDF or an image, which `url` shows."),
   url: z
@@ -68,9 +64,7 @@ export const ListConstructionSalesDocumentFilesResponseModel = z.object({
     .describe("Live files, oldest first. Never in the Project Gallery."),
   canUpload: z
     .boolean()
-    .describe(
-      "Create or Update on the document's menu (Inquiry or Booking Details).",
-    ),
+    .describe("Create or Update on the document's menu (Inquiry)."),
 });
 export type ListConstructionSalesDocumentFilesResponse = z.infer<
   typeof ListConstructionSalesDocumentFilesResponseModel

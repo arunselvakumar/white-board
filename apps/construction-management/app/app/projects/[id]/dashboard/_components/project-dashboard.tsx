@@ -58,7 +58,7 @@ import {
   SectionCollapseProvider,
   useSectionCollapse,
 } from "./section-collapse";
-import { BookingSection, InquirySection } from "./sales-sections";
+import { InquirySection } from "./sales-sections";
 import { DailyWorkSection, EquipmentUsageSection } from "./site-work-sections";
 import { SummaryDetails } from "./summary-details";
 import {
@@ -439,7 +439,7 @@ function MaterialsSection({
 
 /**
  * Sections that read the duration: an invalid one leaves them out. Project
- * summary and Booking (a snapshot as on today) always show.
+ * summary always shows.
  */
 const DURATION_SECTIONS: ReadonlySet<string> = new Set([
   "attendance",
@@ -570,8 +570,6 @@ function DashboardSections({
               duration={duration}
             />
           );
-        if (section.key === "booking")
-          return <BookingSection key={section.key} projectId={projectId} />;
         return <StubSection key={section.key} section={section} />;
       })}
     </>

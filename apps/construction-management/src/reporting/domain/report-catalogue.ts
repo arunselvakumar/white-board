@@ -64,8 +64,6 @@ export type ReportFilterKey =
   | "material_category"
   | "created_by"
   | "transfer_type"
-  // The Booking Report's Wing (CM-1008).
-  | "wing"
   // The Inquiry Report's filters (CM-1008).
   | "interest_type"
   | "lead_source"
@@ -744,23 +742,6 @@ const DEFINITIONS = {
       { key: "lost_reason" },
       { key: "assignee" },
     ],
-    progressReport: false,
-    available: true,
-  },
-  booking_report: {
-    title: "Booking Report",
-    description:
-      "Bookings by Booking Date: customer, Wing, unit, unit type, carpet area, status, Referred By and remarks.",
-    needs: "Needs Booking Report.",
-    group: "sales",
-    scopes: PROJECT,
-    menu: "sales.bookings",
-    request: "report",
-    download: "report",
-    money: "never",
-    formats: TABLE,
-    period: "range",
-    filters: [{ key: "status" }, { key: "wing" }],
     progressReport: false,
     available: true,
   },

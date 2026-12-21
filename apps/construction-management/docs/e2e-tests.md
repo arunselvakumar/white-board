@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-116 tests, 35 tagged @pr, 7 also on a phone.
+114 tests, 35 tagged @pr, 7 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -171,13 +171,13 @@ bun run --cwd apps/construction-management test:e2e         # every test
 
 ## Sales CRM
 
-| Test                                                                                    | Tags    | Spec            |
-| --------------------------------------------------------------------------------------- | ------- | --------------- |
-| should book the Unit, when a quick-added inquiry is followed up and closed as Converted | **@pr** | `sales.spec.ts` |
-| should reopen a lost inquiry, when the Owner closes it as Lost and reopens it           |         | `sales.spec.ts` |
-| should not offer a booked Unit again, when a second inquiry is converted                |         | `sales.spec.ts` |
-| should show the Unit as booked on Units, when an inquiry books it                       |         | `sales.spec.ts` |
-| should list the new Funnel Stage, when the Owner adds one in Inquiry settings           |         | `sales.spec.ts` |
+Bookings and Units were removed by ADR [CM-0061](adr/CM-0061-remove-wings-and-amenities.md).
+
+| Test                                                                                                    | Tags    | Spec            |
+| ------------------------------------------------------------------------------------------------------- | ------- | --------------- |
+| should show the inquiry as Converted, when a quick-added inquiry is followed up and closed as Converted | **@pr** | `sales.spec.ts` |
+| should reopen a lost inquiry, when the Owner closes it as Lost and reopens it                           |         | `sales.spec.ts` |
+| should list the new Funnel Stage, when the Owner adds one in Inquiry settings                           |         | `sales.spec.ts` |
 
 ## Marketing
 

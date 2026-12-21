@@ -97,20 +97,6 @@ export function NextFollowUp({
 /** "+91 98450 12345" for a stored `+91…` number; others as stored. */
 export { formatMobile } from "@repo/auth/construction/mobile";
 
-/** "A Wing · 2BHK", "2BHK", "A Wing" or null. */
-export function interestedIn(inquiry: {
-  interestedWing: { name: string | null } | null;
-  interestedUnitType: string | null;
-}): string | null {
-  const parts = [
-    inquiry.interestedWing == null
-      ? null
-      : (inquiry.interestedWing.name ?? "A removed Wing"),
-    inquiry.interestedUnitType,
-  ].filter((part): part is string => part != null && part !== "");
-  return parts.length === 0 ? null : parts.join(" · ");
-}
-
 /** One line of an inquiry's history (ADR CM-0022 §3). */
 export function inquiryHistoryLine(
   item: InquiryDetail["history"][number],
@@ -135,12 +121,8 @@ export function inquiryHistoryLine(
       const to = name("toStageId", "a deleted stage") ?? "no stage";
       return `Moved from ${from} to ${to}`;
     }
-    case "converted": {
-      const unit = name("unitId", "a removed unit");
-      return unit == null
-        ? "Closed as Converted"
-        : `Closed as Converted: ${unit} booked`;
-    }
+    case "converted":
+      return "Closed as Converted";
     case "lost": {
       const reason = name("lostReasonId", "a deleted reason");
       return reason == null ? "Closed as Lost" : `Closed as Lost: ${reason}`;

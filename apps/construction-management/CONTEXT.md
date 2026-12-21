@@ -251,8 +251,8 @@ _Avoid_: HR, People, Team (for the area)
 ### Marketing
 
 **Marketing (area)**:
-The main-menu area, after Projects, for winning new work from companies (ADR CM-0040): Dashboard, Visits, Follow-ups, Companies, Team and Reports. Company-level, never inside a Project. Shown only to members whose Role opens one of its entries. Not the Sales CRM, which sells a Project's Units.
-_Avoid_: Lead, Inquiry, Booking (Sales CRM words), CRM, sales (for the area)
+The main-menu area, after Projects, for winning new work from companies (ADR CM-0040): Dashboard, Visits, Follow-ups, Companies, Team and Reports. Company-level, never inside a Project. Shown only to members whose Role opens one of its entries. Not the Sales CRM, which follows a Project's Inquiries.
+_Avoid_: Lead, Inquiry (Sales CRM words), CRM, sales (for the area)
 
 **Prospect Company**:
 A company the marketing team visits to win work. It becomes a Client only when a Project is created for it, and stays in Marketing after that.
@@ -304,9 +304,9 @@ _Avoid_: imprest, cash box
 An entry on a Company bank or cash account: Payment In or Payment Out.
 _Avoid_: payment (alone), entry
 
-**Inquiry / Booking**:
-A pre-sales lead with a funnel stage; the unit-level sale record.
-_Avoid_: enquiry, lead (in UI copy), sale
+**Inquiry**:
+A pre-sales lead on a Project with a funnel stage, closed as Converted or Lost. Interested In is a unit type in words. Bookings (the unit-level sale record) and sales Units were removed by ADR CM-0061.
+_Avoid_: enquiry, lead (in UI copy), sale, booking
 
 ### Settings and rules
 

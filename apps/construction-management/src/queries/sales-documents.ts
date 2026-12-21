@@ -97,7 +97,7 @@ export function checkSalesFile(
   return null;
 }
 
-/** Uploads one file of `role` to an inquiry or booking (start, bytes, complete). */
+/** Uploads one file of `role` to an inquiry (start, bytes, complete). */
 export async function uploadSalesFile(
   type: SalesDocumentType,
   id: string,

@@ -187,10 +187,9 @@ async function seed(company: Company, projectId: string) {
     contentType: "image/png",
     uploadedAt: at("2026-10-05", "20:00:00"),
   });
-  // A later module's file (Bookings, M10): listed only once its source
-  // has a menu here.
+  // A module's file whose source has no menu here: never listed.
   await media({
-    source: "booking",
+    source: "unknown_module",
     sourceId: newId(),
     fileName: "Slab casting.jpg",
     contentType: "image/jpeg",

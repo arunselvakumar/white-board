@@ -24,7 +24,7 @@ import {
 export type SalesPendingFilesFieldProps = {
   /** Which document the files will join (it decides the roles it takes). */
   documentType: SalesDocumentType;
-  /** The role every file here gets: one Visiting Card, photos, a Booking Form. */
+  /** The role every file here gets: one Visiting Card, or photos. */
   role: SalesFileRole;
   /** The files picked so far (form state; nothing is uploaded yet). */
   value: readonly File[];
@@ -97,12 +97,11 @@ function PendingTile({
 }
 
 /**
- * Files of one role picked on a **new** inquiry or booking, before it has
- * an id: it only holds `File`s, with thumbnails; nothing goes up until the
- * form is saved, then `useUploadPendingSalesFiles(type)` uploads them.
- * Built generically, so the Booking form uses it for its Booking Form and
- * photos. A role that keeps one file (Visiting Card, Booking Form) takes
- * one; files the role would refuse are not added and say why.
+ * Files of one role picked on a **new** inquiry, before it has an id: it
+ * only holds `File`s, with thumbnails; nothing goes up until the form is
+ * saved, then `useUploadPendingSalesFiles(type)` uploads them. A role that
+ * keeps one file (Visiting Card) takes one; files the role would refuse
+ * are not added and say why.
  */
 export function SalesPendingFilesField({
   documentType,

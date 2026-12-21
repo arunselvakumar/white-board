@@ -92,7 +92,7 @@ export const salesInquiryOpenApiComponents: OpenApiComponents = {
   UpdateConstructionSalesInquiryTaskRequestModel,
   ConstructionSalesInquiryTaskResponseModel,
   ListConstructionSalesInquiryTasksResponseModel,
-  // The files of inquiries (and bookings) live under /documents.
+  // The files of inquiries live under /documents.
   ...salesDocumentOpenApiComponents,
 };
 
@@ -129,7 +129,7 @@ export const salesInquiryOpenApiOperations: OpenApiOperation[] = [
     method: "get",
     path: `${INQUIRIES_PATH}/form-options`,
     summary:
-      "Team Members, Wings, Funnel Stages, Lead Sources and Lost Reasons for the inquiry form",
+      "Team Members, Funnel Stages, Lead Sources and Lost Reasons for the inquiry form",
     tags: SALES_TAGS,
     query: GetConstructionSalesInquiryFormOptionsRequestModel,
     successStatus: StatusCodes.OK,
@@ -163,7 +163,7 @@ export const salesInquiryOpenApiOperations: OpenApiOperation[] = [
   {
     method: "post",
     path: `${ITEM}/delete`,
-    summary: "Delete an inquiry (409 INQUIRY_HAS_BOOKING)",
+    summary: "Delete an inquiry",
     tags: SALES_TAGS,
     params: ConstructionSalesInquiryParamsModel,
     body: DeleteConstructionSalesInquiryRequestModel,
@@ -270,7 +270,7 @@ export const salesInquiryOpenApiOperations: OpenApiOperation[] = [
     [
       [
         "convert",
-        "Close as Converted: books the unit in the same save (Inquiry Update and Booking Create)",
+        "Close as Converted",
         ConvertConstructionSalesInquiryRequestModel,
       ],
       [
@@ -280,7 +280,7 @@ export const salesInquiryOpenApiOperations: OpenApiOperation[] = [
       ],
       [
         "reopen",
-        "Reopen a Converted or Lost inquiry (409 INQUIRY_BOOKING_ACTIVE)",
+        "Reopen a Converted or Lost inquiry",
         ReopenConstructionSalesInquiryRequestModel,
       ],
     ] as const

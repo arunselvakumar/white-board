@@ -14,9 +14,9 @@ import { SALES_LIMITS } from "../domain/sales-terms";
 
 /**
  * The inquiry import sample and its reader (CM-1007, ADR CM-0022 §9),
- * like the unit import. `.xlsx` only. The sample has the headers on its
+ * `.xlsx` only. The sample has the headers on its
  * Inquiries sheet and, on a Lists sheet, the Project's live Lead Sources,
- * Funnel Stages, Wings and Team Members to copy names from.
+ * Funnel Stages and Team Members to copy names from.
  */
 
 export const XLSX_CONTENT_TYPE =
@@ -62,7 +62,6 @@ export async function inquiryImportSample(
   const columns: [string, readonly string[]][] = [
     ["Lead Source", lists.leadSources],
     ["Funnel Stage", lists.funnelStages],
-    ["Interested In Wing", lists.wings],
     ["Assignee", lists.members],
     ["Interest Type", ["Hot", "Warm", "Cold"]],
   ];
@@ -111,8 +110,6 @@ const KEYS_BY_HEADER = new Map<string, InquiryImportColumnKey>([
   ["phone", "mobile"],
   ["mobileno", "mobile"],
   ["interest", "interestType"],
-  ["wing", "wing"],
-  ["interestedin", "wing"],
   ["source", "leadSource"],
   ["stage", "stage"],
   ["assignedto", "assignee"],

@@ -11,12 +11,11 @@ type Db = PrismaClient | Prisma.TransactionClient;
 
 const TABLES: Record<SalesDocumentType, Prisma.Sql> = {
   inquiry: Prisma.sql`construction_sales.inquiries`,
-  booking: Prisma.sql`construction_sales.bookings`,
 };
 
 /**
- * Finds a live inquiry or booking of the Company: the Project its menu is
- * checked on and, for an inquiry, who sees it without View all.
+ * Finds a live inquiry of the Company: the Project its menu is checked on
+ * and who sees it without View all.
  */
 export async function locateSalesDocument(
   db: Db,
@@ -24,34 +23,15 @@ export async function locateSalesDocument(
   type: SalesDocumentType,
   id: string,
 ): Promise<LocatedSalesDocument | null> {
-  const where = { id, workspaceId, deletedAt: null };
-  if (type === "inquiry") {
-    const row = await db.constructionSalesInquiry.findFirst({
-      where,
-      select: {
-        projectId: true,
-        createdBy: true,
-        name: true,
-        assigneeMemberId: true,
-        leadOwnerMemberId: true,
-      },
-    });
-    if (row == null) return null;
-    return {
-      type,
-      id,
-      workspaceId,
-      projectId: row.projectId,
-      label: row.name,
-      createdBy: row.createdBy,
-      scopeMemberIds: [row.assigneeMemberId, row.leadOwnerMemberId].filter(
-        (memberId): memberId is string => memberId != null,
-      ),
-    };
-  }
-  const row = await db.constructionSalesBooking.findFirst({
-    where,
-    select: { projectId: true, createdBy: true, customerName: true },
+  const row = await db.constructionSalesInquiry.findFirst({
+    where: { id, workspaceId, deletedAt: null },
+    select: {
+      projectId: true,
+      createdBy: true,
+      name: true,
+      assigneeMemberId: true,
+      leadOwnerMemberId: true,
+    },
   });
   if (row == null) return null;
   return {
@@ -59,9 +39,11 @@ export async function locateSalesDocument(
     id,
     workspaceId,
     projectId: row.projectId,
-    label: row.customerName,
+    label: row.name,
     createdBy: row.createdBy,
-    scopeMemberIds: null,
+    scopeMemberIds: [row.assigneeMemberId, row.leadOwnerMemberId].filter(
+      (memberId): memberId is string => memberId != null,
+    ),
   };
 }
 
