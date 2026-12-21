@@ -221,6 +221,8 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
     };
     checkWage(values.wage, ctx, {
       ...EMPLOYEE_WAGE,
+      // The Owner's Employee may keep a wage of ₹0 (ADR CM-0061 §4).
+      required: mode.isOwner !== true,
       path: ["wage"],
       showAmounts: mode.showAmounts,
     });
@@ -380,11 +382,15 @@ function details(values: EmployeeFormValues) {
   };
 }
 
-function amounts(values: EmployeeFormValues) {
+function amounts(values: EmployeeFormValues, zeroWage = false) {
   const wage = wagePayload(values.wage);
+  // `wagePayload` sends a ₹0 wage as none; the Owner's Employee may keep
+  // ₹0 (ADR CM-0061 §4), so theirs is sent as 0.
+  const zero = (type: "daily" | "monthly", paise: number | null) =>
+    zeroWage && paise == null && values.wage.type === type ? 0 : paise;
   return {
-    wagePerDay: wage.perDay,
-    wagePerMonth: wage.perMonth,
+    wagePerDay: zero("daily", wage.perDay),
+    wagePerMonth: zero("monthly", wage.perMonth),
     overtimeWagePerHour: wage.overtimePerHour,
     openingBalance: rupeesToPaise(values.openingBalance) ?? 0,
   };
@@ -445,7 +451,7 @@ export function updateEmployeePayload(
 ): EmployeeUpdateInput {
   return {
     ...details(values),
-    ...(options.showAmounts ? amounts(values) : {}),
+    ...(options.showAmounts ? amounts(values, options.isOwner === true) : {}),
     ...(options.showBank ? bank(values, true) : {}),
     aadhaar: secret(values.aadhaar, true),
     pan: secret(values.pan, true),
