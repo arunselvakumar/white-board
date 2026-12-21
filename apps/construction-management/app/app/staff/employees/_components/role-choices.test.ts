@@ -57,7 +57,7 @@ describe("Department and Role choices (ADR CM-0055 §2)", () => {
     ).toEqual({ departmentId: "", roleId: "" });
   });
 
-  it("never offers the Owner Role, nor Management when it holds only that (ADR CM-0061 §3)", () => {
+  it("never offers the Owner Role, nor Management when it holds only that (ADR CM-0062 §3)", () => {
     const MANAGEMENT = { id: "d-mgmt", name: "Management" };
     const withOwner: RoleOption[] = [
       ...roles,

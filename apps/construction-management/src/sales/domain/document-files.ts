@@ -10,33 +10,28 @@ import {
 } from "@/src/shared-kernel/domain-error";
 
 /**
- * Files on inquiries and bookings (CM-1003, CM-1006; ADR CM-0022 §3, §7):
+ * Files on inquiries (CM-1003; ADR CM-0022 §3):
  * `construction_sales.document_files`, keyed by document type and id, each
- * with a **role** — an inquiry's Visiting Card and photos, a booking's
- * Booking Form and photos. Uploaded through the attachments service
+ * with a **role** — an inquiry's Visiting Card and photos. Uploaded through the attachments service
  * (CM-0014) like any attachment, but they are personal data: they are
  * **not** indexed in the Project Gallery.
  */
 
-export const SALES_DOCUMENT_TYPES = ["inquiry", "booking"] as const;
+export const SALES_DOCUMENT_TYPES = ["inquiry"] as const;
 export type SalesDocumentType = (typeof SALES_DOCUMENT_TYPES)[number];
 
 export function isSalesDocumentType(value: string): value is SalesDocumentType {
   return (SALES_DOCUMENT_TYPES as readonly string[]).includes(value);
 }
 
-export const SALES_FILE_ROLES = [
-  "visiting_card",
-  "booking_form",
-  "photo",
-] as const;
+export const SALES_FILE_ROLES = ["visiting_card", "photo"] as const;
 export type SalesFileRole = (typeof SALES_FILE_ROLES)[number];
 
 /** Each document's menu, words and the roles its files take. */
 export const SALES_DOCUMENTS: Record<
   SalesDocumentType,
   {
-    menu: "sales.inquiries" | "sales.bookings";
+    menu: "sales.inquiries";
     code: string;
     label: string;
     roles: readonly SalesFileRole[];
@@ -48,12 +43,6 @@ export const SALES_DOCUMENTS: Record<
     label: "Inquiry",
     roles: ["visiting_card", "photo"],
   },
-  booking: {
-    menu: "sales.bookings",
-    code: "BOOKING",
-    label: "Booking",
-    roles: ["booking_form", "photo"],
-  },
 };
 
 /** What each role accepts and how many live files of it a document keeps. */
@@ -62,7 +51,6 @@ export const SALES_FILE_ROLE_RULES: Record<
   { accept: UploadAccept; max: number; label: string }
 > = {
   visiting_card: { accept: "images", max: 1, label: "Visiting Card" },
-  booking_form: { accept: "pdf_or_image", max: 1, label: "Booking Form" },
   photo: { accept: "images", max: 20, label: "photos" },
 };
 
@@ -93,15 +81,15 @@ export type LocatedSalesDocument = {
   id: string;
   workspaceId: string;
   projectId: string;
-  /** The lead's or customer's name, for the audit. */
+  /** The lead's name, for the audit. */
   label: string;
   /** User id of who created it. */
   createdBy: string;
   /**
    * Team Members who see an inquiry without View all (its Assignee and
-   * Lead Owner, CM-0022 §3); null for a booking, which has no View all.
+   * Lead Owner, CM-0022 §3).
    */
-  scopeMemberIds: readonly string[] | null;
+  scopeMemberIds: readonly string[];
 };
 
 /** A live file on a document. */
@@ -130,7 +118,7 @@ export function salesFileIdOfKey(key: string): string | null {
   return KEY_UUID.exec(key)?.[1] ?? null;
 }
 
-/** 404 `INQUIRY_NOT_FOUND` / `BOOKING_NOT_FOUND`. */
+/** 404 `INQUIRY_NOT_FOUND`. */
 export function salesDocumentNotFound(type: SalesDocumentType): DomainError {
   const { code, label } = SALES_DOCUMENTS[type];
   return notFound(`${code}_NOT_FOUND`, `This ${label} was not found.`);
@@ -144,7 +132,7 @@ export function salesFileNotFound(): DomainError {
   return notFound("DOCUMENT_FILE_NOT_FOUND", "This file was not found.");
 }
 
-/** 400 `FILE_ROLE_NOT_ALLOWED`: a Booking Form on an inquiry, say. */
+/** 400 `FILE_ROLE_NOT_ALLOWED`: a role the document type does not keep. */
 export function salesFileRoleNotAllowed(type: SalesDocumentType): DomainError {
   const { label, roles } = SALES_DOCUMENTS[type];
   return new DomainError(
@@ -154,19 +142,9 @@ export function salesFileRoleNotAllowed(type: SalesDocumentType): DomainError {
   );
 }
 
-/**
- * 409 `DOCUMENT_FILES_LIMIT` with the role that is full; `BOOKING_FORM_EXISTS`
- * for a booking's second Booking Form (CM-1006).
- */
+/** 409 `DOCUMENT_FILES_LIMIT` with the role that is full. */
 export function salesFilesLimit(role: SalesFileRole): DomainError {
   const rule = SALES_FILE_ROLE_RULES[role];
-  // A booking keeps one Booking Form (CM-1006).
-  if (role === "booking_form")
-    return conflict(
-      "BOOKING_FORM_EXISTS",
-      "This booking already has its Booking Form. Remove it first to upload another.",
-      { role, max: rule.max },
-    );
   return conflict(
     "DOCUMENT_FILES_LIMIT",
     rule.max === 1

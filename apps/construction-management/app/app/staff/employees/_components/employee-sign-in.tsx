@@ -67,7 +67,7 @@ function RadioCard({
   );
 }
 
-/** Normal, or HRMS only: which plan count they use (ADR CM-0061 §2). */
+/** Normal, or HRMS only: which plan count they use (ADR CM-0062 §2). */
 function MemberTypeField({
   form,
   disabled,
@@ -193,7 +193,7 @@ function NewSignIn({
 }
 
 /**
- * The Sign-in card on Add and Edit Employee (ADR CM-0055 §4, CM-0061 §2).
+ * The Sign-in card on Add and Edit Employee (ADR CM-0055 §4, CM-0062 §2).
  * "Can sign in" is off by default. Turned on for someone without a
  * sign-in, the admin chooses Set a password or Invite them, and Normal or
  * HRMS only; they sign in with their mobile or their email. For someone
@@ -223,7 +223,7 @@ export function EmployeeSignInCard({
   /** The saved mobile and email, for the status line. */
   contact: { mobile: string | null; email: string | null };
   companyName: string;
-  /** The Owner's Employee (ADR CM-0061 §4). */
+  /** The Owner's Employee (ADR CM-0062 §4). */
   isOwner?: boolean;
   onSetPassword?: () => void;
   /** Resend invite, while Joining Pending. */

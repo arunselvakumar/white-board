@@ -14,13 +14,11 @@ import {
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { pageHref } from "@/lib/page-href";
 
-import { KINDS } from "./project-amenities";
-
 const PROJECTS_PATH = "/app/projects";
 
 /*
  * Projects while they load (ADR-0047): the Projects home, the project
- * shell's header, Hide / show modules, Amenities. What is known without
+ * shell's header, Hide / show modules. What is known without
  * fetching renders for real.
  */
 
@@ -157,7 +155,7 @@ export function ProjectShellHeaderSkeleton({
   );
 }
 
-/** A ticked check list: Hide / show modules, Amenities. */
+/** A ticked check list: Hide / show modules. */
 export function ModuleCheckListSkeleton({
   label = "Loading modules",
 }: {
@@ -174,38 +172,6 @@ export function ModuleCheckListSkeleton({
         ))}
       </ul>
     </SkeletonGroup>
-  );
-}
-
-/** Amenities and Common Developments: the real headings over tick lists. */
-export function ProjectAmenitiesSkeleton() {
-  return (
-    <div className="w-full p-6">
-      <div className="w-full max-w-4xl space-y-6">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">
-            Amenities and Common Developments
-          </h2>
-          <p className="text-muted-foreground text-sm">
-            Site entries on this Project can be located at what you tick here.
-          </p>
-        </div>
-        <div className="grid gap-4 md:grid-cols-2">
-          {KINDS.map((kind) => (
-            <section
-              key={kind.kind}
-              className="bg-card min-w-0 space-y-3 rounded-xl border p-4 sm:p-6"
-            >
-              <div className="space-y-1">
-                <h2 className="font-semibold">{kind.title}</h2>
-                <p className="text-muted-foreground text-sm">{kind.hint}</p>
-              </div>
-              <ModuleCheckListSkeleton label={`Loading ${kind.title}`} />
-            </section>
-          ))}
-        </div>
-      </div>
-    </div>
   );
 }
 

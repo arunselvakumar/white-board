@@ -87,7 +87,7 @@ model ConstructionOrganizationRole {
   name         String
   description  String?
   isSeed       Boolean   @default(false) @map("is_seed")
-  /// The Owner Role (ADR CM-0061 §3): one live per Company, under
+  /// The Owner Role (ADR CM-0062 §3): one live per Company, under
   /// Management, held only by the Owner's Employee. It cannot be renamed,
   /// moved, given cells or deleted; the Owner's access does not come from it.
   isOwner      Boolean   @default(false) @map("is_owner")
@@ -182,7 +182,7 @@ enum ConstructionOrganizationTeamMemberStatus {
 }
 
 /// The sign-in membership of one Employee in one Company (CM-108; the
-/// Employee's `team_member_id`, ADR CM-0061), the Owner's too. Until
+/// Employee's `team_member_id`, ADR CM-0062), the Owner's too. Until
 /// `user_id` is set it is the Join Request (ADR CM-0002). Aadhaar and PAN are AES-256-GCM
 /// ciphertext; the last four characters are kept for masking. Mobile and
 /// email are each unique among live members (partial indexes in the

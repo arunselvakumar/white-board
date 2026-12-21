@@ -31,7 +31,7 @@ export const ConstructionOrganizationRoleResponseModel = z.object({
   isOwner: z
     .boolean()
     .describe(
-      "The Owner Role (ADR CM-0061 §3), under Management: held only by the Owner's Employee; its name, Department and cells cannot change (409 ROLE_OWNER_LOCKED) and it is never deleted. The Owner can do everything whatever it holds.",
+      "The Owner Role (ADR CM-0062 §3), under Management: held only by the Owner's Employee; its name, Department and cells cannot change (409 ROLE_OWNER_LOCKED) and it is never deleted. The Owner can do everything whatever it holds.",
     ),
   department: z
     .object({ id: z.uuid(), name: z.string() })
@@ -42,7 +42,7 @@ export const ConstructionOrganizationRoleResponseModel = z.object({
     .int()
     .nonnegative()
     .describe(
-      "Live Employees on this Role (ADR CM-0055 §2, CM-0061 §1); deleting the Role is refused while any are",
+      "Live Employees on this Role (ADR CM-0055 §2, CM-0062 §1); deleting the Role is refused while any are",
     ),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),

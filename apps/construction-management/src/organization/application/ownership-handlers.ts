@@ -30,7 +30,7 @@ export type OwnershipTransferStore = {
     from: TeamMember;
     to: TeamMember;
     newRole: Role | null;
-    /** The Role each membership's Employee moves to (ADR CM-0061 §4). */
+    /** The Role each membership's Employee moves to (ADR CM-0062 §4). */
     employeeRoles: readonly { memberId: string; roleId: string }[];
     by: string;
     now: Date;
@@ -38,7 +38,7 @@ export type OwnershipTransferStore = {
   }): Promise<void>;
 };
 
-/** The Employee behind a sign-in membership (labour context, ADR CM-0061). */
+/** The Employee behind a sign-in membership (labour context, ADR CM-0062). */
 export type MembershipEmployee = {
   id: string;
   roleId: string;
@@ -82,7 +82,7 @@ function accessRoleName(name: string, taken: ReadonlySet<string>): string {
 }
 
 /**
- * Transfer ownership (CM-907, ADR CM-0021 §10, CM-0061 §4): the Owner
+ * Transfer ownership (CM-907, ADR CM-0021 §10, CM-0062 §4): the Owner
  * hands the Company to an Employee who signs in, is active and has joined
  * (a Normal member), after entering a code sent to them. There is one
  * Owner at a time (ADR CM-0002). Routes have checked the caller is the
@@ -137,7 +137,7 @@ export class OwnershipHandlers {
    * every right (ADR CM-0030). In the same transaction the new Owner's
    * Employee takes the Owner Role and the old Owner's Employee the Role
    * their membership gets; the old Owner's membership takes their
-   * Employee's Projects (ADR CM-0061 §4). Refusals: 404
+   * Employee's Projects (ADR CM-0062 §4). Refusals: 404
    * `TEAM_MEMBER_NOT_FOUND`, 409 `NEW_OWNER_NOT_ACTIVE` (their Employee is
    * Inactive too) / `NEW_OWNER_NO_EMPLOYEE` / `OWNER_IS_NORMAL` /
    * `ALREADY_OWNER`, and the code's own refusals.
@@ -179,7 +179,7 @@ export class OwnershipHandlers {
     const roles = await this.roles.listAll(input.workspaceId);
     const ownerRole = roles.find((role) => role.isOwner);
     if (ownerRole == null)
-      throw new Error("Every Company has an Owner Role (ADR CM-0061 §3).");
+      throw new Error("Every Company has an Owner Role (ADR CM-0062 §3).");
     const adminRole = roles.find(byName(ADMIN_ROLE)) ?? null;
     const fromRole =
       adminRole ??

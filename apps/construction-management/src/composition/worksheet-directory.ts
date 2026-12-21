@@ -54,7 +54,7 @@ export const worksheetDirectory: WorksheetDirectory = {
 
   async hasPlaces(workspaceId, projectId) {
     const options = await projectLocations.options(workspaceId, projectId);
-    return options.types.length > 0;
+    return options.locations.length > 0;
   },
 
   async contractorsOnProject(db, workspaceId, projectId) {

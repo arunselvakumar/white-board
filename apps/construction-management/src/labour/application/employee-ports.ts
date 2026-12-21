@@ -141,7 +141,7 @@ export type EmployeeReadModel = {
   bankAccountLast4: string | null;
   /** Their Role (ADR CM-0055 §2), by name. */
   role: { id: string; name: string };
-  /** On the Owner Role: the Owner's Employee (ADR CM-0061 §4). */
+  /** On the Owner Role: the Owner's Employee (ADR CM-0062 §4). */
   isOwner: boolean;
   /** The Role's Department, or none. */
   department: { id: string; name: string } | null;
@@ -272,7 +272,7 @@ export type EmployeeRoleLookup = {
   department: { id: string; name: string } | null;
   /** The default Role (seeded), e.g. "Labour". */
   isSeed: boolean;
-  /** The Owner Role: never picked by the import (ADR CM-0061 §3). */
+  /** The Owner Role: never picked by the import (ADR CM-0062 §3). */
   isOwner: boolean;
 };
 

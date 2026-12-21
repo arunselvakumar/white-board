@@ -45,24 +45,11 @@ const locationQuery = {
   locationId: z.uuid(),
 };
 
-/** A place inside a Project: a Wing with Floors and Units, an Amenity, a Common Development or a Location. */
-export const ConstructionProcurementSiteLocationModel = z.discriminatedUnion(
-  "type",
-  [
-    z.object({
-      type: z.literal("wing"),
-      wingId: z.uuid(),
-      floorIds: z.array(z.uuid()).max(200).readonly(),
-      unitIds: z.array(z.uuid()).max(5000).readonly(),
-    }),
-    z.object({ type: z.literal("amenity"), developmentId: z.uuid() }),
-    z.object({
-      type: z.literal("common_development"),
-      developmentId: z.uuid(),
-    }),
-    z.object({ type: z.literal("location"), locationId: z.uuid() }),
-  ],
-);
+/** A place inside a Project: one of its Locations. */
+export const ConstructionProcurementSiteLocationModel = z.object({
+  type: z.literal("location"),
+  locationId: z.uuid(),
+});
 
 // Requests
 

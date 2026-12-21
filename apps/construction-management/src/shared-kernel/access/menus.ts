@@ -36,7 +36,6 @@ type MenuDefinition = {
 const DEFINITIONS = [
   // Project Management: project-level menus.
   ["projects.project", "Project", "project_management", "CRUDF", true],
-  ["projects.wings", "Create Wing", "project_management", "CRUD", true],
   [
     "site_work.daily_worksheet",
     "Daily Worksheet",
@@ -78,7 +77,6 @@ const DEFINITIONS = [
   // A Project's Employees; the key stays (ADR CM-0055 §5).
   ["labour.labour", "Employees", "project_management", "CRUDPTOF", true],
   ["labour.vendor", "Vendor", "project_management", "CRUDPOF", true],
-  ["sales.bookings", "Booking Details", "project_management", "CRUDPNO", true],
   ["sales.inquiries", "Inquiry", "project_management", "CRUDPNVO", true],
   ["projects.gallery", "Gallery", "project_management", "R", true],
   ["reporting.project_dashboard", "Dashboard", "project_management", "R", true],
@@ -193,7 +191,7 @@ const DEFINITIONS = [
   // Categories went back to Masters with the sidebar (ADR CM-0035). With
   // Office Staff gone, `organization.team_members` opens Role Management
   // for reading (beside `organization.roles`) and the Team Members backup;
-  // it keeps its key so no Role changes (ADR CM-0061 §1).
+  // it keeps its key so no Role changes (ADR CM-0062 §1).
   [
     "organization.team_members",
     "Team Members (sign-ins)",
@@ -232,14 +230,6 @@ const DEFINITIONS = [
   // Role Management (ADR CM-0030): the Roles Team Members are given.
   ["organization.roles", "Role Management", "human_resources", "CRUD", false],
   ["masters.quotations", "View Quotations", "master_records", "R", false],
-  ["masters.amenities", "Amenities", "master_records", "CRUD", false],
-  [
-    "masters.common_developments",
-    "Common Development",
-    "master_records",
-    "CRUD",
-    false,
-  ],
   ["masters.work_types", "Work Type", "master_records", "CRUD", false],
   // The Employees record; the key stays (ADR CM-0055 §5).
   ["masters.labours", "Employees", "human_resources", "CRUDF", false],

@@ -6,10 +6,6 @@ import type {
 } from "@/app/api/_lib/openapi";
 
 import {
-  ConstructionProjectsProjectDevelopmentsResponseModel,
-  UpdateConstructionProjectsProjectDevelopmentsRequestModel,
-} from "./projects/[id]/developments/developments-models";
-import {
   ConstructionProjectsDashboardLayoutResponseModel,
   GetConstructionProjectsDashboardLayoutRequestModel,
   UpdateConstructionProjectsDashboardLayoutRequestModel,
@@ -36,13 +32,8 @@ const SESSION_ERRORS = [
   StatusCodes.FORBIDDEN,
 ] as const;
 
-/**
- * Models of a Project's Amenities and Common Developments, its
- * home and preferences and its dashboard.
- */
+/** Models of a Project's home and preferences and its dashboard. */
 export const projectHomeOpenApiComponents: OpenApiComponents = {
-  ConstructionProjectsProjectDevelopmentsResponseModel,
-  UpdateConstructionProjectsProjectDevelopmentsRequestModel,
   ConstructionProjectsProjectListItemModel,
   ConstructionProjectsProjectHomeResponseModel,
   UpdateConstructionProjectsHiddenModulesRequestModel,
@@ -54,43 +45,13 @@ export const projectHomeOpenApiComponents: OpenApiComponents = {
   ConstructionProjectsProjectSummaryResponseModel,
 };
 
-/** Routes of a Project's developments, home and hidden modules. */
+/** Routes of a Project's home and hidden modules. */
 export const projectHomeOpenApiOperations: OpenApiOperation[] = [
-  {
-    method: "get",
-    path: `${BASE}/{id}/developments`,
-    summary:
-      "A Project's Amenities and Common Developments, disabled ones included, and the Company's enabled ones to add (menu `projects.project`, read; 404 for a Project you are not on)",
-    tags: PROJECTS,
-    params: ConstructionProjectsProjectParamsModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "Assigned rows and choices per kind",
-    successSchema: ConstructionProjectsProjectDevelopmentsResponseModel,
-    errors: [StatusCodes.BAD_REQUEST, ...SESSION_ERRORS, StatusCodes.NOT_FOUND],
-  },
-  {
-    method: "post",
-    path: `${BASE}/{id}/developments/update`,
-    summary:
-      "Set a Project's Amenities and Common Developments: the full set per kind, a kind left out keeps its rows (menu `projects.project`, update; 400 AMENITY_NOT_FOUND, AMENITY_DISABLED and the Common Development equivalents)",
-    tags: PROJECTS,
-    params: ConstructionProjectsProjectParamsModel,
-    body: UpdateConstructionProjectsProjectDevelopmentsRequestModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "Assigned rows and choices per kind",
-    successSchema: ConstructionProjectsProjectDevelopmentsResponseModel,
-    errors: [
-      StatusCodes.BAD_REQUEST,
-      ...SESSION_ERRORS,
-      StatusCodes.PAYMENT_REQUIRED,
-      StatusCodes.NOT_FOUND,
-    ],
-  },
   {
     method: "get",
     path: `${BASE}/{id}/home`,
     summary:
-      "A Project's home: the modules you may read on it, in your tile order; Wings and Locations by the Project's structure or rows; hidden modules left out, or marked for the Project menu's Update flag (menu `projects.project`, read; 404 for a Project you are not on)",
+      "A Project's home: the modules you may read on it, in your tile order; hidden modules left out, or marked for the Project menu's Update flag (menu `projects.project`, read; 404 for a Project you are not on)",
     tags: PROJECTS,
     params: ConstructionProjectsProjectParamsModel,
     successStatus: StatusCodes.OK,
@@ -179,7 +140,7 @@ export const projectHomeOpenApiOperations: OpenApiOperation[] = [
     method: "get",
     path: `${BASE}/{id}/dashboard/summary`,
     summary:
-      "The Project Dashboard's Project summary: dates, status, type, budget (Financial) and counts of Wings, Floors, Units, Locations, drawings, testing reports and documents (menu `reporting.project_dashboard`, read; 404 for a Project you are not on)",
+      "The Project Dashboard's Project summary: dates, status, type, budget (Financial) and counts of Locations, drawings, testing reports and documents (menu `reporting.project_dashboard`, read; 404 for a Project you are not on)",
     tags: PROJECTS,
     params: ConstructionProjectsProjectParamsModel,
     successStatus: StatusCodes.OK,

@@ -15,12 +15,10 @@ import { objectStorage } from "@/src/shared-kernel/files/storage-from-env";
 import { jsonRequest, ownerWithCompany } from "@/test/companies";
 import { pngBytes } from "@/test/files";
 import {
-  salesBookingRow,
   salesFollowUpRow,
   salesInquiryFull,
   salesLists,
   salesProject,
-  salesWing,
 } from "@/test/sales";
 import { TEST_ORIGIN } from "@/test/sessions";
 
@@ -42,122 +40,9 @@ async function zipOf(cookie: string, backup: Backup) {
   );
 }
 
-describe("Bookings backup module (CM-1008, CM-0022 §11)", () => {
-  it("exports bookings with their history, unit sales details and the booking files", async () => {
-    expect(missingBackupReaders()).toEqual([]);
-    expect(backupModule("sales.bookings")?.entities).toEqual([
-      "bookings",
-      "booking_events",
-      "unit_profiles",
-    ]);
-    const owner = await ownerWithCompany("Sales Builders");
-    const ws = owner.workspaceId;
-    const by = owner.userId;
-    const projectId = await salesProject(ws, by, "Green Acres");
-    const wing = await salesWing(ws, projectId, by, {
-      name: "Tower A",
-      floors: 1,
-    });
-    const live = await salesBookingRow(
-      ws,
-      projectId,
-      wing.wingId,
-      wing.units["101"] ?? "",
-      by,
-      { customerName: "Meena Raghavan", bookingDate: "2026-09-12" },
-    );
-    const gone = await salesBookingRow(
-      ws,
-      projectId,
-      wing.wingId,
-      wing.units["102"] ?? "",
-      by,
-      { customerName: "Deleted Buyer", bookingDate: "2026-09-13" },
-    );
-    await prisma.constructionSalesBooking.update({
-      where: { id: gone },
-      data: { deletedAt: new Date(), deletedBy: by },
-    });
-    await prisma.constructionSalesUnitProfile.create({
-      data: {
-        unitId: wing.units["101"] ?? "",
-        workspaceId: ws,
-        projectId,
-        wingId: wing.wingId,
-        unitType: "2BHK",
-        carpetArea: "850",
-        createdBy: by,
-        updatedBy: by,
-      },
-    });
-    const key = `companies/${ws}/sales-documents/${randomUUID()}.png`;
-    await objectStorage().put(key, pngBytes(), "image/png");
-    await prisma.constructionSalesDocumentFile.create({
-      data: {
-        id: randomUUID(),
-        workspaceId: ws,
-        projectId,
-        documentType: "booking",
-        documentId: live,
-        role: "photo",
-        fileKey: key,
-        fileName: "site-visit.png",
-        contentType: "image/png",
-        bytes: 64,
-        createdBy: by,
-      },
-    });
-
-    const response = await requestBackup(
-      jsonRequest(BASE, owner.cookie, {
-        scope: "project",
-        projectId,
-        modules: ["sales.bookings"],
-        from: "2026-09-01",
-        to: "2026-09-30",
-        includeData: true,
-        includeMedia: true,
-      }),
-    );
-    expect(response.status).toBe(StatusCodes.CREATED);
-    const backup = (await response.json()) as Backup;
-    expect(backup.error).toBeNull();
-    expect(backup.status).toBe("done");
-    const files = await zipOf(owner.cookie, backup);
-    const manifest = JSON.parse(String(files["manifest.json"])) as {
-      modules: {
-        key: string;
-        entities: { entity: string; rows: number }[];
-        mediaFiles: number;
-      }[];
-    };
-    expect(manifest.modules).toEqual([
-      expect.objectContaining({
-        key: "sales.bookings",
-        entities: [
-          { entity: "bookings", rows: 1 },
-          { entity: "booking_events", rows: 1 },
-          { entity: "unit_profiles", rows: 1 },
-        ],
-        mediaFiles: 1,
-      }),
-    ]);
-    const bookings = String(files["bookings/bookings.csv"]);
-    expect(bookings).toContain("Booking Date");
-    expect(bookings).toContain("Meena Raghavan");
-    expect(bookings).not.toContain("Deleted Buyer");
-    expect(String(files["bookings/unit_profiles.csv"])).toContain("2BHK");
-    expect(
-      Object.keys(files).some(
-        (path) =>
-          path.startsWith("media/bookings/") && path.endsWith("site-visit.png"),
-      ),
-    ).toBe(true);
-  });
-});
-
 describe("Inquiries backup module (CM-1008, CM-0022 §11)", () => {
   it("exports inquiries with their history, follow-ups, tasks and visiting cards", async () => {
+    expect(missingBackupReaders()).toEqual([]);
     expect(backupModule("sales.inquiries")?.entities).toEqual([
       "inquiries",
       "inquiry_events",

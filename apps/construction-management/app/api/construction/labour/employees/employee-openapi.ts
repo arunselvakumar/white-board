@@ -266,7 +266,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/resend-invite`,
     summary:
-      "Send the Employee's invitation again with a fresh link (ADR CM-0061 §2); 409 EMPLOYEE_NOT_INVITED unless their sign-in is Joining Pending, MEMBER_EMAIL_REQUIRED when nothing can carry it",
+      "Send the Employee's invitation again with a fresh link (ADR CM-0062 §2); 409 EMPLOYEE_NOT_INVITED unless their sign-in is Joining Pending, MEMBER_EMAIL_REQUIRED when nothing can carry it",
     tags: LABOUR,
     params: EmployeeIdParamsModel,
     successStatus: StatusCodes.OK,

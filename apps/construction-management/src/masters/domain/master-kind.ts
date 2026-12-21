@@ -17,13 +17,6 @@ export const LABOUR_SKILLS = ["skilled", "unskilled"] as const;
 export type LabourSkill = (typeof LABOUR_SKILLS)[number];
 
 /**
- * Amenities and Common Developments (CM-404, ADR CM-0013 §5): name-only
- * rows of one table with a kind, each assigned to Projects.
- */
-export const DEVELOPMENT_KINDS = ["amenity", "common_development"] as const;
-export type DevelopmentKind = (typeof DEVELOPMENT_KINDS)[number];
-
-/**
  * The procurement masters of M5 (CM-501, ADR CM-0015 §1): Measurement
  * Units are name-only rows; Material Categories, Materials and Terms &
  * Conditions have more fields and their own classes.
@@ -37,7 +30,7 @@ export const MATERIAL_MASTER_KINDS = [
 export type MaterialMasterKind = (typeof MATERIAL_MASTER_KINDS)[number];
 
 /** Lists whose rows are a name, a seed mark and a disabled mark. */
-export type NamedMasterKind = LookupKind | DevelopmentKind | "measurement_unit";
+export type NamedMasterKind = LookupKind | "measurement_unit";
 
 /**
  * The tracking masters (CM-801, ADR CM-0019 §1): Issue Categories (seeded,
@@ -47,7 +40,7 @@ export type NamedMasterKind = LookupKind | DevelopmentKind | "measurement_unit";
 export const TRACKING_MASTER_KINDS = ["issue_category", "tag"] as const;
 export type TrackingMasterKind = (typeof TRACKING_MASTER_KINDS)[number];
 
-/** Every masters list this context owns (CM-203, CM-404, CM-501, CM-601, CM-801). */
+/** Every masters list this context owns (CM-203, CM-501, CM-601, CM-801). */
 export type MasterKind =
   NamedMasterKind | MaterialMasterKind | "work_type" | TrackingMasterKind;
 
@@ -64,16 +57,6 @@ export const MASTER_KINDS: Record<MasterKind, MasterKindInfo> = {
     code: "LABOUR_CATEGORY",
     label: "Labour Category",
     plural: "Labour Categories",
-  },
-  amenity: {
-    code: "AMENITY",
-    label: "Amenity",
-    plural: "Amenities",
-  },
-  common_development: {
-    code: "COMMON_DEVELOPMENT",
-    label: "Common Development",
-    plural: "Common Developments",
   },
   measurement_unit: {
     code: "MEASUREMENT_UNIT",
@@ -168,11 +151,6 @@ export function masterInUse(kind: MasterKind): DomainError {
     return conflict(
       `${code}_IN_USE`,
       "Daily Worksheets use this Work Type, so it cannot be deleted. Disable it instead.",
-    );
-  if (kind === "amenity" || kind === "common_development")
-    return conflict(
-      `${code}_IN_USE`,
-      `Projects are assigned this ${label}, so it cannot be deleted. Remove it from those Projects or disable it instead.`,
     );
   return conflict(
     `${code}_IN_USE`,

@@ -349,7 +349,7 @@ describe("the Manage Departments migration (ADR CM-0049)", () => {
     for (const statement of statements)
       await prisma.$executeRawUnsafe(statement);
 
-    // That migration made the first two; Management came with ADR CM-0061.
+    // That migration made the first two; Management came with ADR CM-0062.
     expect(await list(owner.cookie)).toEqual([
       expect.objectContaining({ name: "Human Resources", isSystem: true }),
       expect.objectContaining({ name: "Marketing", isSystem: true }),

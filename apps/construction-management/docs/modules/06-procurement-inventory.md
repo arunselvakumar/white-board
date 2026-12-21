@@ -1,5 +1,7 @@
 # 06 — Procurement & Inventory
 
+> **Since [ADR CM-0061](../adr/CM-0061-remove-wings-and-amenities.md) (2026-12-21):** the location of a Purchase Request, Purchase Order, Material Request or stock entry is one of the Project's **Locations** or nothing; Wings, Floors, Units, Amenities and Common Developments are gone.
+
 > **Since [ADR CM-0055](../adr/CM-0055-employees-replace-labours-and-site-engineers.md) (2026-11-27):** Labours and Site Engineers are one **Employee** record (Human Resources → Staff → Employees), told apart by their Role and its Department. Wherever this spec says Labour, Labourer, Supervisor or Site Engineer for a person, read Employee; the rules (wages, attendance, Check-In, transfers, ledger) apply to every Employee. The ADR wins where they differ.
 
 This module tracks material from need to use, both within a project and through company-wide **Central Stores**:

@@ -250,7 +250,7 @@ function ChoiceField({
 
 /**
  * Mobile, marked required while they can sign in and have no email: they
- * sign in with either (ADR CM-0061 §2).
+ * sign in with either (ADR CM-0062 §2).
  */
 function MobileInput({ form, locked }: { form: Form; locked: boolean }) {
   const [canSignIn, email] = useWatch({
@@ -391,7 +391,7 @@ function GradeFields({
 
 /**
  * Department and Role, from the Company's live Departments and Roles (never
- * the Owner Role, ADR CM-0061 §3), then Grade and Level. The Owner's
+ * the Owner Role, ADR CM-0062 §3), then Grade and Level. The Owner's
  * Employee shows its Role, fixed.
  */
 function RoleAssignmentCard({
@@ -961,7 +961,7 @@ export function FormPage({
 
 /**
  * What Add did when they can sign in: they can now, they are invited, or
- * they got a Join Request (ADR CM-0061 §2).
+ * they got a Join Request (ADR CM-0062 §2).
  */
 function AddedEmployee({ created }: { created: EmployeeCreated }) {
   const { company } = useActiveCompany();
@@ -1033,7 +1033,7 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
 /**
  * Add Employee: starts on Human Resources → Labour (ADR CM-0055 §2), or on
  * `roleId` with Can sign in on (the Marketing team's Add Marketing Person,
- * ADR CM-0061 §1), with the Bank card only for Financial on Employees.
+ * ADR CM-0062 §1), with the Bank card only for Financial on Employees.
  */
 export function NewEmployeeScreen({
   canSeeBank,

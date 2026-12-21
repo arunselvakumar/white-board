@@ -3,7 +3,6 @@ import {
   ClipboardCheck,
   HardHat,
   IndianRupee,
-  KeyRound,
   ListChecks,
   Package,
   PhoneCall,
@@ -61,10 +60,6 @@ export const SECTION_APPEARANCE: Record<
   inspection_request: {
     icon: ClipboardCheck,
     tint: "bg-teal-500/10 text-teal-700 dark:bg-teal-400/15 dark:text-teal-400",
-  },
-  booking: {
-    icon: KeyRound,
-    tint: "bg-violet-500/10 text-violet-600 dark:bg-violet-400/15 dark:text-violet-400",
   },
   inquiry: {
     icon: PhoneCall,

@@ -201,7 +201,7 @@ describe("Role", () => {
     expect(seeded.deletedAt).toBeNull();
   });
 
-  it("keeps the Owner Role's name, Department and empty matrix (ADR CM-0061 §3)", () => {
+  it("keeps the Owner Role's name, Department and empty matrix (ADR CM-0062 §3)", () => {
     const owner = Role.create({
       id: "r-owner",
       workspaceId: "company-1",

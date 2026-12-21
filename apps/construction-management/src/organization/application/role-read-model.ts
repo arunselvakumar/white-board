@@ -7,12 +7,12 @@ export type RoleReadModel = {
   name: string;
   description: string | null;
   isSeed: boolean;
-  /** The Owner Role (ADR CM-0061 §3). */
+  /** The Owner Role (ADR CM-0062 §3). */
   isOwner: boolean;
   /** The Department the Role is under, or none (ADR CM-0050). */
   department: { id: string; name: string } | null;
   permissions: PermissionGrants;
-  /** Live Employees on the Role (ADR CM-0055 §2, CM-0061 §1). */
+  /** Live Employees on the Role (ADR CM-0055 §2, CM-0062 §1). */
   employeeCount: number;
   createdAt: Date;
   updatedAt: Date;

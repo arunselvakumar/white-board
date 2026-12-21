@@ -20,8 +20,6 @@ export type ReportFilterChoices = {
   materialCategories: ReportFilterChoice[];
   materials: ReportFilterChoice[];
   creators: ReportFilterChoice[];
-  /** The Project's live Wings (the Booking Report, CM-1008). */
-  wings: ReportFilterChoice[];
   /** The Project's sales lists and Team Members (the Inquiry Report, CM-1008). */
   leadSources: ReportFilterChoice[];
   funnelStages: ReportFilterChoice[];
@@ -53,7 +51,6 @@ const NAMED = { id: true, name: true } as const;
  *   scope.
  * - Labour Categories, Suppliers, Material Categories and Materials:
  *   every live one of the Company.
- * - **Wings**: the Project's live Wings (the Booking Report, CM-1008).
  * - **Marketing People** (central): everyone whose Role holds Visits
  *   create, inactive ones marked; **Prospect Companies**: the live ones
  *   the viewer's Companies scope keeps (ADR CM-0040 §5).
@@ -93,7 +90,6 @@ export async function reportFilterChoices(
     materialCategories,
     materials,
     creators,
-    wings,
     leadSources,
     funnelStages,
     lostReasons,
@@ -144,16 +140,6 @@ export async function reportFilterChoices(
       : none,
     wants("created_by")
       ? purchaseRequestCreators(db, workspaceId, inScope)
-      : none,
-    wants("wing") && input.projectId != null
-      ? db.constructionProjectsWing.findMany({
-          where: {
-            ...live,
-            projectId: input.projectId,
-            phase: { deletedAt: null },
-          },
-          select: NAMED,
-        })
       : none,
     // The Inquiry Report (CM-1008): the Project's live lists, stages in
     // funnel order, and its active Team Members.
@@ -224,7 +210,6 @@ export async function reportFilterChoices(
     materialCategories: materialCategories.sort(byName),
     materials: materials.sort(byName),
     creators: creators.sort(byName),
-    wings: wings.sort(byName),
     leadSources: leadSources.sort(byName),
     // In funnel order.
     funnelStages,

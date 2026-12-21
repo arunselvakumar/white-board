@@ -45,7 +45,7 @@ export const GetConstructionMarketingTeamResponseModel = z.object({
   canAddPerson: z
     .boolean()
     .describe(
-      "Employees Create (`masters.labours`): Add person opens Add Employee (ADR CM-0061 §1).",
+      "Employees Create (`masters.labours`): Add person opens Add Employee (ADR CM-0062 §1).",
     ),
 });
 

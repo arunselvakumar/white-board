@@ -223,7 +223,7 @@ export class RoleHandlers {
   /**
    * 409 `ROLE_IS_DEFAULT` for a default Role (the Owner Role too); 409
    * `ROLE_IN_USE` (details `{ employeeCount }`) while live Employees are on
-   * it (ADR CM-0055 §2, CM-0061 §1).
+   * it (ADR CM-0055 §2, CM-0062 §1).
    */
   async delete(input: {
     workspaceId: string;

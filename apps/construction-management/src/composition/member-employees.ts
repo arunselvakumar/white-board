@@ -16,12 +16,12 @@ import type { OwnerEmployeeWriter } from "@/src/organization/infrastructure/pris
 import type { EmployeeRoleWriter } from "@/src/organization/infrastructure/prisma-ownership-transfer-store";
 import type { ObjectStorage } from "@/src/shared-kernel/files";
 
-// Every sign-in membership belongs to an Employee (ADR CM-0061). What the
+// Every sign-in membership belongs to an Employee (ADR CM-0062). What the
 // organization context does to a membership on its own (creating a
 // Company, transferring ownership, My Profile) reaches the Employee
 // through these, written by the labour context.
 
-/** The Owner's Employee, in the new Company's transaction (ADR CM-0061 §4). */
+/** The Owner's Employee, in the new Company's transaction (ADR CM-0062 §4). */
 export const ownerEmployeeWriter: OwnerEmployeeWriter = insertOwnerEmployee;
 
 /** Both Employees' Roles, in the ownership transfer's transaction. */
@@ -37,7 +37,7 @@ export function membershipEmployees(
   };
 }
 
-/** My Profile's changes, written to the person's Employee (ADR CM-0061 §2). */
+/** My Profile's changes, written to the person's Employee (ADR CM-0062 §2). */
 export function profileEmployees(deps?: {
   prisma?: PrismaClient;
   storage?: ObjectStorage;

@@ -11,7 +11,7 @@ export type RoleOption = {
   id: string;
   name: string;
   department: { id: string; name: string } | null;
-  /** The Owner Role: held by the Owner's Employee alone (ADR CM-0061 §3). */
+  /** The Owner Role: held by the Owner's Employee alone (ADR CM-0062 §3). */
   isOwner?: boolean;
 };
 
@@ -19,7 +19,7 @@ export type Choice = { value: string; label: string };
 
 /**
  * The Roles an Employee can be given: never the Owner Role, which only
- * ownership transfer moves (ADR CM-0061 §3).
+ * ownership transfer moves (ADR CM-0062 §3).
  */
 export function pickableRoles<T extends RoleOption>(roles: readonly T[]): T[] {
   return roles.filter((role) => role.isOwner !== true);
@@ -28,7 +28,7 @@ export function pickableRoles<T extends RoleOption>(roles: readonly T[]): T[] {
 /**
  * The Company's live Departments by name, then "No department" when a live
  * Role is under none. A Department whose only Roles are the Owner Role
- * (Management, ADR CM-0061 §3) offers nothing to pick, so it is left out.
+ * (Management, ADR CM-0062 §3) offers nothing to pick, so it is left out.
  */
 export function departmentChoices(
   departments: readonly { id: string; name: string }[],

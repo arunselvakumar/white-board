@@ -30,7 +30,7 @@ const nextConfig: NextConfig = {
   // Settings moved out of Masters to its own menu item: the Company profile
   // and the Advanced Settings now live under /app/settings. Team Members
   // left Masters for Staff (ADR CM-0030 §2) and became Employees with no
-  // redirect (ADR CM-0061 §1). HRMS left Workspace for Human
+  // redirect (ADR CM-0062 §1). HRMS left Workspace for Human
   // Resources (ADR CM-0034); HRMS Team Members land there on sign-in and
   // check in from phone bookmarks, so the old address keeps working.
   redirects: () =>

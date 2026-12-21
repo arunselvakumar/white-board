@@ -167,7 +167,7 @@ function isPaise(value: unknown): value is number {
 export function checkEmployeeDetails(
   input: EmployeeDetailsInput,
   today: CalendarDate,
-  /** A wage of 0 is allowed: the Owner's Employee only (ADR CM-0061 §4). */
+  /** A wage of 0 is allowed: the Owner's Employee only (ADR CM-0062 §4). */
   { zeroWage = false }: { zeroWage?: boolean } = {},
 ): { details: EmployeeDetails; problems: [] } | { problems: FieldProblem[] } {
   const problems: FieldProblem[] = [];
@@ -269,7 +269,7 @@ export function checkEmployeeDetails(
     problem("wageType", "WAGE_TYPE_INVALID", "Choose Daily or Monthly wages.");
 
   // The wage of the chosen type is required and more than zero (0 allowed
-  // for the Owner's Employee, ADR CM-0061 §4); the other wage is cleared,
+  // for the Owner's Employee, ADR CM-0062 §4); the other wage is cleared,
   // so changing the wage type never leaves two wages.
   const wageField = wageType === "monthly" ? "wagePerMonth" : "wagePerDay";
   const wage = wageType === "monthly" ? input.wagePerMonth : input.wagePerDay;

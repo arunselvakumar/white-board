@@ -351,7 +351,7 @@ describe("Employees on a Project's Teams (ADR CM-0038 §2, CM-0055 §5)", () => 
       items: { id: string; name: string; joiningDate: string }[];
       hasMore: boolean;
     }>(await options(company.cookie, project));
-    // The Owner's Employee is offered like anyone (ADR CM-0061 §4).
+    // The Owner's Employee is offered like anyone (ADR CM-0062 §4).
     expect(choices.items.map((item) => item.name)).toEqual([
       "Arun Selva Kumar",
       "Devi",
@@ -654,7 +654,7 @@ describe("Employees on a Project's Teams (ADR CM-0038 §2, CM-0055 §5)", () => 
 });
 
 describe("Employees who sign in, on a Project's Teams (ADR CM-0055 §4, §5)", () => {
-  it("moves their sign-in with them (ADR CM-0061: no Team Members section)", async () => {
+  it("moves their sign-in with them (ADR CM-0062: no Team Members section)", async () => {
     const company = await ownerWithCompany();
     const project = await addProject(company.workspaceId, company.userId);
     const engineerRole = await seededRoleId(

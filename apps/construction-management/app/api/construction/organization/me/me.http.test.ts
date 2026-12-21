@@ -154,7 +154,7 @@ describe("POST /api/construction/organization/me/profile/update", () => {
       aadhaar: "XXXXXXXX2346",
     });
     expect(JSON.stringify(audit)).not.toContain("234123412346");
-    // Their Employee follows, so the two never disagree (ADR CM-0061 §2).
+    // Their Employee follows, so the two never disagree (ADR CM-0062 §2).
     await expect(
       prisma.constructionLabourEmployee.findUniqueOrThrow({
         where: { id: employeeId },
@@ -372,7 +372,7 @@ describe("My Profile photo in storage", () => {
     expect(row.photoKey).toMatch(
       new RegExp(`^companies/${workspaceId}/member-photos/`),
     );
-    // Their Employee has a copy of its own (ADR CM-0061 §2).
+    // Their Employee has a copy of its own (ADR CM-0062 §2).
     const files = await prisma.constructionOrganizationStoredFile.findMany({
       where: { workspaceId, deletedAt: null },
       select: { kind: true, bytes: true, createdBy: true },

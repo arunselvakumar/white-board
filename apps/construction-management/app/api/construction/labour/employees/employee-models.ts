@@ -47,7 +47,7 @@ const SignInResponseModel = z
     memberType: z
       .enum(MEMBER_TYPES)
       .describe(
-        "Normal, or HRMS: uses HRMS only and counts on the plan's HRMS Team Members (ADR CM-0061 §2).",
+        "Normal, or HRMS: uses HRMS only and counts on the plan's HRMS Team Members (ADR CM-0062 §2).",
       ),
     invitePath: z
       .string()
@@ -57,7 +57,7 @@ const SignInResponseModel = z
       ),
   })
   .describe(
-    "How they sign in: their mobile or email, with a password or by invitation, on their Role (ADR CM-0061 §2).",
+    "How they sign in: their mobile or email, with a password or by invitation, on their Role (ADR CM-0062 §2).",
   );
 
 export const ConstructionLabourEmployeeResponseModel = z.object({
@@ -127,7 +127,7 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
   isOwner: z
     .boolean()
     .describe(
-      "The Owner's Employee, on the Owner Role (ADR CM-0061 §4): only the Owner edits it; it cannot be deleted, made Inactive, lose its sign-in or change Role.",
+      "The Owner's Employee, on the Owner Role (ADR CM-0062 §4): only the Owner edits it; it cannot be deleted, made Inactive, lose its sign-in or change Role.",
     ),
   signIn: SignInResponseModel.nullable().describe(
     "Null when they do not sign in.",
@@ -225,7 +225,7 @@ const SignInRequestModel = z
       .enum(SIGN_IN_METHODS)
       .optional()
       .describe(
-        "How a new sign-in starts (ADR CM-0061 §2), `password` when left out: `password` sets a first password; `invite` sends an invitation (400 MEMBER_EMAIL_REQUIRED when nothing can carry it). Ignored for an Employee who already signs in.",
+        "How a new sign-in starts (ADR CM-0062 §2), `password` when left out: `password` sets a first password; `invite` sends an invitation (400 MEMBER_EMAIL_REQUIRED when nothing can carry it). Ignored for an Employee who already signs in.",
       ),
     password: z
       .string()
@@ -244,7 +244,7 @@ const SignInRequestModel = z
       ),
   })
   .describe(
-    "Can sign in (ADR CM-0061 §2): on needs a mobile or an email (400 MEMBER_CONTACT_REQUIRED); off removes their sign-in. Omit on update to keep it as it is.",
+    "Can sign in (ADR CM-0062 §2): on needs a mobile or an email (400 MEMBER_CONTACT_REQUIRED); off removes their sign-in. Omit on update to keep it as it is.",
   );
 
 /** The fields Add and Edit share. */

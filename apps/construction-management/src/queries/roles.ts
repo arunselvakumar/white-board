@@ -13,7 +13,7 @@ import { apiJson } from "./http";
 /**
  * A Role: a named Permission Matrix given to Employees (ADR CM-0030 §1).
  * `isOwner` marks the Owner Role, which is never offered and cannot be
- * changed (ADR CM-0061 §3).
+ * changed (ADR CM-0062 §3).
  */
 export type Role = ConstructionOrganizationRoleResponseModel;
 

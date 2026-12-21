@@ -103,7 +103,7 @@ export function inquiryQuery(id: string) {
   });
 }
 
-/** Team Members, Wings, stages, Lead Sources and Lost Reasons on the Project. */
+/** Team Members, stages, Lead Sources and Lost Reasons on the Project. */
 export function inquiryFormOptionsQuery(projectId: string) {
   const params = new URLSearchParams({ projectId });
   return queryOptions({
@@ -271,8 +271,6 @@ export function useInquiryTaskCommand(id: string) {
 export type CloseInquiryInput =
   | {
       kind: "convert";
-      unitId: string;
-      bookingDate: string | null;
       expectedUpdatedAt: string;
     }
   | {
@@ -282,7 +280,7 @@ export type CloseInquiryInput =
       expectedUpdatedAt: string;
     };
 
-/** Close as Converted (books the unit) or Lost; refreshes inquiries and bookings. */
+/** Close as Converted or Lost; refreshes inquiries and the sales dashboard. */
 export function useCloseInquiry(id: string) {
   const client = useQueryClient();
   return useMutation({

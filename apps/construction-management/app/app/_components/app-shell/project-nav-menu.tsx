@@ -33,7 +33,6 @@ import { ProjectAvatar } from "@/app/app/_components/projects/project-avatar";
 import { PROJECT_MODULE_ICONS } from "@/app/app/_components/projects/project-module-icons";
 import { useEquipmentNavLinks } from "@/app/app/_components/site-work/equipment/equipment-nav";
 import { EQUIPMENT_TABS } from "@/app/app/_components/site-work/equipment/equipment-tabs";
-import { bookingsNavLinks } from "@/app/app/_components/sales/bookings/bookings-nav";
 import { useInquiryNavLinks } from "@/app/app/_components/sales/inquiries/inquiry-nav";
 import { INQUIRY_TABS } from "@/app/app/_components/sales/inquiries/inquiry-tabs";
 import type { AppHref } from "@/lib/page-href";
@@ -55,7 +54,6 @@ import {
 } from "@/app/app/_components/app-shell/submenu-row";
 import type { ProjectModuleKey } from "@/src/projects/domain/project-modules";
 import { projectTypeLabel } from "@/src/projects/domain/project-type";
-import { BOOKINGS_TABS } from "@/src/queries/sales-units";
 import { QueryHttpError } from "@/src/queries/http";
 import { projectHomeQuery } from "@/src/queries/project-home";
 import { projectQuery } from "@/src/queries/projects";
@@ -108,8 +106,6 @@ function submenuLabels(key: ProjectModuleKey): readonly { label: string }[] {
       return MATERIALS_TABS;
     case "equipment_usage":
       return EQUIPMENT_TABS;
-    case "bookings":
-      return BOOKINGS_TABS;
     case "inquiries":
       return INQUIRY_TABS;
     default:
@@ -306,8 +302,6 @@ function ProjectNavEntry(props: EntryProps) {
       return <MaterialsEntry {...props} />;
     case "equipment_usage":
       return <EquipmentEntry {...props} />;
-    case "bookings":
-      return <BookingsEntry {...props} />;
     case "inquiries":
       return <InquiriesEntry {...props} />;
     default:
@@ -469,20 +463,5 @@ function ProjectNavItem({
         </CollapsibleContent>
       </Collapsible>
     </SidebarMenuItem>
-  );
-}
-
-// Bookings' tabs: Units and Bookings.
-function BookingsEntry(props: EntryProps) {
-  const [open, setOpen] = useSubmenuOpen(props);
-  return (
-    <ProjectNavItem
-      {...props}
-      submenu={{
-        open,
-        onOpenChange: setOpen,
-        links: bookingsNavLinks(props.projectId),
-      }}
-    />
   );
 }

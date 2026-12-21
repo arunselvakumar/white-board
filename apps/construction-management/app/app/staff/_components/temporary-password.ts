@@ -11,7 +11,7 @@ export const temporaryPassword = z
 
 /**
  * What they can sign in with, in words: "their mobile or email" when they
- * have both (ADR CM-0061 §2).
+ * have both (ADR CM-0062 §2).
  */
 export function signInWays(contact: {
   mobile: string | null;

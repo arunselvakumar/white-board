@@ -49,7 +49,7 @@ companyTest.describe("Company ownership and deletion", () => {
       await expect(dialog).toHaveCount(0);
 
       // The Owner Role moves with ownership; the old Owner's Employee
-      // takes their sign-in's Role (ADR CM-0061 §4).
+      // takes their sign-in's Role (ADR CM-0062 §4).
       const employees = new EmployeesPage(page);
       await employees.goto();
       await expect(employees.row(member.name)).toContainText("Owner");

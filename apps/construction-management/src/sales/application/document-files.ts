@@ -38,7 +38,7 @@ import {
 // Ports (Prisma in `infrastructure/document-files-store`)
 // ---------------------------------------------------------------------------
 
-/** Finds a live inquiry or booking of the Company. */
+/** Finds a live inquiry of the Company. */
 export type SalesDocumentLocator = {
   locate(
     workspaceId: string,
@@ -139,7 +139,6 @@ export function salesDocumentRights(
   const { menu } = SALES_DOCUMENTS[document.type];
   const scope = { projectId: document.projectId };
   const seen =
-    document.scopeMemberIds == null ||
     can(access, menu, "view_all", scope) ||
     document.createdBy === access.userId ||
     (viewerMemberId != null &&
@@ -182,10 +181,9 @@ export const salesThumbnailNotFound = () =>
   notFound("THUMBNAIL_NOT_FOUND", "This file has no thumbnail.");
 
 /**
- * The files of inquiries and bookings (ADR CM-0022 §3, §7), built like the
- * tracking document files (CM-0019 §11) with a role per file: an
- * inquiry's Visiting Card (one image) and photos, a booking's Booking Form
- * (one PDF or image) and photos; 25 MB a file. A file that does not see
+ * The files of inquiries (ADR CM-0022 §3), built like the tracking
+ * document files (CM-0019 §11) with a role per file: an inquiry's
+ * Visiting Card (one image) and photos; 25 MB a file. A file that does not see
  * its document (404 `<DOCUMENT>_NOT_FOUND`), View all scoping included,
  * gets nothing. Sales files are personal data, so — unlike every other
  * attachment — they never join the Project Gallery.
@@ -224,7 +222,7 @@ export class SalesDocumentFiles {
     );
     if (document == null) throw salesDocumentNotFound(type);
     const memberId =
-      document.scopeMemberIds == null || viewer.role === "owner"
+      viewer.role === "owner"
         ? null
         : await this.people.memberIdOfUser(
             viewer.workspaceId,

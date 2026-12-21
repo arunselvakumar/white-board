@@ -69,7 +69,7 @@ function assertPassword(password: string): void {
 
 /**
  * 400 `OWNER_ROLE` on the Role field: the Owner Role is held only by the
- * Owner's Employee and moves only by ownership transfer (ADR CM-0061 §3).
+ * Owner's Employee and moves only by ownership transfer (ADR CM-0062 §3).
  */
 export function ownerRoleRefused(): DomainError {
   return new DomainError(
@@ -99,7 +99,7 @@ export type TeamMemberInvited = {
 /**
  * Sign-in memberships (CM-108): every one belongs to an Employee, which
  * makes, changes and removes it through the sign-in composition
- * (`src/composition/employee-sign-ins`, ADR CM-0061). Access is checked by
+ * (`src/composition/employee-sign-ins`, ADR CM-0062). Access is checked by
  * the Employee routes first.
  */
 export class TeamMemberHandlers {
@@ -235,7 +235,7 @@ export class TeamMemberHandlers {
   }
 
   /**
-   * A new sign-in (ADR CM-0030 §6, CM-0061 §2). Joining Pending with an
+   * A new sign-in (ADR CM-0030 §6, CM-0062 §2). Joining Pending with an
    * invite link; then one of three outcomes:
    *
    * - `password`: the sign-in account is made and the member is Active at
@@ -320,7 +320,7 @@ export class TeamMemberHandlers {
   /**
    * A member without a User gets one with `password` (ADR CM-0030 §3, §6):
    * made with their mobile and email, either of which signs them in (ADR
-   * CM-0061 §2), added to the Company and linked, so they are Active. When
+   * CM-0062 §2), added to the Company and linked, so they are Active. When
    * a User already has their mobile or email, the password is ignored and
    * the member stays (or is again) a Join Request, invited when there is an
    * email.
@@ -402,7 +402,7 @@ export class TeamMemberHandlers {
           ? member.details.pan
           : input.details.pan,
     });
-    // A mobile signs them in whatever the SMS switch (ADR CM-0053, CM-0061
+    // A mobile signs them in whatever the SMS switch (ADR CM-0053, CM-0062
     // §2): a new one moves their sign-in with it. A mobile cleared leaves
     // the account as it is; they still sign in with their email.
     const moveSignIn =

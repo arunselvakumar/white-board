@@ -172,7 +172,7 @@ describe("Project Resources (CM-406)", () => {
     ]);
 
     const empty = await json<Resources>(await read(company.cookie, project));
-    // Team Members went with Office Staff (ADR CM-0061 §1).
+    // Team Members went with Office Staff (ADR CM-0062 §1).
     expect(empty).not.toHaveProperty("teamMembers");
     expect(empty).toMatchObject({ employees: { total: 0 } });
     expect(empty.contractors).toEqual([]);

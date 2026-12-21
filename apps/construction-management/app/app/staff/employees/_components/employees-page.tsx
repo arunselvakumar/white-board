@@ -589,7 +589,7 @@ function EmployeeRows({
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="w-44">
                       {/* Only the Owner edits the Owner's Employee, which is
-                          never made Inactive or deleted (ADR CM-0061 §4). */}
+                          never made Inactive or deleted (ADR CM-0062 §4). */}
                       {actions.update &&
                       (!employee.isOwner || role === "owner") ? (
                         <DropdownMenuItem

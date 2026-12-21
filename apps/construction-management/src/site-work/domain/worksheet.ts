@@ -175,9 +175,8 @@ export type WorksheetFacts = {
   unit: { id: string; disabled: boolean } | null;
   materials: ReadonlyMap<string, WorksheetMaterialFacts>;
   /**
-   * Whether the Project has any place to pick (a Wing, an assigned Amenity
-   * or Common Development, or a Location). Without one, Location is
-   * optional even when its section is shown.
+   * Whether the Project has any Location to pick. Without one, Location
+   * is optional even when its section is shown.
    */
   placesOffered: boolean;
 };

@@ -24,45 +24,26 @@ export const PURCHASE_REQUESTS_PATH =
 const approvalStatus = z.enum(APPROVAL_STATUSES);
 const orderStatus = z.enum(ORDER_STATUSES);
 const locationType = z.enum(
-  LOCATION_TYPES.map((item) => item.key) as [
-    "wing",
-    "amenity",
-    "common_development",
-    "location",
-  ],
+  LOCATION_TYPES.map((item) => item.key) as ["location"],
 );
 /** A quantity as a decimal string, at most three decimals. */
 const quantity = z.string().trim().min(1).max(20);
 const text = z.string().max(APPROVAL_LIMITS.maxTextLength);
 
 /**
- * A place on the Project (`LocationRef`): a Wing with any Floors
- * and Units, an Amenity, a Common Development, or a Location. Checked
+ * A place on the Project (`LocationRef`): one of its Locations. Checked
  * against the Project on save.
  */
 export const ConstructionProcurementSiteLocationModel = z.object({
   type: locationType,
-  wingId: z.uuid().nullable().optional(),
-  floorIds: z.array(z.uuid()).max(200).optional(),
-  unitIds: z.array(z.uuid()).max(5000).optional(),
-  developmentId: z.uuid().nullable().optional(),
   locationId: z.uuid().nullable().optional(),
 });
 
 /** The stored LocationRef. */
-export const ConstructionProcurementSiteLocationResponseModel = z.union([
-  z.object({
-    type: z.literal("wing"),
-    wingId: z.uuid(),
-    floorIds: z.array(z.uuid()),
-    unitIds: z.array(z.uuid()),
-  }),
-  z.object({
-    type: z.enum(["amenity", "common_development"]),
-    developmentId: z.uuid(),
-  }),
-  z.object({ type: z.literal("location"), locationId: z.uuid() }),
-]);
+export const ConstructionProcurementSiteLocationResponseModel = z.object({
+  type: z.literal("location"),
+  locationId: z.uuid(),
+});
 
 const PurchaseRequestBody = z.object({
   /** `YYYY-MM-DD`, not after today; the back-dated limit applies. */
@@ -314,12 +295,7 @@ export function toPurchaseRequestResponse(
     number: pr.number,
     requestDate: pr.requestDate,
     requiredDate: pr.requiredDate,
-    siteLocation:
-      pr.siteLocation == null
-        ? null
-        : (pr.siteLocation as z.infer<
-            typeof ConstructionProcurementSiteLocationResponseModel
-          >),
+    siteLocation: pr.siteLocation ?? null,
     remark: pr.remark,
     separateRemarks: pr.separateRemarks,
     commonRemark: pr.commonRemark,

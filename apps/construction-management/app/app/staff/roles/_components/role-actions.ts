@@ -3,7 +3,7 @@
  * read it on the server and hide the rest; the routes check again.
  */
 export type RoleActions = {
-  /** Read on `organization.roles` or on the "Role Management" key (`organization.team_members`), as `GET /roles` allows (ADR CM-0061 §1). */
+  /** Read on `organization.roles` or on the "Role Management" key (`organization.team_members`), as `GET /roles` allows (ADR CM-0062 §1). */
   read: boolean;
   create: boolean;
   update: boolean;

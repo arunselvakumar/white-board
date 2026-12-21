@@ -110,14 +110,6 @@ describe("Sales document files (CM-1003)", () => {
       code: "DOCUMENT_FILES_LIMIT",
       details: { role: "visiting_card" },
     });
-    const form = await startSalesUpload(
-      "inquiry",
-      ctx.inquiryId,
-      "booking_form",
-      "form.pdf",
-      SALES_PDF.byteLength,
-    );
-    expect((await json<ErrorBody>(form)).code).toBe("FILE_ROLE_NOT_ALLOWED");
     const pdfCard = await startSalesUpload(
       "inquiry",
       ctx.inquiryId,

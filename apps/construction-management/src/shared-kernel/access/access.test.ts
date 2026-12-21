@@ -60,8 +60,9 @@ describe("the menu catalogue", () => {
         ).length;
     }
     expect(counts).toEqual({
-      // M6 (ADR CM-0016): Reject on two menus, Site Diary (5), Hindrance Register (6).
-      project_management: 127,
+      // M6 (ADR CM-0016): Reject on two menus, Site Diary (5), Hindrance
+      // Register (6); − Booking Details (7) and Create Wing (4) (ADR CM-0061).
+      project_management: 116,
       // Dashboard (2), Visits (6), Follow-ups (6), Companies (6), Team (2)
       // (ADR CM-0040 §2).
       marketing: 22,
@@ -73,8 +74,9 @@ describe("the menu catalogue", () => {
       // Financial (ADR CM-0032) − Designations CRUD (ADR CM-0033) − the 23
       // cells of Human Resources (ADR CM-0034) + Labour Categories CRUD back
       // from Human Resources (ADR CM-0035) − Departments CRUD (ADR CM-0048)
-      // − Master Records (1), which nothing read (ADR CM-0059).
-      master_records: 77,
+      // − Master Records (1), which nothing read (ADR CM-0059) − Amenities
+      // and Common Development CRUD (ADR CM-0061).
+      master_records: 69,
       central_store: 20,
       // Staff (5), Role Management (4), Employees (5) and Vendors (5), out of
       // Master records (ADR CM-0034, CM-0035, CM-0055).

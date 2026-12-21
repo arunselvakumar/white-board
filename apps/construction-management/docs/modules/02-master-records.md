@@ -1,5 +1,7 @@
 # 02 — Master Records
 
+> **Amenities and Common Developments were removed by [ADR CM-0061](../adr/CM-0061-remove-wings-and-amenities.md) (2026-12-21)**, with Masters → Amenities and Common Developments, their seed list and the `masters.amenities` and `masters.common_developments` menus. The legacy sections below still describe them as BuildControl has them.
+
 > **Since [ADR CM-0055](../adr/CM-0055-employees-replace-labours-and-site-engineers.md) (2026-11-27):** Labours and Site Engineers are one **Employee** record (Human Resources → Staff → Employees), told apart by their Role and its Department. Wherever this spec says Labour, Labourer, Supervisor or Site Engineer for a person, read Employee; the rules (wages, attendance, Check-In, transfers, ledger) apply to every Employee. The ADR wins where they differ.
 
 Master Records are the reference lists every other module picks from: the Work Types work is booked against; the parties the company pays or bills (Contractors, Suppliers, labour-supply Vendors, Labours, Other Parties); Equipment; the company's own Bank and Cash accounts; Materials with their category, unit, rate, GST and HSN; and small lookup lists (Measurement Units, Labour Categories, Payment Categories, Issue Categories, Amenities and Common Developments, Tags, Terms & Conditions, Lead Sources, Funnel statuses).

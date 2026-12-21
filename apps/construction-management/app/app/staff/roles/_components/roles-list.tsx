@@ -153,7 +153,7 @@ function RoleRow({
           >
             {actions.update && !role.isOwner ? "Edit" : "View"}
           </DropdownMenuItem>
-          {/* The Owner Role is fixed and has no matrix to copy (ADR CM-0061 §3). */}
+          {/* The Owner Role is fixed and has no matrix to copy (ADR CM-0062 §3). */}
           {actions.create && !role.isOwner ? (
             <DropdownMenuItem onClick={onDuplicate}>Duplicate</DropdownMenuItem>
           ) : null}

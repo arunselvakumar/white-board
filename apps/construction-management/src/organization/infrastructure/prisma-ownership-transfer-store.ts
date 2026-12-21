@@ -8,7 +8,7 @@ import type { PrismaRoleRepository } from "./prisma-role-repository";
 import type { PrismaTeamMemberRepository } from "./prisma-team-member-repository";
 
 /**
- * Moves the Employees of memberships to Roles inside `tx` (ADR CM-0061 §4).
+ * Moves the Employees of memberships to Roles inside `tx` (ADR CM-0062 §4).
  * The labour context writes them; the composition root hands it over.
  */
 export type EmployeeRoleWriter = (
@@ -24,7 +24,7 @@ export type EmployeeRoleWriter = (
 /**
  * Transfer ownership in one transaction (CM-907): both Team Members, the
  * Role made for the old Owner when the Company has no Admin Role, both
- * Employees' Roles (ADR CM-0061 §4), the `owner` ↔ `member` roles in
+ * Employees' Roles (ADR CM-0062 §4), the `owner` ↔ `member` roles in
  * `identity.workspace_members`, and the audit.
  */
 export class PrismaOwnershipTransferStore implements OwnershipTransferStore {

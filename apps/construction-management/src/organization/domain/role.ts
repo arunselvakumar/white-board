@@ -48,7 +48,7 @@ export type RoleProps = {
   /** Copied from `seeds/roles.json` when the Company was created. */
   isSeed: boolean;
   /**
-   * The Owner Role (ADR CM-0061 §3): one per Company, under Management,
+   * The Owner Role (ADR CM-0062 §3): one per Company, under Management,
    * held only by the Owner's Employee. Its name, Department and (empty)
    * matrix never change and it is never deleted; the Owner's access comes
    * from being the Owner, not from it.
@@ -154,7 +154,7 @@ export class Role {
    * is left out; `null` takes the Role out of it) and the whole matrix. 400
    * `ROLE_DEFAULT_NAME_LOCKED` when the name of a default Role changes; 409
    * `ROLE_OWNER_LOCKED` when the Owner Role's name, Department or matrix
-   * would change (only its description may, ADR CM-0061 §3).
+   * would change (only its description may, ADR CM-0062 §3).
    */
   update(input: {
     name: string;

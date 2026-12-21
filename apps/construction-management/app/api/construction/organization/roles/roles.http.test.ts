@@ -87,7 +87,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("lists the seed Roles and the Owner Role by name, with how many Employees are on each (ADR CM-0061)", async () => {
+  it("lists the seed Roles and the Owner Role by name, with how many Employees are on each (ADR CM-0062)", async () => {
     const owner = await ownerWithCompany();
     await memberWith(owner, {});
     const roles = await list(owner.cookie);
@@ -376,7 +376,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     });
   });
 
-  it("locks the Owner Role: no rename, no other Department, no cells, never deleted (ADR CM-0061 §3)", async () => {
+  it("locks the Owner Role: no rename, no other Department, no cells, never deleted (ADR CM-0062 §3)", async () => {
     const owner = await ownerWithCompany();
     const roles = await list(owner.cookie);
     const ownerRole = roles.find((role) => role.isOwner);

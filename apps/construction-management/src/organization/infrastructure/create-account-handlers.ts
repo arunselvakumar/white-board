@@ -1,7 +1,7 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
 
 // The composition root is wiring, not another context: it hands this
-// factory the labour context's Employee reads and writes (ADR CM-0061).
+// factory the labour context's Employee reads and writes (ADR CM-0062).
 // eslint-disable-next-line no-restricted-imports
 import {
   employeeRoleWriter,

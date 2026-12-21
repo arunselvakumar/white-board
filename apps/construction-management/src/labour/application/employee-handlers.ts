@@ -130,7 +130,7 @@ export function employeeRoleNotFound(): DomainError {
 
 /**
  * 400 `OWNER_ROLE` on the Role field: the Owner Role is held only by the
- * Owner's Employee and moves only by ownership transfer (ADR CM-0061 §3).
+ * Owner's Employee and moves only by ownership transfer (ADR CM-0062 §3).
  */
 export function ownerRoleRefused(): DomainError {
   return new DomainError(
@@ -140,7 +140,7 @@ export function ownerRoleRefused(): DomainError {
   );
 }
 
-/** 403 `OWNER_EMPLOYEE`: what nobody, or nobody but the Owner, may do to the Owner's Employee (ADR CM-0061 §4). */
+/** 403 `OWNER_EMPLOYEE`: what nobody, or nobody but the Owner, may do to the Owner's Employee (ADR CM-0062 §4). */
 export function ownerEmployeeRefused(
   message = "Only the Owner edits the Owner's Employee.",
 ): DomainError {
@@ -255,7 +255,7 @@ export class EmployeeHandlers {
   }
 
   /**
-   * Whether this is the Owner's Employee: on the Owner Role (ADR CM-0061
+   * Whether this is the Owner's Employee: on the Owner Role (ADR CM-0062
    * §4). A deleted Role is not the Owner's.
    */
   async isOwnersEmployee(
@@ -270,7 +270,7 @@ export class EmployeeHandlers {
 
   /**
    * 403 `OWNER_EMPLOYEE` unless the caller is the Owner, for the Owner's
-   * Employee (ADR CM-0061 §4); `always` refuses the Owner too (delete,
+   * Employee (ADR CM-0062 §4); `always` refuses the Owner too (delete,
    * Inactive, sign-in off). Other Employees pass.
    */
   async assertMayChange(
@@ -547,7 +547,7 @@ export class EmployeeHandlers {
         reportsToId: kept("reportsToId", patch.reportsToId),
       },
       today,
-      // The Owner's Employee starts on ₹0 and may stay there (ADR CM-0061 §4).
+      // The Owner's Employee starts on ₹0 and may stay there (ADR CM-0062 §4).
       { zeroWage: ownersEmployee },
     );
     // Only Projects newly ticked must be live; a deleted one can be unticked.
@@ -688,7 +688,7 @@ export class EmployeeHandlers {
 
   /**
    * Active or Inactive. 403 `OWNER_EMPLOYEE` for the Owner's Employee:
-   * nobody makes it Inactive, and only the Owner touches it (ADR CM-0061
+   * nobody makes it Inactive, and only the Owner touches it (ADR CM-0062
    * §4).
    */
   async setActive(input: {
@@ -733,7 +733,7 @@ export class EmployeeHandlers {
    * attendance or wage payment exists (409 `EMPLOYEE_HAS_RECORDS`). The
    * opening entry is reversed. Returns the sign-in membership they had,
    * for the caller to remove. 403 `OWNER_EMPLOYEE` for the Owner's
-   * Employee, which is never deleted (ADR CM-0061 §4).
+   * Employee, which is never deleted (ADR CM-0062 §4).
    */
   async delete(input: {
     workspaceId: string;

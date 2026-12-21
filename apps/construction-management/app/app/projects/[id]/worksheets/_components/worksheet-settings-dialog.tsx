@@ -32,7 +32,7 @@ import {
 import { SettingsListSkeleton } from "@/app/app/_components/site-work/site-work-skeletons";
 
 const TOGGLES = [
-  { key: "showLocation", label: "Location Type" },
+  { key: "showLocation", label: "Location" },
   { key: "showWorkType", label: "Work Type" },
   { key: "showApproxWorkDone", label: "Approx Work Done" },
   { key: "showLabour", label: "Labour Details" },

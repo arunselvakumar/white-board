@@ -1,6 +1,6 @@
 # 01 — Organization, Identity & Access
 
-> **Since [ADR CM-0061](../adr/CM-0061-office-staff-become-employees.md) (2026-12-21):** there is no Office Staff page. Everyone the Company employs, office people and the Owner included, is an **Employee**; a Team Member is only an Employee's sign-in, made and changed on the Employee's Sign-in card (mobile or email; a password or an invitation; Member Type). The Owner is an Employee on the fixed **Owner** Role under the system Department **Management**. Wherever this spec says Office Staff, Staff (for a person), Add Staff or Edit Staff, read Employee, Add Employee or the Employee's page. The ADR wins where they differ.
+> **Since [ADR CM-0062](../adr/CM-0062-office-staff-become-employees.md) (2026-12-21):** there is no Office Staff page. Everyone the Company employs, office people and the Owner included, is an **Employee**; a Team Member is only an Employee's sign-in, made and changed on the Employee's Sign-in card (mobile or email; a password or an invitation; Member Type). The Owner is an Employee on the fixed **Owner** Role under the system Department **Management**. Wherever this spec says Office Staff, Staff (for a person), Add Staff or Edit Staff, read Employee, Add Employee or the Employee's page. The ADR wins where they differ.
 
 > **Since [ADR CM-0055](../adr/CM-0055-employees-replace-labours-and-site-engineers.md) (2026-11-27):** Labours and Site Engineers are one **Employee** record (Human Resources → Staff → Employees), told apart by their Role and its Department. Wherever this spec says Labour, Labourer, Supervisor or Site Engineer for a person, read Employee; the rules (wages, attendance, Check-In, transfers, ledger) apply to every Employee. The ADR wins where they differ.
 
@@ -683,7 +683,7 @@ Dashboard, Wings, Create Location, Project Drawings, Testing Report, Equipment U
 - **Financial on Staff** still guards the money: without it responses carry null amounts, and the API ignores the sent type and amounts (the type picks which amount applies). Working hours and weekly holidays are not money and need only update.
 - Still separate from HRMS: the salary run and payslips read the HRMS salary set-up.
 
-## Decisions for the build — Office Staff become Employees (ADR CM-0061)
+## Decisions for the build — Office Staff become Employees (ADR CM-0062)
 
 - **One list.** `/app/staff/office-staff` (list, `/new`, `/<id>`) and the `/app/masters/team-members` redirect are gone, with no redirect. Human Resources → Staff lists Employees, Vendor, Grades and Role Management. The Permission Matrix key `organization.team_members` stays and is labelled Role Management; it opens Role Management only.
 - **The Sign-in card** on Add and Edit Employee: **Can sign in** (off by default), then **Set a password** or **Invite them**, and **Member Type** (Normal or HRMS only). They sign in with their mobile or their email. The form checks what the API checks: a mobile or an email (`MEMBER_CONTACT_REQUIRED`, on Mobile), a password with Set a password (`PASSWORD_REQUIRED`), an email with Invite them (`MEMBER_EMAIL_REQUIRED`, on Email). After Add with Invite them the page says "<name> is invited" with **Share invite link**; while Joining Pending the Employee's page has **Share invite link** and **Resend invite** (`POST /api/construction/labour/employees/{id}/resend-invite`).

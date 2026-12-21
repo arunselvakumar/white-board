@@ -45,7 +45,7 @@ describe("Transfer ownership (CM-907)", () => {
     expect(refused.status).toBe(StatusCodes.FORBIDDEN);
   });
 
-  it("lists the active, joined Employees who sign in, other than the Owner (ADR CM-0061 §4)", async () => {
+  it("lists the active, joined Employees who sign in, other than the Owner (ADR CM-0062 §4)", async () => {
     const owner = await ownerWithCompany();
     const member = await memberWith(owner, {});
     // An Inactive Employee is not offered.
@@ -106,7 +106,7 @@ describe("Transfer ownership (CM-907)", () => {
     expect(oldOwner.role).toMatchObject({ name: "Admin", isSeed: true });
 
     // The Owner Role moves with the Company; the old Owner's Employee takes
-    // the Role their sign-in got (ADR CM-0061 §4).
+    // the Role their sign-in got (ADR CM-0062 §4).
     const employeeOf = (teamMemberId: string) =>
       prisma.constructionLabourEmployee.findFirstOrThrow({
         where: { teamMemberId, deletedAt: null },

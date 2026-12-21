@@ -33,7 +33,7 @@ export const GRADES_PATH = `${STAFF_AREA_PATH}/grades`;
 export const ROLES_PATH = `${STAFF_AREA_PATH}/roles`;
 
 /**
- * The Staff group of Human Resources (ADR CM-0034, CM-0055, CM-0061), in
+ * The Staff group of Human Resources (ADR CM-0034, CM-0055, CM-0062), in
  * menu order: your Employees (everyone the Company employs, the Owner and
  * whoever signs in included), the Vendors you hire gangs from, the Grades
  * an Employee may be on (ADR CM-0056), and the Roles that decide what they
@@ -69,7 +69,7 @@ export const STAFF_SECTIONS: readonly StaffSection[] = [
   },
   {
     href: ROLES_PATH,
-    // The Permission Matrix's "Role Management" key opens it too (ADR CM-0061 §1).
+    // The Permission Matrix's "Role Management" key opens it too (ADR CM-0062 §1).
     needs: {
       any: [read("organization.roles"), read("organization.team_members")],
     },
@@ -106,7 +106,7 @@ export function rolePath(id: string): AppHref {
   return pageHref("/app/staff/roles/[id]", { id });
 }
 
-/** "1 Employee", "3 Employees": list totals and Role counts (ADR CM-0061 §1). */
+/** "1 Employee", "3 Employees": list totals and Role counts (ADR CM-0062 §1). */
 export function employeeCount(count: number): string {
   return count === 1 ? "1 Employee" : `${String(count)} Employees`;
 }

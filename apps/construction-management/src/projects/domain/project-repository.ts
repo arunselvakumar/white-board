@@ -54,7 +54,7 @@ export type ProjectCustomFieldLabels = {
 /**
  * Whether records still point at a Project: labours working there, vendors
  * assigned to it, attendance or wage payments on it (M2), its documents
- * (CM-414), Wings, Locations, drawings and testing reports (M4). The seed
+ * (CM-414), Locations, drawings and testing reports (M4). The seed
  * albums and testing items alone do not count. A Project in use cannot be
  * deleted.
  */

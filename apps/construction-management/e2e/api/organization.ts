@@ -61,7 +61,7 @@ export async function createRole(
 export type Member = {
   /** Their sign-in (Team Member) id: what HRMS, Tasks and the like take. */
   id: string;
-  /** The Employee they are (ADR CM-0061 §1). */
+  /** The Employee they are (ADR CM-0062 §1). */
   employeeId: string;
   name: string;
   email: string | null;
@@ -108,7 +108,7 @@ function memberIdOf(created: CreatedEmployee): string {
 }
 
 /**
- * Adds an Employee who can sign in with a password (ADR CM-0061 §2), so
+ * Adds an Employee who can sign in with a password (ADR CM-0062 §2), so
  * they can sign in at once as an active member on `roleId`, on the given
  * Projects.
  */
@@ -156,7 +156,7 @@ export async function addMember(
 
 /**
  * Adds an Employee invited by email without a password: they join through
- * the emailed link (ADR CM-0061 §2).
+ * the emailed link (ADR CM-0062 §2).
  */
 export async function inviteMember(
   api: ApiClient,

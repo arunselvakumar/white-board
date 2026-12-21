@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Controller, useForm, type FieldPath } from "react-hook-form";
@@ -26,7 +25,6 @@ import { useUploadPendingSalesFiles } from "@/app/app/projects/[id]/_components/
 import { QueryHttpError } from "@/src/queries/http";
 import {
   duplicateMatches,
-  inquiryFormOptionsQuery,
   useCreateInquiry,
   type InquiryDetail,
   type InquiryDuplicateMatch,
@@ -54,7 +52,6 @@ const schema = z.object({
     ),
   mobile: z.string().max(40),
   interestType: z.string(),
-  interestedWingId: z.string(),
   interestedUnitType: z
     .string()
     .max(
@@ -75,7 +72,6 @@ const SERVER_FIELDS: Record<string, FieldPath<Values>> = {
   name: "name",
   mobile: "mobile",
   interestType: "interestType",
-  interestedWingId: "interestedWingId",
   interestedUnitType: "interestedUnitType",
   remarks: "remarks",
 };
@@ -84,7 +80,6 @@ const EMPTY: Values = {
   name: "",
   mobile: "",
   interestType: "",
-  interestedWingId: "",
   interestedUnitType: "",
   remarks: "",
   visitingCard: [],
@@ -108,9 +103,6 @@ export function InquiryQuickAddDialog({
   onOpenChange: (open: boolean) => void;
   onCreated?: (inquiry: InquiryDetail) => void;
 }) {
-  const { data: options } = useSuspenseQuery(
-    inquiryFormOptionsQuery(projectId),
-  );
   const router = useRouter();
   const create = useCreateInquiry();
   const uploads = useUploadPendingSalesFiles("inquiry");
@@ -140,7 +132,6 @@ export function InquiryQuickAddDialog({
           name: input.name.trim(),
           mobile: orNull(input.mobile),
           interestType: orNull(input.interestType) as InterestType | null,
-          interestedWingId: orNull(input.interestedWingId),
           interestedUnitType: orNull(input.interestedUnitType),
           remarks: orNull(input.remarks),
           allowDuplicate,
@@ -250,28 +241,6 @@ export function InquiryQuickAddDialog({
                 )}
               />
             </div>
-            {options.wings.length > 0 && (
-              <div className="space-y-1.5">
-                <Label htmlFor="quick-wing">Interested In (Wing)</Label>
-                <Controller
-                  control={form.control}
-                  name="interestedWingId"
-                  render={({ field }) => (
-                    <InquirySelect
-                      id="quick-wing"
-                      value={field.value}
-                      onChange={field.onChange}
-                      noneLabel="Any Wing"
-                      items={options.wings.map((wing) => ({
-                        value: wing.id,
-                        label: wing.name,
-                      }))}
-                    />
-                  )}
-                />
-                <FieldError message={errors.interestedWingId?.message} />
-              </div>
-            )}
             <div className="space-y-1.5">
               <Label htmlFor="quick-unit-type">Unit type</Label>
               <Input

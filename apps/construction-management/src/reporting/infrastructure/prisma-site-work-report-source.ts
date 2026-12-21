@@ -8,7 +8,6 @@ import { DomainError } from "@/src/shared-kernel/domain-error";
 import {
   locationLabel,
   storedLocationRef,
-  type LocationType,
 } from "@/src/shared-kernel/location-ref";
 
 import type { SiteWorkReportSource } from "../application/ports";
@@ -22,13 +21,6 @@ import type { DateRange } from "../domain/report-period";
  * `prismaReportSource`: rows by Company and id, never another context's
  * code, never a write.
  */
-
-const LOCATION_TYPE_LABELS: Record<LocationType, string> = {
-  wing: "Wing",
-  amenity: "Amenity",
-  common_development: "Common Development",
-  location: "Location",
-};
 
 function decimal(value: Prisma.Decimal | null): number | null {
   return value == null ? null : Number(value.toString());
@@ -91,103 +83,31 @@ export function prismaSiteWorkReportSource(
   }
 
   /**
-   * Labels for stored LocationRefs: "Wing A · Floor 1 · Unit 101",
-   * "Amenity · Swimming Pool". Names of removed structure still print.
+   * Labels for stored LocationRefs: "Location · Culvert C3". Names of
+   * removed Locations still print.
    */
   async function locationLabels(
     workspaceId: string,
     stored: readonly unknown[],
-  ): Promise<(value: unknown) => { type: string; label: string } | null> {
-    const refs = stored.map(storedLocationRef);
-    const ids = {
-      wings: new Set<string>(),
-      floors: new Set<string>(),
-      units: new Set<string>(),
-      developments: new Set<string>(),
-      locations: new Set<string>(),
-    };
-    for (const ref of refs) {
-      if (ref == null) continue;
-      switch (ref.type) {
-        case "wing":
-          ids.wings.add(ref.wingId);
-          ref.floorIds.forEach((id) => ids.floors.add(id));
-          ref.unitIds.forEach((id) => ids.units.add(id));
-          break;
-        case "amenity":
-        case "common_development":
-          ids.developments.add(ref.developmentId);
-          break;
-        case "location":
-          ids.locations.add(ref.locationId);
-          break;
-      }
-    }
-    const where = (set: Set<string>) => ({
-      workspaceId,
-      id: { in: [...set] },
-    });
-    const select = { id: true, name: true };
-    const [wings, floors, units, developments, locations] = await Promise.all([
-      ids.wings.size === 0
+  ): Promise<(value: unknown) => string | null> {
+    const ids = uniq(
+      stored.map((value) => storedLocationRef(value)?.locationId),
+    );
+    const locations =
+      ids.length === 0
         ? []
-        : db.constructionProjectsWing.findMany({
-            where: where(ids.wings),
-            select,
-          }),
-      ids.floors.size === 0
-        ? []
-        : db.constructionProjectsFloor.findMany({
-            where: where(ids.floors),
-            select,
-          }),
-      ids.units.size === 0
-        ? []
-        : db.constructionProjectsUnit.findMany({
-            where: where(ids.units),
-            select,
-          }),
-      ids.developments.size === 0
-        ? []
-        : db.constructionMastersDevelopmentType.findMany({
-            where: where(ids.developments),
-            select,
-          }),
-      ids.locations.size === 0
-        ? []
-        : db.constructionProjectsLocation.findMany({
-            where: where(ids.locations),
-            select,
-          }),
-    ]);
-    const by = {
-      wings: names(wings),
-      floors: names(floors),
-      units: names(units),
-      developments: names(developments),
-      locations: names(locations),
-    };
-    const named = (map: Map<string, string>, id: string) =>
-      map.get(id) ?? "Removed";
+        : await db.constructionProjectsLocation.findMany({
+            where: { workspaceId, id: { in: ids } },
+            select: { id: true, name: true },
+          });
+    const by = names(locations);
     return (value) => {
       const ref = storedLocationRef(value);
       if (ref == null) return null;
-      const label =
-        ref.type === "wing"
-          ? locationLabel({
-              type: "wing",
-              wing: named(by.wings, ref.wingId),
-              floors: ref.floorIds.map((id) => named(by.floors, id)),
-              units: ref.unitIds.map((id) => named(by.units, id)),
-            })
-          : locationLabel({
-              type: ref.type,
-              name:
-                ref.type === "location"
-                  ? named(by.locations, ref.locationId)
-                  : named(by.developments, ref.developmentId),
-            });
-      return { type: LOCATION_TYPE_LABELS[ref.type], label };
+      return locationLabel({
+        type: ref.type,
+        name: by.get(ref.locationId) ?? "Removed",
+      });
     };
   }
 
@@ -255,31 +175,27 @@ export function prismaSiteWorkReportSource(
       );
       return {
         contractorName,
-        worksheets: rows.map((row) => {
-          const location = locations(row.siteLocation);
-          return {
-            date: calendarDateFromDb(row.sheetDate),
-            number: row.number,
-            contractor: contractors.get(row.contractorId) ?? "",
-            skilled: row.skilledCount,
-            unskilled: row.unskilledCount,
-            locationType: location?.type ?? null,
-            location: location?.label ?? null,
-            approxWorkQty: row.approxWorkQty?.toString() ?? null,
-            approxWorkUnit:
-              row.approxWorkUnitId == null
-                ? null
-                : (units.get(row.approxWorkUnitId) ?? null),
-            shift: row.shift,
-            photos: photoCounts.get(row.id) ?? 0,
-            materials: row.materials.map((line) => ({
-              name: line.materialName,
-              unit: line.unitName,
-              quantity: line.quantity.toString(),
-            })),
-            remark: row.remark,
-          };
-        }),
+        worksheets: rows.map((row) => ({
+          date: calendarDateFromDb(row.sheetDate),
+          number: row.number,
+          contractor: contractors.get(row.contractorId) ?? "",
+          skilled: row.skilledCount,
+          unskilled: row.unskilledCount,
+          location: locations(row.siteLocation),
+          approxWorkQty: row.approxWorkQty?.toString() ?? null,
+          approxWorkUnit:
+            row.approxWorkUnitId == null
+              ? null
+              : (units.get(row.approxWorkUnitId) ?? null),
+          shift: row.shift,
+          photos: photoCounts.get(row.id) ?? 0,
+          materials: row.materials.map((line) => ({
+            name: line.materialName,
+            unit: line.unitName,
+            quantity: line.quantity.toString(),
+          })),
+          remark: row.remark,
+        })),
       };
     },
 
@@ -366,7 +282,7 @@ export function prismaSiteWorkReportSource(
               row.contractorId == null
                 ? null
                 : (contractors.get(row.contractorId) ?? null),
-            location: locations(row.siteLocation)?.label ?? null,
+            location: locations(row.siteLocation),
             // Rejected sheets are filtered out above.
             approval:
               row.approvalStatus === "rejected"

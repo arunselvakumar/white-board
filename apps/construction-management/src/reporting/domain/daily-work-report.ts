@@ -30,8 +30,6 @@ export type ReportWorksheet = {
   contractor: string;
   skilled: number | null;
   unskilled: number | null;
-  /** "Wing", "Amenity", "Common Development" or "Location"; null when none. */
-  locationType: string | null;
   /** The one-line LocationRef label. */
   location: string | null;
   /** Decimal string; null when not recorded. */
@@ -84,7 +82,6 @@ export function buildDailyWorkReport(input: {
     column("Contractor", "text", 18),
     column("Skilled", "count"),
     column("Unskilled", "count", 8),
-    column("Location type", "text", 11),
     column("Location", "text", 18),
     column("Approx work done", "text", 12),
     column("Shift", "text", 8),
@@ -101,7 +98,6 @@ export function buildDailyWorkReport(input: {
     sheet.contractor,
     sheet.skilled ?? 0,
     sheet.unskilled ?? 0,
-    sheet.locationType,
     sheet.location,
     approxWork(sheet),
     REPORT_SHIFT_LABELS[sheet.shift],

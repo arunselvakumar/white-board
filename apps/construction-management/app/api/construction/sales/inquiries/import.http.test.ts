@@ -7,7 +7,7 @@ import type { Flag } from "@/src/shared-kernel/access";
 import { addDays, todayIn } from "@/src/shared-kernel/calendar-date";
 import { newId } from "@/src/shared-kernel/ids";
 import { actAs, addMember, newCompany } from "@/test/companies";
-import { salesLists, salesProject, salesWing } from "@/test/sales";
+import { salesLists, salesProject } from "@/test/sales";
 import { sharedAssign } from "@/test/site-work";
 
 import { GET as sample } from "./import-sample/route";
@@ -32,7 +32,6 @@ const HEADERS = [
   "Address",
   "Occupation",
   "Interest Type",
-  "Interested In Wing",
   "Unit type",
   "Lead Source",
   "Funnel Stage",
@@ -70,7 +69,6 @@ async function setup() {
   const owner = { userId: by, workspaceId: ws, role: "owner" as const };
   const projectId = await salesProject(ws, by);
   const lists = await salesLists(projectId);
-  await salesWing(ws, projectId, by, { name: "A Wing" });
   const seller = await addMember(ws, by, {
     "sales.inquiries": ["read", "notification"],
   });
@@ -115,7 +113,6 @@ describe("Inquiry import (CM-1007, CM-0022 §9)", () => {
           Mobile: "98450 11111",
           Email: "anand@example.com",
           "Interest Type": "hot",
-          "Interested In Wing": "a wing",
           "Unit type": "2BHK",
           "Lead Source": "walk-in",
           "Funnel Stage": "Site Visit",
@@ -191,7 +188,6 @@ describe("Inquiry import (CM-1007, CM-0022 §9)", () => {
         row({ "Name*": "Bad source", "Lead Source": "Newspaper" }),
         row({ "Name*": "Disabled source", "Lead Source": "Hoarding" }),
         row({ "Name*": "Bad stage", "Funnel Stage": "Booked" }),
-        row({ "Name*": "Bad wing", "Interested In Wing": "Z Wing" }),
         row({ "Name*": "Nobody", Assignee: "Somebody Else" }),
         row({ "Name*": "Future", "Inquiry Date": addDays(TODAY, 3) }),
         row({ "Name*": "Bad date", "Inquiry Date": "31-31-2026" }),
@@ -209,11 +205,10 @@ describe("Inquiry import (CM-1007, CM-0022 §9)", () => {
       [5, "Lead Source"],
       [6, "Lead Source"],
       [7, "Funnel Stage"],
-      [8, "Interested In Wing"],
-      [9, "Assignee"],
+      [8, "Assignee"],
+      [9, "Inquiry Date"],
       [10, "Inquiry Date"],
-      [11, "Inquiry Date"],
-      [12, "Interest Type"],
+      [11, "Interest Type"],
     ]);
     expect(await inquiriesOf(ctx)).toEqual([]);
   });
@@ -326,6 +321,13 @@ describe("Inquiry import (CM-1007, CM-0022 §9)", () => {
     const lists = book.getWorksheet("Lists");
     expect(lists?.getRow(2).getCell(1).value).toBe("Hoarding");
     expect(lists?.getRow(2).getCell(2).value).toBe("New");
-    expect(lists?.getRow(2).getCell(3).value).toBe("A Wing");
+    const listHeaders: unknown[] = [];
+    lists?.getRow(1).eachCell((cell) => listHeaders.push(cell.value));
+    expect(listHeaders).toEqual([
+      "Lead Source",
+      "Funnel Stage",
+      "Assignee",
+      "Interest Type",
+    ]);
   });
 });

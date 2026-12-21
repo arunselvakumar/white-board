@@ -9,13 +9,11 @@ import {
   FolderTree,
   Package,
   Ruler,
-  Fence,
   Hammer,
   HardHat,
   Layers,
   Tractor,
   Truck,
-  Waves,
   type LucideIcon,
 } from "lucide-react";
 import { read, type MenuNeed } from "@/lib/menu-access";
@@ -200,29 +198,6 @@ export const MASTERS_GROUPS: readonly MastersGroup[] = [
         title: "Tags",
         description: "Labels you put on Tasks to find and filter them.",
         icon: Tag,
-      },
-    ],
-  },
-  {
-    label: "Projects",
-    sections: [
-      {
-        href: "/app/masters/amenities",
-        needs: read("masters.amenities"),
-        label: "Amenities",
-        title: "Amenities",
-        description:
-          "Facilities a Project offers, like a pool or club house, and the Projects that have them.",
-        icon: Waves,
-      },
-      {
-        href: "/app/masters/common-developments",
-        needs: read("masters.common_developments"),
-        label: "Common Developments",
-        title: "Common Developments",
-        description:
-          "Shared site works, like the compound wall or internal roads, and their Projects.",
-        icon: Fence,
       },
     ],
   },

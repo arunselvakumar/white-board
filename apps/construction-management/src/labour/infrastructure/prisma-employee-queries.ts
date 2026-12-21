@@ -44,7 +44,7 @@ type RoleLine = {
   id: string;
   name: string;
   department: { id: string; name: string } | null;
-  /** The Owner Role (ADR CM-0061 §3). */
+  /** The Owner Role (ADR CM-0062 §3). */
   isOwner: boolean;
 };
 

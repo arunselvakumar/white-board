@@ -89,7 +89,7 @@ describe("role seed set (ADR CM-0030 §5)", () => {
     expect(seeded.every((role) => role.departmentId == null)).toBe(true);
   });
 
-  it("adds the Owner Role under Management, with no cells (ADR CM-0061 §3)", () => {
+  it("adds the Owner Role under Management, with no cells (ADR CM-0062 §3)", () => {
     const withManagement = seedRoles({
       workspaceId: "company-1",
       by: "user-1",

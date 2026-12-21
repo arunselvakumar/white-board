@@ -34,7 +34,7 @@ export const VENDOR_ROLE = "Vendor";
 /** The seed Role Add Marketing Person preselects (ADR CM-0040 §3). */
 export const MARKETING_ROLE = "Marketing";
 
-/** The Owner Role (ADR CM-0061 §3), as the migration names it. */
+/** The Owner Role (ADR CM-0062 §3), as the migration names it. */
 export const OWNER_ROLE = "Owner";
 const OWNER_ROLE_DESCRIPTION =
   "The Owner of the Company. They can do everything, whatever this Role holds.";
@@ -49,7 +49,7 @@ function permissionsOf(seed: SeedFile["roles"][number]): PermissionSet {
  * A fresh copy of the seed Roles for one Company (ADR CM-0030 §5). A seed
  * under a Department (ADR CM-0054) takes the id of the Company's Department
  * of that name, when `departments` has it. With Management among them, the
- * Owner Role under it comes too (ADR CM-0061 §3): no cells, `isOwner`.
+ * Owner Role under it comes too (ADR CM-0062 §3): no cells, `isOwner`.
  */
 export function seedRoles(input: {
   workspaceId: string;

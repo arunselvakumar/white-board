@@ -24,7 +24,6 @@ projectDashboardPageTest.describe("Project setup", () => {
       await expect(items).toHaveCount(2);
       await expect(items.nth(0)).toContainText("Km 0 – Km 5");
       await expect(items.nth(1)).toContainText("Km 5 – Km 10");
-      await expect(locationsPage.projectNavLink("Wings")).toHaveCount(0);
     },
   );
 

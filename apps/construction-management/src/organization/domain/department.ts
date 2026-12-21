@@ -3,11 +3,11 @@ import { newId } from "@/src/shared-kernel/ids";
 
 export const DEPARTMENT_NAME_MAX = 100;
 
-/** The system Department the Owner Role is under (ADR CM-0061 §3). */
+/** The system Department the Owner Role is under (ADR CM-0062 §3). */
 export const MANAGEMENT_DEPARTMENT = "Management";
 
 /**
- * The system departments every Company has (ADR CM-0049 §3, CM-0061 §3).
+ * The system departments every Company has (ADR CM-0049 §3, CM-0062 §3).
  * The Departments menu (ADR CM-0046) opens only Human Resources and
  * Marketing, by the names in `lib/departments-nav.ts`.
  */

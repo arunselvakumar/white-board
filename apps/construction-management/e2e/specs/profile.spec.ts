@@ -26,7 +26,7 @@ profilePageTest.describe("My Profile", () => {
       );
       await expect(profilePage.photoRegion.getByRole("img")).toBeVisible();
 
-      // My Profile writes to their Employee too (ADR CM-0061 §2).
+      // My Profile writes to their Employee too (ADR CM-0062 §2).
       const employeesPage = new EmployeesPage(page);
       await employeesPage.goto();
       await expect(employeesPage.row("Kavya Raman")).toBeVisible();

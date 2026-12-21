@@ -15,9 +15,8 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Deletes an inquiry (a tombstone; Inquiry delete on its Project). 409
- * `INQUIRY_HAS_BOOKING` for a Converted inquiry whose booking is still On
- * Hold or Booked; the back-dated edit window applies to its Inquiry Date.
+ * Deletes an inquiry (a tombstone; Inquiry delete on its Project). The
+ * back-dated edit window applies to its Inquiry Date.
  */
 export async function POST(
   request: Request,

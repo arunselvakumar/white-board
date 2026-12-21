@@ -10,7 +10,7 @@ import {
 } from "./staff-nav";
 
 describe("staffSections", () => {
-  it("has Employees, Vendor, Grades, then Role Management, all under /app/staff (ADR CM-0061)", () => {
+  it("has Employees, Vendor, Grades, then Role Management, all under /app/staff (ADR CM-0062)", () => {
     expect(
       staffSections(OWNER_MENU_ACCESS).map((section) => section.label),
     ).toEqual(["Employees", "Vendor", "Grades", "Role Management"]);
@@ -36,7 +36,7 @@ describe("staffSections", () => {
     expect(labels({ "organization.roles": ["read"] })).toEqual([
       "Role Management",
     ]);
-    // The "Role Management" key of the matrix opens it too (ADR CM-0061 §1).
+    // The "Role Management" key of the matrix opens it too (ADR CM-0062 §1).
     expect(labels({ "organization.team_members": ["read"] })).toEqual([
       "Role Management",
     ]);
@@ -53,7 +53,7 @@ describe("staffSections", () => {
     // The old pages are gone, with no redirects (ADR CM-0055 §5).
     expect(activeStaffSection("/app/staff/labours")).toBeUndefined();
     expect(activeStaffSection("/app/staff/site-engineers")).toBeUndefined();
-    // Office Staff are Employees now, with no redirect (ADR CM-0061 §1).
+    // Office Staff are Employees now, with no redirect (ADR CM-0062 §1).
     expect(activeStaffSection("/app/staff/office-staff")).toBeUndefined();
     expect(activeStaffSection("/app/staff/office-staff/new")).toBeUndefined();
     expect(activeStaffSection(rolePath("r1"))?.label).toBe("Role Management");
@@ -68,7 +68,7 @@ describe("staffSections", () => {
 });
 
 describe("employeeCount", () => {
-  it("counts Employees, on a Role or in a list (ADR CM-0061 §1)", () => {
+  it("counts Employees, on a Role or in a list (ADR CM-0062 §1)", () => {
     expect(employeeCount(0)).toBe("0 Employees");
     expect(employeeCount(1)).toBe("1 Employee");
     expect(employeeCount(12)).toBe("12 Employees");

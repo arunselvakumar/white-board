@@ -20,12 +20,7 @@ import {
   cleanProjectColor,
   type ProjectColor,
 } from "./project-color";
-import {
-  isProjectType,
-  projectStructure,
-  type ProjectStructure,
-  type ProjectType,
-} from "./project-type";
+import { isProjectType, type ProjectType } from "./project-type";
 
 export const PROJECT_NAME_MAX = 120;
 export const PROJECT_ADDRESS_MAX = 500;
@@ -134,10 +129,7 @@ function cleanStatus(raw: string | null | undefined): ProjectStatus {
 /** Required: a new Project has one, and an edit may not take it away. */
 function requiredProjectType(raw: string | null | undefined): ProjectType {
   if (raw == null || raw.trim() === "")
-    throw new DomainError(
-      "PROJECT_TYPE_REQUIRED",
-      "Choose the Project Type: it decides whether the Project has Wings or Locations.",
-    );
+    throw new DomainError("PROJECT_TYPE_REQUIRED", "Choose the Project Type.");
   if (!isProjectType(raw))
     throw new DomainError(
       "PROJECT_TYPE_INVALID",
@@ -319,10 +311,6 @@ export class Project {
   /** Null only on a Project from before M4 ("Not set"). */
   get projectType(): ProjectType | null {
     return this.props.projectType;
-  }
-  /** Wings or Locations, as the Project Type suggests (CM-0013 §1). */
-  get structure(): ProjectStructure {
-    return projectStructure(this.props.projectType);
   }
   /** Paise; the routes hide it without the Financial flag. */
   get budgetValue(): number | null {

@@ -39,7 +39,7 @@ type Values = z.infer<typeof schema>;
  * Set password on Edit Employee (ADR CM-0030 §7, CM-0055 §4): a Temporary Password
  * they replace the next time they sign in. Offered only while their account
  * belongs to this Company alone (`canSetPassword`), and never for the
- * Owner, who changes their own (ADR CM-0061 §4).
+ * Owner, who changes their own (ADR CM-0062 §4).
  */
 export function SetPasswordDialog({
   employee,

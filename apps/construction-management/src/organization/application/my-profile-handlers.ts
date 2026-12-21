@@ -34,7 +34,7 @@ export type MyProfileChanges = {
 };
 
 /**
- * The person's Employee follows My Profile (ADR CM-0061 §2): the labour
+ * The person's Employee follows My Profile (ADR CM-0062 §2): the labour
  * context writes it; the composition root hands it over. Each call is its
  * own transaction, made right after My Profile's, and does nothing for a
  * membership without an Employee.
@@ -98,7 +98,7 @@ function audited(member: TeamMember) {
  * Active Company. Any member may read and change their own; routes pass
  * the Session's User, never an id from the request. Name, mobile, email,
  * address, emergency contact and photo are written to their Employee too,
- * so the two never disagree (ADR CM-0061 §2).
+ * so the two never disagree (ADR CM-0062 §2).
  */
 export class MyProfileHandlers {
   constructor(

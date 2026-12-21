@@ -155,7 +155,6 @@ describe("TrackingDirectory (CM-801)", () => {
     expect(found.project).toEqual({
       id: projectId,
       name: "Tower A",
-      structure: "wings",
     });
     expect(found.members.get(member.memberId)).toMatchObject({
       active: true,

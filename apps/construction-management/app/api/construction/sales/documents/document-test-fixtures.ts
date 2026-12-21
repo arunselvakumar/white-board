@@ -9,13 +9,10 @@ import { POST as startUpload } from "./[type]/[id]/files/uploads/route";
 
 /**
  * HTTP-test helpers for the sales document files: the browser's
- * upload flow through our routes. Bookings upload their Booking
- * Form with `uploadSalesFile("booking", id, "booking_form", …)`.
+ * upload flow through our routes.
  */
 
-export const SALES_PDF = new TextEncoder().encode(
-  "%PDF-1.7\nBooking form\n%%EOF",
-);
+export const SALES_PDF = new TextEncoder().encode("%PDF-1.7\nScan\n%%EOF");
 
 export function salesDocumentBase(type: string, id: string): string {
   return `${TEST_ORIGIN}/api/construction/sales/documents/${type}/${id}`;

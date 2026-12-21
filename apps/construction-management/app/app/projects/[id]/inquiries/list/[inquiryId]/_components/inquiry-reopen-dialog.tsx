@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -14,7 +13,6 @@ import { Button } from "@repo/ui/components/button";
 
 import { FormAlert } from "@/components/auth/form-alert";
 import { QueryHttpError } from "@/src/queries/http";
-import { bookingsPath } from "@/src/queries/sales-bookings";
 import {
   useReopenInquiry,
   type InquiryDetail,
@@ -22,25 +20,19 @@ import {
 
 /**
  * **Reopen** a Converted or Lost inquiry: it goes back to Open at the
- * stage it had. A Converted one reopens only once its booking is
- * cancelled or deleted; the refusal links the booking.
+ * stage it had.
  */
 export function InquiryReopenDialog({
-  projectId,
   inquiry,
   open,
   onOpenChange,
 }: {
-  projectId: string;
   inquiry: InquiryDetail;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const reopen = useReopenInquiry(inquiry.id);
   const failure = reopen.error;
-  const blocked =
-    failure instanceof QueryHttpError &&
-    failure.code === "INQUIRY_BOOKING_ACTIVE";
   return (
     <AlertDialog
       open={open}
@@ -53,9 +45,7 @@ export function InquiryReopenDialog({
         <AlertDialogHeader>
           <AlertDialogTitle className="break-words">{`Reopen ${inquiry.name}?`}</AlertDialogTitle>
           <AlertDialogDescription>
-            {inquiry.status === "converted"
-              ? "It goes back to Open. Its booking must be cancelled or deleted first; reopening does not free the unit."
-              : `It goes back to Open${inquiry.funnelStage?.name == null ? "" : ` at ${inquiry.funnelStage.name}`}.`}
+            {`It goes back to Open${inquiry.funnelStage?.name == null ? "" : ` at ${inquiry.funnelStage.name}`}.`}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {failure != null ? (
@@ -66,14 +56,6 @@ export function InquiryReopenDialog({
                 : "Something went wrong. Please try again."
             }
           />
-        ) : null}
-        {blocked && inquiry.convertedBookingId != null ? (
-          <Link
-            href={bookingsPath(projectId, inquiry.convertedBookingId)}
-            className="text-sm font-medium underline-offset-4 hover:underline"
-          >
-            Open the booking
-          </Link>
         ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel>Keep closed</AlertDialogCancel>

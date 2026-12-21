@@ -267,7 +267,7 @@ describe("GET /api/construction/labour/employees/{id}/attendance (ADR CM-0051)",
       "/api/construction/labour/vendors/{id}/attendance",
     ])
       expect(document.paths[path]).toBeDefined();
-    // Office Staff went with ADR CM-0061.
+    // Office Staff went with ADR CM-0062.
     expect(
       document.paths[
         "/api/construction/organization/team-members/{id}/attendance"

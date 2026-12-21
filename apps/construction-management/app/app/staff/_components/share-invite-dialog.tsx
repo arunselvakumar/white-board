@@ -17,7 +17,7 @@ import { Label } from "@repo/ui/components/label";
 /**
  * The invite link for a Joining Pending Employee, to paste into WhatsApp or
  * SMS. Opening it lets them sign in with the email or mobile they were
- * invited on (ADR CM-0009, CM-0061 §2).
+ * invited on (ADR CM-0009, CM-0062 §2).
  */
 export function ShareInviteDialog({
   open,

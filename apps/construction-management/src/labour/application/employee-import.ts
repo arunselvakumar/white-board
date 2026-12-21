@@ -350,7 +350,7 @@ export class EmployeeImport {
             "EMPLOYEE_ROLE_AMBIGUOUS",
             "Several Roles have this name. Fill in the Department too.",
           );
-        // Held only by the Owner's Employee (ADR CM-0061 §3).
+        // Held only by the Owner's Employee (ADR CM-0062 §3).
         else if (only.isOwner)
           fail(
             "role",

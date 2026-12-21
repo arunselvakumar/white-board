@@ -62,30 +62,6 @@ export class PrismaProjectPreferences implements ProjectPreferenceStore {
     });
   }
 
-  async structureRows(workspaceId: string, projectId: string) {
-    const rows = await this.db.$queryRaw<
-      { wings: boolean; locations: boolean }[]
-    >(Prisma.sql`
-      SELECT
-        EXISTS (
-          SELECT 1 FROM construction_projects.wings
-          WHERE workspace_id = ${workspaceId}
-            AND project_id = ${projectId}::uuid
-            AND deleted_at IS NULL
-        ) AS "wings",
-        EXISTS (
-          SELECT 1 FROM construction_projects.locations
-          WHERE workspace_id = ${workspaceId}
-            AND project_id = ${projectId}::uuid
-            AND deleted_at IS NULL
-        ) AS "locations"
-    `);
-    return {
-      wings: rows[0]?.wings === true,
-      locations: rows[0]?.locations === true,
-    };
-  }
-
   async memberPreferences(workspaceId: string, userId: string) {
     const row = await this.db.constructionProjectsMemberPreference.findUnique({
       where: { workspaceId_userId: { workspaceId, userId } },
@@ -224,8 +200,8 @@ export class PrismaProjectPreferences implements ProjectPreferenceStore {
 }
 
 /**
- * Live rows per kind on a Project (CM-412): Wings with their live Floors
- * and Units, Locations, drawings, testing reports and documents.
+ * Live rows per kind on a Project (CM-412): Locations, drawings, testing
+ * reports and documents.
  */
 export class PrismaProjectCounts implements ProjectCounts {
   constructor(private readonly db: PrismaClient) {}
@@ -237,22 +213,7 @@ export class PrismaProjectCounts implements ProjectCounts {
     const rows = await this.db.$queryRaw<
       Record<keyof ProjectStructureCounts, number>[]
     >(Prisma.sql`
-      WITH live_wings AS (
-        SELECT id FROM construction_projects.wings
-        WHERE workspace_id = ${workspaceId}
-          AND project_id = ${projectId}::uuid
-          AND deleted_at IS NULL
-      )
       SELECT
-        (SELECT count(*) FROM live_wings)::int AS "wings",
-        (SELECT count(*) FROM construction_projects.floors
-          WHERE wing_id IN (SELECT id FROM live_wings)
-            AND deleted_at IS NULL)::int AS "floors",
-        (SELECT count(*) FROM construction_projects.units u
-          JOIN construction_projects.floors f ON f.id = u.floor_id
-          WHERE u.wing_id IN (SELECT id FROM live_wings)
-            AND u.deleted_at IS NULL
-            AND f.deleted_at IS NULL)::int AS "units",
         (SELECT count(*) FROM construction_projects.locations
           WHERE workspace_id = ${workspaceId}
             AND project_id = ${projectId}::uuid
@@ -272,9 +233,6 @@ export class PrismaProjectCounts implements ProjectCounts {
     `);
     const row = rows[0];
     return {
-      wings: row?.wings ?? 0,
-      floors: row?.floors ?? 0,
-      units: row?.units ?? 0,
       locations: row?.locations ?? 0,
       drawings: row?.drawings ?? 0,
       testingReports: row?.testingReports ?? 0,

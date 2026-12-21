@@ -338,7 +338,7 @@ export function fakeDirectories(input: {
   projects?: string[];
   labourCategories?: string[];
   roles?: string[];
-  /** The Owner Role among `roles` (ADR CM-0061 §3). */
+  /** The Owner Role among `roles` (ADR CM-0062 §3). */
   ownerRole?: string;
   disabled?: string[];
   /** Level ids by Grade id. */

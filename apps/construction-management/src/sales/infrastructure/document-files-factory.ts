@@ -13,7 +13,7 @@ import { PrismaSalesDocumentFileStore } from "./document-files-store";
 import { PrismaSalesDocumentLocator } from "./document-locator";
 
 /**
- * The inquiries' and bookings' files (CM-1003). The plan comes from the
+ * The inquiries' files (CM-1003). The plan comes from the
  * organization context and `directory` is the `SalesDirectory`, which
  * names uploaders and finds the viewer's Team Member for View all.
  */

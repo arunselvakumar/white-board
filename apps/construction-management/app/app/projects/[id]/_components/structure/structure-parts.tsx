@@ -14,15 +14,7 @@ import {
 import { DomainError } from "@/src/shared-kernel/domain-error";
 import { QueryHttpError } from "@/src/queries/http";
 
-import type { EditorProblem } from "./wing-editor";
-import { type AppHref, pageHref } from "@/lib/page-href";
-
-export function wingPath(projectId: string, wingId: string): AppHref {
-  return pageHref("/app/projects/[id]/wings/[wingId]", {
-    id: projectId,
-    wingId,
-  });
-}
+import type { AppHref } from "@/lib/page-href";
 
 /** A section's header inside the project shell: back link, title, actions. */
 export function SectionHeader({
@@ -111,31 +103,12 @@ export function StructureNoAccess({ what }: { what: string }) {
   );
 }
 
-function rowOf(details: unknown): EditorProblem | null {
-  if (typeof details !== "object" || details == null) return null;
-  const { floorIndex, unitIndex } = details as Record<string, unknown>;
-  if (typeof floorIndex !== "number") return null;
-  return {
-    floorIndex,
-    unitIndex: typeof unitIndex === "number" ? unitIndex : undefined,
-  };
-}
-
-/** A refused save as a message, the row it names and the error code. */
+/** A refused save as a message and the error code. */
 export function saveProblem(error: unknown): {
   code: string | null;
   message: string;
-  row: EditorProblem | null;
 } {
   if (error instanceof DomainError || error instanceof QueryHttpError)
-    return {
-      code: error.code,
-      message: error.message,
-      row: rowOf(error.details),
-    };
-  return {
-    code: null,
-    message: "Something went wrong. Please try again.",
-    row: null,
-  };
+    return { code: error.code, message: error.message };
+  return { code: null, message: "Something went wrong. Please try again." };
 }

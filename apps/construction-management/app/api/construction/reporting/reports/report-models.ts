@@ -299,18 +299,6 @@ export const RequestConstructionReportingReportRequestModel =
         assigneeMemberId: z.uuid().optional(),
       }),
     }),
-    z.object({
-      kind: z.literal("booking_report"),
-      projectId: z.uuid(),
-      /** Bookings with a Booking Date in the period; Booking Report. */
-      params: DateRangeParams.extend({
-        /** Hold expired is On Hold past Hold until on the Company's today. */
-        status: z
-          .enum(["on_hold", "hold_expired", "booked", "cancelled"])
-          .optional(),
-        wingId: z.uuid().optional(),
-      }),
-    }),
     // Marketing reports (ADR CM-0040 §13): Company-level, Visits Report.
     // Rows follow your View all on each record's menu (§5).
     z.object({
@@ -398,8 +386,6 @@ export const ConstructionReportingReportJobResponseModel = z.object({
     createdBy: z.string().nullable().optional(),
     transferType: z.string().nullable().optional(),
     storeId: z.string().nullable().optional(),
-    /** The Booking Report's Wing. */
-    wingId: z.string().nullable().optional(),
     /** The Inquiry Report's filters. */
     interestType: z.string().nullable().optional(),
     leadSourceId: z.string().nullable().optional(),
@@ -563,13 +549,6 @@ function responseParams(
         status: params.status,
         lostReasonId: params.lostReasonId,
         assigneeMemberId: params.assigneeMemberId,
-      };
-    case "booking_report":
-      return {
-        from: params.from,
-        to: params.to,
-        status: params.status,
-        wingId: params.wingId,
       };
     // Marketing reports.
     case "marketing_visit_register":

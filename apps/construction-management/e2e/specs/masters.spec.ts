@@ -49,7 +49,7 @@ projectTest.describe("Masters", () => {
         wagePerDay: "1200",
       });
       await addEmployeePage.canSignInSwitch.click();
-      // A password by default; they sign in with their mobile (ADR CM-0061).
+      // A password by default; they sign in with their mobile (ADR CM-0062).
       await expect(
         addEmployeePage.signInMethod("Set a password"),
       ).toBeChecked();

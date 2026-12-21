@@ -397,7 +397,7 @@ export function WorksheetForm({
     ...locationOptionsQuery(projectId),
     enabled: options.settings.showLocation,
   }).data;
-  const placesOffered = places == null || places.types.length > 0;
+  const placesOffered = places == null || places.locations.length > 0;
   const settings = options.settings;
   const create = useCreateWorksheet();
   const update = useUpdateWorksheet(worksheet?.id ?? "");
@@ -592,8 +592,7 @@ export function WorksheetForm({
           <FieldError message={errors.siteLocation?.message} />
           {!placesOffered && (
             <p className="text-muted-foreground text-xs">
-              Optional until the Project has a Wing, Amenity, Common Development
-              or Location.
+              Optional until the Project has a Location.
             </p>
           )}
         </div>

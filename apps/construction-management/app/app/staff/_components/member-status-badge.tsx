@@ -2,7 +2,7 @@ import { Badge } from "@repo/ui/components/badge";
 
 import type { EmployeeResponse } from "@/src/queries/employees";
 
-/** Where an Employee's sign-in stands (ADR CM-0061 §2). */
+/** Where an Employee's sign-in stands (ADR CM-0062 §2). */
 export type SignInStatus = NonNullable<EmployeeResponse["signIn"]>["status"];
 
 const LABELS: Record<SignInStatus, string> = {

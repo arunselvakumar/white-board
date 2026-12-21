@@ -3,37 +3,21 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   AlarmClock,
-  Ban,
-  BadgeCheck,
   CircleCheck,
   CircleX,
   Inbox,
-  Lock,
   Percent,
   UserRoundSearch,
 } from "lucide-react";
-import {
-  BuildingsIcon,
-  HouseLineIcon,
-  UserListIcon,
-  UsersThreeIcon,
-} from "@phosphor-icons/react/ssr";
+import { UserListIcon, UsersThreeIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { useState } from "react";
 import { ToggleGroup, ToggleGroupItem } from "@repo/ui/components/toggle-group";
 import { EmptyState } from "@repo/ui/components/empty-state";
 
-import { formatDate } from "@/app/app/_components/payments/payment-format";
-import {
-  BookingStatusBadge,
-  UNIT_STATUS_DOTS,
-} from "@/app/app/projects/[id]/_components/sales/units/sales-status";
 import type { Duration } from "@/lib/dashboard-duration";
-import { bookingsPath } from "@/src/queries/sales-bookings";
 import {
-  bookingDashboardQuery,
   inquiryDashboardQuery,
-  type BookingDashboardSection,
   type InquiryDashboardSection,
 } from "@/src/queries/sales-dashboard";
 import {
@@ -41,194 +25,16 @@ import {
   CALL_ACTIVITY_PERIODS,
   type CallActivityPeriod,
 } from "@/src/sales/application/sales-dashboard";
-import {
-  FOLLOW_UP_ACTIVITY_LABELS,
-  UNIT_SALES_STATUS_LABELS,
-  UNIT_SALES_STATUSES,
-} from "@/src/sales/domain/sales-terms";
+import { FOLLOW_UP_ACTIVITY_LABELS } from "@/src/sales/domain/sales-terms";
 
 import { Fact, Section, denied } from "./dashboard-parts";
 import { SectionSkeleton } from "./dashboard-skeletons";
-import { CountBars, Legend, StackedBar } from "./tracking-charts";
+import { CountBars } from "./tracking-charts";
 import { pageHref } from "@/lib/page-href";
 
 /** "1 inquiry", "3 inquiries". */
 function count(n: number, one: string, many: string): string {
   return `${String(n)} ${n === 1 ? one : many}`;
-}
-
-const ICONS = {
-  available: CircleCheck,
-  on_hold: Lock,
-  booked: BadgeCheck,
-  unavailable: Ban,
-} as const;
-
-/** The Booking section's body once loaded: a snapshot as on today. */
-export function BookingSectionBody({
-  projectId,
-  booking,
-}: {
-  projectId: string;
-  booking: BookingDashboardSection;
-}) {
-  if (booking.counts.total === 0)
-    return (
-      <EmptyState
-        icon={BuildingsIcon}
-        tone="blue"
-        size="sm"
-        title="No units yet: add Wings with their floors and units."
-      />
-    );
-  const max = Math.max(1, ...booking.wings.map((wing) => wing.counts.total));
-  return (
-    <div className="min-w-0 space-y-5">
-      <dl
-        aria-label="Units by sales status"
-        className="grid grid-cols-2 gap-2 lg:grid-cols-4"
-      >
-        {UNIT_SALES_STATUSES.map((status) => (
-          <Fact
-            key={status}
-            label={UNIT_SALES_STATUS_LABELS[status]}
-            icon={ICONS[status]}
-          >
-            {booking.counts[status]}
-          </Fact>
-        ))}
-      </dl>
-      <div className="grid min-w-0 gap-5 lg:grid-cols-2">
-        <div className="min-w-0 space-y-3">
-          <h3 className="text-sm font-medium">By Wing</h3>
-          <Legend
-            items={UNIT_SALES_STATUSES.map((status) => ({
-              key: status,
-              label: UNIT_SALES_STATUS_LABELS[status],
-              swatch: UNIT_STATUS_DOTS[status],
-            }))}
-          />
-          <ul aria-label="Units by Wing" className="space-y-3">
-            {booking.wings.map((wing) => (
-              <li key={wing.id} className="min-w-0 space-y-1">
-                <div className="flex items-baseline justify-between gap-2 text-sm">
-                  <span className="truncate">{wing.name}</span>
-                  <span className="tabular-nums">{wing.counts.total}</span>
-                </div>
-                <StackedBar
-                  max={max}
-                  segments={UNIT_SALES_STATUSES.map((status) => ({
-                    key: status,
-                    label: UNIT_SALES_STATUS_LABELS[status],
-                    count: wing.counts[status],
-                    swatch: UNIT_STATUS_DOTS[status],
-                  }))}
-                />
-                <p className="text-muted-foreground text-xs">
-                  {UNIT_SALES_STATUSES.filter(
-                    (status) => wing.counts[status] > 0,
-                  )
-                    .map(
-                      (status) =>
-                        `${UNIT_SALES_STATUS_LABELS[status]} ${String(wing.counts[status])}`,
-                    )
-                    .join(" · ")}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div className="min-w-0 space-y-3">
-          <h3 className="text-sm font-medium">Latest bookings</h3>
-          {booking.latest.length === 0 ? (
-            <EmptyState
-              icon={HouseLineIcon}
-              tone="blue"
-              size="sm"
-              title="No bookings yet."
-            />
-          ) : (
-            <ul
-              aria-label="Latest bookings"
-              className="bg-card divide-y rounded-lg border"
-            >
-              {booking.latest.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-2 text-sm"
-                >
-                  <div className="min-w-0">
-                    <Link
-                      href={bookingsPath(projectId, item.id)}
-                      className="font-medium hover:underline"
-                    >
-                      {item.wingName} · {item.unitName}
-                    </Link>
-                    <p className="text-muted-foreground truncate text-xs">
-                      {item.customerName} · {formatDate(item.bookingDate)}
-                    </p>
-                  </div>
-                  <BookingStatusBadge status={item.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Booking (ADR CM-0022 §11): the Project's units by sales status —
- * Available, On Hold, Booked, Unavailable — for the Project and per Wing,
- * and the five latest bookings. A snapshot as on today: the dashboard
- * duration does not change it. Needs Booking Read.
- */
-export function BookingSection({ projectId }: { projectId: string }) {
-  const { data, isPending, error } = useQuery(bookingDashboardQuery(projectId));
-  return (
-    <Section
-      id="dashboard-booking"
-      title="Booking"
-      aside={
-        <Link
-          href={pageHref("/app/projects/[id]/bookings/units", {
-            id: projectId,
-          })}
-          className="text-primary text-sm font-medium underline-offset-4 hover:underline"
-        >
-          Units
-        </Link>
-      }
-    >
-      <p className="text-muted-foreground -mt-2 text-xs">
-        As on today; the duration above does not apply.
-      </p>
-      {isPending ? (
-        <SectionSkeleton
-          label="Loading Bookings"
-          chart
-          facts={UNIT_SALES_STATUSES.map((status) => ({
-            label: UNIT_SALES_STATUS_LABELS[status],
-            icon: ICONS[status],
-          }))}
-        />
-      ) : error != null ? (
-        <p className="text-muted-foreground text-sm">
-          {denied(error)
-            ? "Bookings need the Dashboard permission on this Project."
-            : "Bookings could not be loaded."}
-        </p>
-      ) : data.booking == null ? (
-        <p className="text-muted-foreground text-sm">
-          Bookings need the Booking permission on this Project.
-        </p>
-      ) : (
-        <BookingSectionBody projectId={projectId} booking={data.booking} />
-      )}
-    </Section>
-  );
 }
 
 function rateText(rate: number | null): string {

@@ -283,7 +283,7 @@ rolesPageTest.describe("Role Management", () => {
     "should show the Owner Role as able to do everything, with no way to change, copy or delete it",
     async ({ rolesPage, page }) => {
       await rolesPage.goto();
-      // The Owner's Employee is on it (ADR CM-0061 §3).
+      // The Owner's Employee is on it (ADR CM-0062 §3).
       const owner = rolesPage.role("Owner");
       await expect(owner).toContainText("Management");
       await expect(owner).toContainText("1 Employee");

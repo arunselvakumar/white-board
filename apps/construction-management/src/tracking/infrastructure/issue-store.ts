@@ -85,14 +85,6 @@ const HISTORY_ORDER: readonly string[] = [
   "reopened",
 ];
 
-/** The JSON key of a LocationRef's place, by its type. */
-const PLACE_KEY = {
-  wing: "wingId",
-  amenity: "developmentId",
-  common_development: "developmentId",
-  location: "locationId",
-} as const;
-
 function where(
   params: IssueListParams,
 ): Prisma.ConstructionTrackingIssueWhereInput {
@@ -120,7 +112,7 @@ function where(
     if (params.placeId != null)
       and.push({
         siteLocation: {
-          path: [PLACE_KEY[params.locationType]],
+          path: ["locationId"],
           equals: params.placeId,
         },
       });

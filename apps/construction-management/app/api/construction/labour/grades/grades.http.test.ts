@@ -513,7 +513,7 @@ describe("Grades HTTP (ADR CM-0056)", () => {
         await exportEmployees(jsonRequest(`${EMPLOYEES}/export`, owner.cookie)),
       )
     ).getWorksheet("Employees");
-    // The Owner's Employee is exported too (ADR CM-0061 §4), with no Grade.
+    // The Owner's Employee is exported too (ADR CM-0062 §4), with no Grade.
     const levels: unknown[] = [];
     exported?.eachRow((row, at) => {
       if (at > 1) levels.push(row.getCell(column).value);

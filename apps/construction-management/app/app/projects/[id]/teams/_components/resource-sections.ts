@@ -26,7 +26,7 @@ export type ResourceSectionInfo = {
   tone: EmptyStateTone;
 };
 
-/** The party sections of a Project's Teams, in screen order (ADR CM-0061 §1). */
+/** The party sections of a Project's Teams, in screen order (ADR CM-0062 §1). */
 export const RESOURCE_SECTIONS: readonly ResourceSectionInfo[] = [
   {
     key: "contractors",

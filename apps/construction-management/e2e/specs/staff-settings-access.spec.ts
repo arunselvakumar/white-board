@@ -78,7 +78,7 @@ accessTest.describe("Staff, as the Role allows", () => {
       await expect(writeControls(page)).toHaveCount(0);
       await expectNoAccess(page, `${VENDORS}/new`, "adding Vendors");
 
-      // An Employee who signs in reads the same, sign-in and all (ADR CM-0061).
+      // An Employee who signs in reads the same, sign-in and all (ADR CM-0062).
       const colleaguePage = new EmployeePage(page, colleague.employeeId);
       await colleaguePage.goto();
       await expect(colleaguePage.field("Employee name")).toBeDisabled();
@@ -154,7 +154,7 @@ accessTest.describe("Staff, as the Role allows", () => {
       await page.keyboard.press("Escape");
 
       // Only the Owner edits the Owner's Employee, which is never made
-      // Inactive or deleted (ADR CM-0061 §4).
+      // Inactive or deleted (ADR CM-0062 §4).
       await employees.goto();
       await employees.button(`Actions for ${owner.name}`).click();
       await expect(menuItems).toHaveText(["Transfer", "Transfer history"]);

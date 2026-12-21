@@ -65,7 +65,7 @@ export async function roleWith(
 /**
  * A second User who joined the Company as an active `member` on a Role of
  * their own with exactly `permissions`: an Employee who signs in (ADR
- * CM-0061). Their session has the Company active.
+ * CM-0062). Their session has the Company active.
  */
 export async function memberWith(
   company: {
@@ -189,7 +189,7 @@ export async function newCompany(name = "Anugraha Engineers"): Promise<{
 /**
  * An active Member of the Company on a Role of their own with exactly these
  * grants, as if they had accepted their Join Request: an Employee who
- * signs in (ADR CM-0061).
+ * signs in (ADR CM-0062).
  */
 export async function addMember(
   workspaceId: string,

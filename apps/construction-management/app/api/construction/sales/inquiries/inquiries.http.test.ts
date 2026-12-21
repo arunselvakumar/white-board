@@ -7,7 +7,7 @@ import type { Flag } from "@/src/shared-kernel/access";
 import { addDays, todayIn } from "@/src/shared-kernel/calendar-date";
 import { newId } from "@/src/shared-kernel/ids";
 import { actAs, addMember, newCompany } from "@/test/companies";
-import { salesLists, salesProject, salesWing } from "@/test/sales";
+import { salesLists, salesProject } from "@/test/sales";
 import { sharedAssign } from "@/test/site-work";
 
 import { POST as remove } from "./[id]/delete/route";
@@ -34,7 +34,6 @@ type Inquiry = {
   mobile: string | null;
   email: string | null;
   interestType: string | null;
-  interestedWing: Named;
   interestedUnitType: string | null;
   leadSource: Named;
   funnelStage: Named;
@@ -151,7 +150,6 @@ const edit = (inquiry: Inquiry, patch: Record<string, unknown> = {}) =>
       mobile: inquiry.mobile,
       email: inquiry.email,
       interestType: inquiry.interestType,
-      interestedWingId: inquiry.interestedWing?.id ?? null,
       interestedUnitType: inquiry.interestedUnitType,
       leadSourceId: inquiry.leadSource?.id ?? null,
       funnelStageId: inquiry.funnelStage?.id ?? null,
@@ -181,9 +179,6 @@ async function names(ctx: Ctx, query = ""): Promise<string[]> {
 describe("Inquiries (CM-1003)", () => {
   it("adds an inquiry with the full form, normalised, at the first stage", async () => {
     const ctx = await setup();
-    const wing = await salesWing(ctx.ws, ctx.projectId, ctx.by, {
-      name: "A Wing",
-    });
     const number = mobile();
     const inquiry = await added(ctx, {
       inquiryDate: addDays(TODAY, -1),
@@ -192,7 +187,6 @@ describe("Inquiries (CM-1003)", () => {
       address: "12, Gandhi Road, Coimbatore",
       occupation: "Teacher",
       interestType: "hot",
-      interestedWingId: wing.wingId,
       interestedUnitType: "2BHK",
       leadSourceId: ctx.lists.sourceId["Walk-in"],
       nextFollowUpDate: addDays(TODAY, 2),
@@ -205,7 +199,6 @@ describe("Inquiries (CM-1003)", () => {
       mobile: `+91${number}`,
       email: "Lakshmi.N@Example.com",
       interestType: "hot",
-      interestedWing: { id: wing.wingId, name: "A Wing" },
       interestedUnitType: "2BHK",
       leadSource: { name: "Walk-in" },
       funnelStage: { name: "New" },
@@ -250,7 +243,6 @@ describe("Inquiries (CM-1003)", () => {
   it("refuses bad fields, with the field they are about", async () => {
     const ctx = await setup();
     const otherProject = await salesProject(ctx.ws, ctx.by);
-    const otherWing = await salesWing(ctx.ws, otherProject, ctx.by);
     const otherLists = await salesLists(otherProject);
     const offProject = await member(ctx, ["read"], false);
     await prisma.constructionSalesLeadSource.update({
@@ -266,11 +258,6 @@ describe("Inquiries (CM-1003)", () => {
         { inquiryDate: addDays(TODAY, 1) },
         "INQUIRY_DATE_IN_FUTURE",
         "inquiryDate",
-      ],
-      [
-        { interestedWingId: otherWing.wingId },
-        "WING_NOT_FOUND",
-        "interestedWingId",
       ],
       [
         { leadSourceId: otherLists.sourceId["Walk-in"] },
@@ -537,46 +524,14 @@ describe("Inquiries (CM-1003)", () => {
     expect(renamed.status).toBe(StatusCodes.OK);
   });
 
-  it("deletes, unless it converted to a booking that is still active", async () => {
+  it("deletes an inquiry, a Converted one included", async () => {
     const ctx = await setup();
-    const wing = await salesWing(ctx.ws, ctx.projectId, ctx.by);
     const inquiry = await added(ctx);
-    const bookingId = newId();
-    await prisma.constructionSalesBooking.create({
-      data: {
-        id: bookingId,
-        workspaceId: ctx.ws,
-        projectId: ctx.projectId,
-        wingId: wing.wingId,
-        unitId: wing.units["101"] ?? "",
-        status: "booked",
-        bookingDate: new Date(`${TODAY}T00:00:00Z`),
-        customerName: "Lakshmi Narayanan",
-        inquiryId: inquiry.id,
-        createdBy: ctx.by,
-        updatedBy: ctx.by,
-      },
-    });
     await prisma.constructionSalesInquiry.update({
       where: { id: inquiry.id },
-      data: { status: "converted", convertedBookingId: bookingId },
+      data: { status: "converted" },
     });
     const converted = await json<Inquiry>(await read(inquiry.id));
-    const refused = await remove(
-      post(`/${inquiry.id}/delete`, {
-        expectedUpdatedAt: converted.updatedAt,
-      }),
-      params(inquiry.id),
-    );
-    expect(refused.status).toBe(StatusCodes.CONFLICT);
-    expect(await json<ErrorBody>(refused)).toMatchObject({
-      code: "INQUIRY_HAS_BOOKING",
-      details: { bookingId },
-    });
-    await prisma.constructionSalesBooking.update({
-      where: { id: bookingId },
-      data: { status: "cancelled" },
-    });
     const deleted = await remove(
       post(`/${inquiry.id}/delete`, {
         expectedUpdatedAt: converted.updatedAt,
@@ -722,9 +677,6 @@ describe("Inquiries (CM-1003)", () => {
 
   it("offers the form's pickers", async () => {
     const ctx = await setup();
-    const wing = await salesWing(ctx.ws, ctx.projectId, ctx.by, {
-      name: "B Wing",
-    });
     await prisma.constructionSalesLeadSource.update({
       where: { id: ctx.lists.sourceId["Hoarding"] ?? "" },
       data: { isActive: false },
@@ -735,7 +687,6 @@ describe("Inquiries (CM-1003)", () => {
     expect(response.status).toBe(StatusCodes.OK);
     const options = await json<{
       members: { id: string; isOwner: boolean }[];
-      wings: { id: string; name: string }[];
       funnelStages: { name: string }[];
       leadSources: { name: string }[];
       lostReasons: { name: string }[];
@@ -745,7 +696,6 @@ describe("Inquiries (CM-1003)", () => {
       id: ctx.ownerMemberId,
       isOwner: true,
     });
-    expect(options.wings).toEqual([{ id: wing.wingId, name: "B Wing" }]);
     expect(options.funnelStages.map((stage) => stage.name)).toEqual([
       "New",
       "Contacted",

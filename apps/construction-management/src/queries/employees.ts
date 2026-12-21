@@ -29,7 +29,7 @@ export type EmployeeDocument = ConstructionLabourPartyDocumentResponseModel;
 /**
  * Add Employee's answer: whether the first password was set (ADR CM-0055
  * §4); an invited Employee comes back Joining Pending, with `invitePath`
- * (ADR CM-0061 §2).
+ * (ADR CM-0062 §2).
  */
 export type EmployeeCreated = EmployeeResponse & {
   passwordIgnored: "existing_account" | null;
@@ -262,7 +262,7 @@ export function employeeExportUrl(
 }
 
 /**
- * Sends a Joining Pending Employee's invitation again (ADR CM-0061 §2); 409
+ * Sends a Joining Pending Employee's invitation again (ADR CM-0062 §2); 409
  * `EMPLOYEE_NOT_INVITED` when their sign-in is not Joining Pending.
  */
 export function useResendEmployeeInvite(id: string) {

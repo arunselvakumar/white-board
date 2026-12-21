@@ -13,7 +13,7 @@ import { companyToday } from "@/src/shared-kernel/company-today";
 
 /**
  * The kinds of party a Project's Resources assign (ADR CM-0013 §6). Team
- * Members went with Office Staff (ADR CM-0061 §1): everyone is an Employee.
+ * Members went with Office Staff (ADR CM-0062 §1): everyone is an Employee.
  */
 export const RESOURCE_KINDS = ["contractors", "suppliers", "vendors"] as const;
 export type ResourceKind = (typeof RESOURCE_KINDS)[number];

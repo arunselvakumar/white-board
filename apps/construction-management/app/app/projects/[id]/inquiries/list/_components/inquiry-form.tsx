@@ -64,7 +64,6 @@ const schema = z.object({
   address: max(SALES_LIMITS.address, "address"),
   occupation: max(SALES_LIMITS.occupation, "occupation"),
   interestType: z.string(),
-  interestedWingId: z.string(),
   interestedUnitType: max(SALES_LIMITS.unitType, "unit type"),
   leadSourceId: z.string(),
   funnelStageId: z.string(),
@@ -90,7 +89,6 @@ const SERVER_FIELDS: Record<string, FieldPath<Values>> = {
   address: "address",
   occupation: "occupation",
   interestType: "interestType",
-  interestedWingId: "interestedWingId",
   interestedUnitType: "interestedUnitType",
   leadSourceId: "leadSourceId",
   funnelStageId: "funnelStageId",
@@ -120,7 +118,6 @@ function defaults(
     address: inquiry?.address ?? "",
     occupation: inquiry?.occupation ?? "",
     interestType: inquiry?.interestType ?? "",
-    interestedWingId: inquiry?.interestedWing?.id ?? "",
     interestedUnitType: inquiry?.interestedUnitType ?? "",
     leadSourceId: inquiry?.leadSource?.id ?? "",
     funnelStageId: inquiry?.funnelStage?.id ?? firstStageId,
@@ -139,8 +136,8 @@ function defaults(
 /**
  * Add or edit an inquiry with the full form (ADR CM-0022 §3):
  * Inquiry Date (not in the future; back-dated window), Name, Mobile,
- * Email, Address, Occupation, Interest Type, Interested In (a Wing and a
- * unit type), Lead Source, Funnel Stage (the first unless picked), Next
+ * Email, Address, Occupation, Interest Type, Interested In (a unit type),
+ * Lead Source, Funnel Stage (the first unless picked), Next
  * follow-up (date and optional time), Assignee and Lead Owner (the
  * viewer by default), Remarks; on a new inquiry its Visiting Card and
  * photos, uploaded once it is saved. A duplicate mobile or email opens
@@ -194,11 +191,6 @@ export function InquiryForm({
     inquiry?.funnelStage,
     "deleted",
   );
-  const wings = withCurrentOption(
-    options.wings.map((item) => ({ value: item.id, label: item.name })),
-    inquiry?.interestedWing,
-    "removed",
-  );
 
   const save = (allowDuplicate: boolean) =>
     form.handleSubmit(async (input) => {
@@ -213,7 +205,6 @@ export function InquiryForm({
         address: orNull(input.address),
         occupation: orNull(input.occupation),
         interestType: orNull(input.interestType) as InterestType | null,
-        interestedWingId: orNull(input.interestedWingId),
         interestedUnitType: orNull(input.interestedUnitType),
         leadSourceId: orNull(input.leadSourceId),
         funnelStageId: orNull(input.funnelStageId),
@@ -387,25 +378,6 @@ export function InquiryForm({
             )}
           />,
         )}
-        {wings.length > 0 &&
-          field(
-            "interestedWingId",
-            "Interested In (Wing)",
-            <Controller
-              control={form.control}
-              name="interestedWingId"
-              render={({ field: control }) => (
-                <InquirySelect
-                  id="inquiry-interestedWingId"
-                  value={control.value}
-                  onChange={control.onChange}
-                  noneLabel="Any Wing"
-                  invalid={errors.interestedWingId != null}
-                  items={wings}
-                />
-              )}
-            />,
-          )}
         {field(
           "interestedUnitType",
           "Unit type",

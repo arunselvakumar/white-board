@@ -1,32 +1,10 @@
 import { queryOptions } from "@tanstack/react-query";
 
-import type { GetConstructionSalesBookingDashboardResponseModel } from "@/app/api/construction/sales/dashboard/booking-dashboard-models";
 import type { GetConstructionSalesInquiryDashboardResponseModel } from "@/app/api/construction/sales/dashboard/inquiry-dashboard-models";
 import type { CallActivityPeriod } from "@/src/sales/application/sales-dashboard";
 
 import { apiJson } from "./http";
 import { SALES_API, SALES_KEY } from "./sales-access";
-
-export type BookingDashboard =
-  GetConstructionSalesBookingDashboardResponseModel;
-export type BookingDashboardSection = NonNullable<BookingDashboard["booking"]>;
-
-/** Under the bookings key, so booking and unit writes refresh it. */
-const KEY = [...SALES_KEY, "bookings", "dashboard"] as const;
-
-/**
- * The Project Dashboard's Booking section (CM-1008): a snapshot as on
- * today, so it takes no duration.
- */
-export function bookingDashboardQuery(projectId: string) {
-  return queryOptions({
-    queryKey: [...KEY, projectId] as const,
-    queryFn: () =>
-      apiJson<BookingDashboard>(
-        `${SALES_API}/dashboard/booking?projectId=${encodeURIComponent(projectId)}`,
-      ),
-  });
-}
 
 export type InquiryDashboard =
   GetConstructionSalesInquiryDashboardResponseModel;

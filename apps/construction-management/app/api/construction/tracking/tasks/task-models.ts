@@ -37,10 +37,6 @@ const status = z.enum(TASK_STATUSES);
 const quantity = z.union([z.string().trim().max(20), z.number().positive()]);
 /** Paise, a whole number. */
 const paise = z.int().nonnegative();
-type SiteLocation = z.infer<
-  typeof ConstructionProcurementSiteLocationResponseModel
->;
-
 const TaskBody = z.object({
   name: z.string().max(TASK_LIMITS.name + 50),
   description: z
@@ -56,7 +52,7 @@ const TaskBody = z.object({
   priority: priority.nullable().optional(),
   /** The main place on the Project. */
   siteLocation: ConstructionProcurementSiteLocationModel.nullable().optional(),
-  /** Further places of the main one's Location Type (and Wing). */
+  /** Further Locations besides the main one. */
   extraLocations: z
     .array(ConstructionProcurementSiteLocationModel)
     .max(TASK_LIMITS.extraLocations)
@@ -151,7 +147,7 @@ const TaskFilters = z.object({
   priority: priority.optional(),
   tagId: z.uuid().optional(),
   contractorId: z.uuid().optional(),
-  /** A Wing, Amenity, Common Development or Location id. */
+  /** A Location id. */
   locationId: z.uuid().optional(),
   /** Planned span overlapping `from`–`to`. */
   from: z.iso.date().optional(),
@@ -413,8 +409,8 @@ export function toTaskResponse(
     dueDate: t.plannedDue,
     plannedDuration: t.plannedDuration,
     priority: t.priority,
-    siteLocation: t.siteLocation as SiteLocation | null,
-    extraLocations: t.extraLocations as SiteLocation[],
+    siteLocation: t.siteLocation,
+    extraLocations: t.extraLocations,
     contractor: t.contractor,
     tags: t.tags,
     kind: t.isSummary

@@ -65,7 +65,7 @@ function projectResourcesKey(projectId: string) {
 
 /**
  * A Project's Employee count, Contractors, Suppliers and Vendors (ADR
- * CM-0038, CM-0055, CM-0061), and the Company's today.
+ * CM-0038, CM-0055, CM-0062), and the Company's today.
  */
 export function projectResourcesQuery(projectId: string) {
   return queryOptions({

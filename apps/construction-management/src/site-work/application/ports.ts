@@ -159,9 +159,8 @@ export type WorksheetDirectory = {
     projectId: string,
   ): Promise<string | null>;
   /**
-   * Whether the Project offers any place for a `LocationRef`: a Wing, an
-   * assigned Amenity or Common Development, or a Location (what the
-   * location picker offers).
+   * Whether the Project offers any place for a `LocationRef`: a Location
+   * (what the location picker offers).
    */
   hasPlaces(workspaceId: string, projectId: string): Promise<boolean>;
   /** Contractors assigned to the Project (Resources). */

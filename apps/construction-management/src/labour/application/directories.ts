@@ -34,7 +34,7 @@ export type RoleDirectory = {
         id: string;
         name: string;
         department: { id: string; name: string } | null;
-        /** The Owner Role, held only by the Owner's Employee (ADR CM-0061 §3). */
+        /** The Owner Role, held only by the Owner's Employee (ADR CM-0062 §3). */
         isOwner: boolean;
       }
     >

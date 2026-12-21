@@ -88,7 +88,7 @@ describe("Team Members on Postgres (CM-108)", () => {
     expect(row.aadhaarLast4).toBe("2346");
   });
 
-  it("never gives a member the Owner Role (ADR CM-0061 §3)", async () => {
+  it("never gives a member the Owner Role (ADR CM-0062 §3)", async () => {
     const { workspaceId, userId, roleId } = await newCompany();
     await expect(
       handlers.invite({

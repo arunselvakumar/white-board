@@ -3,7 +3,7 @@ import { AppShellPage } from "./AppShellPage";
 /**
  * Add Employee: one page of cards, starting on Human Resources → Labour;
  * "Can sign in" is off until turned on, then Set a password or Invite them
- * (ADR CM-0055, CM-0061).
+ * (ADR CM-0055, CM-0062).
  */
 export class AddEmployeePage extends AppShellPage {
   public get url() {

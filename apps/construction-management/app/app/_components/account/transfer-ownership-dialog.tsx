@@ -52,7 +52,7 @@ const SERVER_FIELDS: Record<string, keyof Values> = {
 /**
  * Transfer ownership: the Owner chooses an active Employee who signs in and
  * enters a code. They become the Owner, and their Employee takes the Owner
- * Role; you stay as an Admin (ADR CM-0061 §4). Afterwards the app
+ * Role; you stay as an Admin (ADR CM-0062 §4). Afterwards the app
  * reloads, since what you may do has changed.
  */
 export function TransferOwnershipDialog({

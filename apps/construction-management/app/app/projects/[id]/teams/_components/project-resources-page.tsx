@@ -195,7 +195,7 @@ export type ResourcesAccess = {
 /**
  * A Project's Teams: who works on it. Employees come first (ADR CM-0038,
  * CM-0055 §5), then Contractors, Suppliers and Vendors, each edited in its
- * own dialog and saved on its own (ADR CM-0061 §1 took the Team Members
+ * own dialog and saved on its own (ADR CM-0062 §1 took the Team Members
  * section away). Opened with `?step=resources` right after Add
  * Project, as the wizard's second step; the Project is saved by then, so
  * every section works there too.

@@ -26,7 +26,7 @@ import type { MemberAccess } from "@/src/shared-kernel/access";
 import { DomainError, conflict } from "@/src/shared-kernel/domain-error";
 
 /**
- * An Employee's sign-in (ADR CM-0055 §4, CM-0061 §2): a membership on
+ * An Employee's sign-in (ADR CM-0055 §4, CM-0062 §2): a membership on
  * their Role. They sign in with their mobile or their email, with the
  * password set for them or by accepting an invitation.
  */
@@ -40,7 +40,7 @@ export type EmployeeSignIn = {
   invitedAt: Date | null;
   joinedAt: Date | null;
   memberType: MemberType;
-  /** `/join/<token>` while Joining Pending (ADR CM-0061 §2). */
+  /** `/join/<token>` while Joining Pending (ADR CM-0062 §2). */
   invitePath: string | null;
 };
 
@@ -56,14 +56,14 @@ export type EmployeeWithSignIn = EmployeeReadModel & {
  */
 export type EmployeeSignInInput = {
   canSignIn: boolean;
-  /** How a new sign-in starts; `password` when left out (ADR CM-0061 §2). */
+  /** How a new sign-in starts; `password` when left out (ADR CM-0062 §2). */
   method?: SignInMethod;
   password?: string | null;
   /** Normal on a new sign-in when left out; kept on Edit when left out. */
   memberType?: MemberType;
 };
 
-/** Set a first password, or send an invitation (ADR CM-0061 §2). */
+/** Set a first password, or send an invitation (ADR CM-0062 §2). */
 export const SIGN_IN_METHODS = ["password", "invite"] as const;
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
@@ -84,7 +84,7 @@ function passwordRequired(): DomainError {
 
 /**
  * 400 `MEMBER_CONTACT_REQUIRED` on the Mobile field: they sign in with
- * their mobile or their email (ADR CM-0061 §2).
+ * their mobile or their email (ADR CM-0062 §2).
  */
 function memberContactRequired(): DomainError {
   return new DomainError(
@@ -125,7 +125,7 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
 type Made = { member: TeamMemberWithPassword | null };
 
 /**
- * Employees and their optional sign-in (ADR CM-0055 §4, CM-0061): the only
+ * Employees and their optional sign-in (ADR CM-0055 §4, CM-0062): the only
  * way a sign-in is made, changed or removed. The labour context holds the
  * Employee; the organization context the membership, which follows the
  * Employee: their Role, name, mobile and email, and their Projects
@@ -139,7 +139,7 @@ type Made = { member: TeamMemberWithPassword | null };
  * making a sign-in or changing its Role also needs every cell of the Role
  * (403 `CANNOT_GRANT`).
  *
- * The Owner's Employee (on the Owner Role, ADR CM-0061 §4) is edited only
+ * The Owner's Employee (on the Owner Role, ADR CM-0062 §4) is edited only
  * by the Owner, and nobody turns its sign-in off, changes its Role, sets
  * its password or deletes it (403 `OWNER_EMPLOYEE`). Its membership is the
  * Owner's, which keeps no Role.
@@ -381,7 +381,7 @@ export class EmployeeSignInHandlers {
 
   /**
    * The sign-in takes the Employee's Role, name, mobile and email, and the
-   * Member Type when given. The Owner's keeps no Role (ADR CM-0061 §3).
+   * Member Type when given. The Owner's keeps no Role (ADR CM-0062 §3).
    */
   private async follow(
     input: { workspaceId: string; by: string; grantor: MemberAccess },
@@ -484,7 +484,7 @@ export class EmployeeSignInHandlers {
   /**
    * A new temporary password (ADR CM-0030 §7); 409 `EMPLOYEE_NO_SIGN_IN`
    * for an Employee who does not sign in; 403 `OWNER_EMPLOYEE` for the
-   * Owner's Employee (the Owner changes their own, ADR CM-0061 §4).
+   * Owner's Employee (the Owner changes their own, ADR CM-0062 §4).
    */
   async setPassword(input: {
     workspaceId: string;
@@ -517,7 +517,7 @@ export class EmployeeSignInHandlers {
   }
 
   /**
-   * Resend invite (ADR CM-0061 §2): a fresh invite link, sent again. 409
+   * Resend invite (ADR CM-0062 §2): a fresh invite link, sent again. 409
    * `EMPLOYEE_NOT_INVITED` unless their sign-in is Joining Pending; 409
    * `MEMBER_EMAIL_REQUIRED` when nothing can carry it (SMS off, no email).
    */

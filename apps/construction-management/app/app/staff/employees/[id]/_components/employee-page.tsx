@@ -73,7 +73,7 @@ function Meta({ employee }: { employee: EmployeeResponse }) {
  * the address (`?tab=activity`). Details stays mounted while another tab
  * shows, so typed changes survive a tab switch. Without `canUpdate` the
  * Details can only be read; the Owner's Employee is edited by the Owner
- * alone (ADR CM-0061 §4).
+ * alone (ADR CM-0062 §4).
  */
 export function EmployeePage({
   id,

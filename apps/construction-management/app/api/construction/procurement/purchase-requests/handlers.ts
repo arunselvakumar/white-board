@@ -65,7 +65,7 @@ export async function requirePurchaseRequestAccess(
 
 const projectLocations = createProjectLocations();
 
-/** One line for a stored LocationRef ("Wing A · Floor 1"), or null. */
+/** One line for a stored LocationRef ("Location · Culvert C3"), or null. */
 export async function siteLocationLabel(
   workspaceId: string,
   projectId: string,
@@ -73,7 +73,7 @@ export async function siteLocationLabel(
 ): Promise<string | null> {
   if (ref == null) return null;
   const options = await projectLocations.options(workspaceId, projectId);
-  const names = locationNames({ structure: "wings", ...options }, ref);
+  const names = locationNames(options, ref);
   return names == null ? null : locationLabel(names);
 }
 

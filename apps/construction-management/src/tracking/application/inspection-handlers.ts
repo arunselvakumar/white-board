@@ -123,7 +123,7 @@ export type StoredRemark = {
   createdBy: string;
 };
 
-/** The place a list is filtered by: a Wing, Amenity, Common Development or Location. */
+/** The place a list is filtered by: a Location. */
 export type InspectionLocationFilter = { type: LocationType; id: string };
 
 export type InspectionListParams = {

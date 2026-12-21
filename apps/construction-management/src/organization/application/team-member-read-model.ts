@@ -44,7 +44,7 @@ export type TeamMemberReadModel = {
   permissions: PermissionGrants;
   /**
    * Set password may be used (ADR CM-0030 §7): not the Owner, a mobile or
-   * an email to sign in with (ADR CM-0061 §2), and either no User yet or a
+   * an email to sign in with (ADR CM-0062 §2), and either no User yet or a
    * User who belongs to no other Company.
    */
   canSetPassword: boolean;

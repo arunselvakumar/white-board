@@ -63,7 +63,7 @@ export const needsReassigningQuery = queryOptions({
 
 /**
  * Add Employee, with the Marketing Role picked and Can sign in on when
- * there is one (ADR CM-0061 §1).
+ * there is one (ADR CM-0062 §1).
  */
 export function addMarketingPersonPath(roleId: string | null): AppHref {
   const base = "/app/staff/employees/new";

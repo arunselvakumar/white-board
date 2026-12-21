@@ -91,10 +91,6 @@ import {
   mastersOpenApiOperations,
 } from "@/app/api/construction/masters/masters-openapi";
 import {
-  developmentOpenApiComponents,
-  developmentOpenApiOperations,
-} from "@/app/api/construction/masters/development-openapi";
-import {
   trackingMastersOpenApiComponents,
   trackingMastersOpenApiOperations,
 } from "@/app/api/construction/masters/tracking-masters-openapi";
@@ -114,10 +110,6 @@ import {
   projectDocumentOpenApiComponents,
   projectDocumentOpenApiOperations,
 } from "@/app/api/construction/projects/projects/[id]/documents/project-document-openapi";
-import {
-  wingOpenApiComponents,
-  wingOpenApiOperations,
-} from "@/app/api/construction/projects/projects/[id]/wings/wing-openapi";
 import {
   locationOpenApiComponents,
   locationOpenApiOperations,
@@ -696,14 +688,11 @@ openApiOperations.push(...projectsOpenApiOperations);
 Object.assign(openApiComponents, projectDocumentOpenApiComponents);
 openApiOperations.push(...projectDocumentOpenApiOperations);
 
-// Phases, Wings and Locations list their own models and routes.
-Object.assign(openApiComponents, wingOpenApiComponents);
-openApiOperations.push(...wingOpenApiOperations);
+// Locations list their own models and routes.
 Object.assign(openApiComponents, locationOpenApiComponents);
 openApiOperations.push(...locationOpenApiOperations);
 
-// The location picker's options: where Wings, Locations and the
-// assigned Amenities and Common Developments meet.
+// The location picker's options: the Project's Locations.
 Object.assign(openApiComponents, locationOptionsOpenApiComponents);
 openApiOperations.push(...locationOptionsOpenApiOperations);
 
@@ -731,15 +720,11 @@ openApiOperations.push(...galleryOpenApiOperations);
 Object.assign(openApiComponents, mastersOpenApiComponents);
 openApiOperations.push(...mastersOpenApiOperations);
 
-// Amenities and Common Developments.
-Object.assign(openApiComponents, developmentOpenApiComponents);
-openApiOperations.push(...developmentOpenApiOperations);
-
 // Issue Categories and Tags.
 Object.assign(openApiComponents, trackingMastersOpenApiComponents);
 openApiOperations.push(...trackingMastersOpenApiOperations);
 
-// A Project's Amenities, home, preferences and dashboard.
+// A Project's home, preferences and dashboard.
 Object.assign(openApiComponents, projectHomeOpenApiComponents);
 openApiOperations.push(...projectHomeOpenApiOperations);
 

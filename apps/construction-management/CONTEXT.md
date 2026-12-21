@@ -15,22 +15,22 @@ The Company the current Session is working in. Every API call is scoped to it; i
 _Avoid_: current org, selected tenant
 
 **User**:
-A person who can sign in: by email and password, by mobile and password, and by mobile OTP once SMS is on (ADR CM-0009, CM-0030). A User exists once, across all their Companies. In a Company, every User who signs in is an **Employee** with **Can sign in** on (ADR CM-0061).
+A person who can sign in: by email and password, by mobile and password, and by mobile OTP once SMS is on (ADR CM-0009, CM-0030). A User exists once, across all their Companies. In a Company, every User who signs in is an **Employee** with **Can sign in** on (ADR CM-0062).
 _Avoid_: account, login, customer
 
 **Team Member**:
-An **Employee**'s sign-in inside one Company: what they may do (their Role), which Projects they see, their Member Type, and their Join Request or invitation. Every live Team Member belongs to exactly one Employee, and is made, changed and removed only through that Employee's **Sign-in** card (ADR CM-0061). Pickers and lists of people who sign in (tasks, HRMS, Marketing, Paid To…) still say Team Member. There is no Office Staff page any more.
+An **Employee**'s sign-in inside one Company: what they may do (their Role), which Projects they see, their Member Type, and their Join Request or invitation. Every live Team Member belongs to exactly one Employee, and is made, changed and removed only through that Employee's **Sign-in** card (ADR CM-0062). Pickers and lists of people who sign in (tasks, HRMS, Marketing, Paid To…) still say Team Member. There is no Office Staff page any more.
 _Avoid_: Office Staff, staff member; User (in UI copy for this record)
 
 **Owner**:
-The Team Member who created the Company. Buys and renews the plan, can do everything, cannot be removed. Role `owner` in `@repo/auth`. The Owner is an Employee on the **Owner** Role (under **Management**), which no one else can be given; only the Owner edits that Employee, and it cannot be deleted, made Inactive or lose its sign-in. Transfer ownership moves the Owner Role (ADR CM-0061).
+The Team Member who created the Company. Buys and renews the plan, can do everything, cannot be removed. Role `owner` in `@repo/auth`. The Owner is an Employee on the **Owner** Role (under **Management**), which no one else can be given; only the Owner edits that Employee, and it cannot be deleted, made Inactive or lose its sign-in. Transfer ownership moves the Owner Role (ADR CM-0062).
 _Avoid_: admin, super admin
 
 **Member**:
 Every other Team Member. Role `member` in `@repo/auth`; what a Member may do comes from their Role's Permission Matrix, not from the `@repo/auth` role.
 
 **Member Type**:
-**Normal** (works on projects) or **HRMS** (attendance, leave and salary only; no projects). Chosen on the Employee's Sign-in card (ADR CM-0061 §2).
+**Normal** (works on projects) or **HRMS** (attendance, leave and salary only; no projects). Chosen on the Employee's Sign-in card (ADR CM-0062 §2).
 _Avoid_: user type, employee type
 
 **Join Request**:
@@ -40,7 +40,7 @@ _Avoid_: invite request
 ### Access
 
 **Role**:
-A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), set up on Human Resources → Role Management and given to Employees on their form. Every Employee has exactly one; Role Management counts Employees on each. Editing a Role changes access for everyone on it (ADR CM-0030). A Role may be under one **Department**, optionally (ADR CM-0050). The **Owner** Role is fixed: it has no cells ("The Owner can do everything"), cannot be edited, copied or deleted, and is never offered (ADR CM-0061 §3).
+A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), set up on Human Resources → Role Management and given to Employees on their form. Every Employee has exactly one; Role Management counts Employees on each. Editing a Role changes access for everyone on it (ADR CM-0030). A Role may be under one **Department**, optionally (ADR CM-0050). The **Owner** Role is fixed: it has no cells ("The Owner can do everything"), cannot be edited, copied or deleted, and is never offered (ADR CM-0062 §3).
 _Avoid_: designation, job title, permission template, group
 
 **Permission Matrix**:
@@ -65,7 +65,7 @@ _Avoid_: settings (for these lists), catalog
 
 There is no trade **Department** (RCC, Plumbing…) since ADR CM-0048. Nothing is filed under a trade; **Departments** in the main menu are Human Resources and Marketing (ADR CM-0046).
 
-A **Department** is an office unit of the Company (Accounts, Purchase), kept in **Manage Departments** under Departments (ADR CM-0049). Human Resources, Marketing and Management are **system Departments**: every Company has them, and they keep their names and are never deleted. **Management** holds the Owner Role (ADR CM-0061 §3); it is not one of the Departments menu's pages. A Company adds its own. A **Role** may be under one Department, or none (ADR CM-0050); a Department with Roles under it cannot be deleted. Nothing else is linked to a Department.
+A **Department** is an office unit of the Company (Accounts, Purchase), kept in **Manage Departments** under Departments (ADR CM-0049). Human Resources, Marketing and Management are **system Departments**: every Company has them, and they keep their names and are never deleted. **Management** holds the Owner Role (ADR CM-0062 §3); it is not one of the Departments menu's pages. A Company adds its own. A **Role** may be under one Department, or none (ADR CM-0050); a Department with Roles under it cannot be deleted. Nothing else is linked to a Department.
 
 **Contractor**:
 A party that executes work, labour-and-material or labour-only. Has invoices with TDS. Not a User. Inactive Contractors leave the pickers but stay on their Projects.
@@ -80,7 +80,7 @@ A labour-supply party (a gang or mukadam). Attendance is counted per labour cate
 _Avoid_: supplier, contractor (for gangs)
 
 **Employee**:
-A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Human Resources → Labour, Human Resources → Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0061). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
+A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Human Resources → Labour, Human Resources → Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0062). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
 _Avoid_: labour, labourer, worker (for the record); staff, Office Staff; Site Engineer (for the record: it is a Role)
 
 **Reports To**:
@@ -106,14 +106,14 @@ _Avoid_: price list, tariff
 **Other Party**:
 Any other counter-party — a customer you raise a sales invoice to, a consultant, a lender.
 
-### Projects and the building
+### Projects and their places
 
 **Project**:
 A construction job. Almost everything hangs off a Project. One of the three top-level areas (**Projects**).
 _Avoid_: site (for the record), job
 
 **Project Type**:
-What kind of work a Project is, from a fixed list: Residential, Commercial, Mixed use, Villas / Bungalows, Plotting / Layout, Industrial, Institutional (built up as Wings) or Infrastructure, Interiors / Renovation, Other (kept as Locations). Required on a new Project; Projects from before M4 show "Not set" (ADR CM-0013 §1).
+What kind of work a Project is, from a fixed list: Residential, Commercial, Mixed use, Villas / Bungalows, Plotting / Layout, Industrial, Institutional, Infrastructure, Interiors / Renovation, Other. It describes the work only: every Project keeps its places as Locations (ADR CM-0061 §2). Required on a new Project; Projects from before M4 show "Not set" (ADR CM-0013 §1).
 _Avoid_: category, project kind, project category
 
 **Budget**:
@@ -141,7 +141,7 @@ The Client Order's value excluding GST, shown only to Team Members with the Proj
 _Avoid_: contract value, budget (that is the Company's own figure)
 
 **Teams**:
-Who works on a Project: its Employees, Contractors, Suppliers and Vendors. Each party keeps its Projects in its own record; an Employee who signs in sees the Projects they are on (the Owner sees every Project). A Project's Teams page shows and changes all four, and each row opens that person's or party's page for a viewer who may read it (ADR CM-0044). Assigned on Add Project's second step, or any time after (ADR CM-0013 §6, CM-0038). The Team Members section went with Office Staff (ADR CM-0061). Called Resources until ADR CM-0042; code and the API still say Resources.
+Who works on a Project: its Employees, Contractors, Suppliers and Vendors. Each party keeps its Projects in its own record; an Employee who signs in sees the Projects they are on (the Owner sees every Project). A Project's Teams page shows and changes all four, and each row opens that person's or party's page for a viewer who may read it (ADR CM-0044). Assigned on Add Project's second step, or any time after (ADR CM-0013 §6, CM-0038). The Team Members section went with Office Staff (ADR CM-0062). Called Resources until ADR CM-0042; code and the API still say Resources.
 _Avoid_: Resources (on a site that means manpower, material and machinery), members (for all four), assignment
 
 **Activity**:
@@ -180,18 +180,6 @@ _Avoid_: test certificate, lab result
 Every image and PDF kept on a Project — Documents, Drawing Revisions and Testing Reports in M4, site photos from later modules — in one read-only grid. Files are added and removed where they belong, never in the Gallery.
 _Avoid_: media, photos (for the whole), album (that is for Drawings)
 
-**Phase / Wing / Floor / Unit**:
-The building structure inside a Project. A Wing has a type (Commercial, Residential, Bungalow scheme, Plotting scheme…) that drives Floor generation.
-_Avoid_: tower, block, flat (use Wing and Unit)
-
-**Amenity**:
-A facility a Project offers its buyers (Swimming Pool, Club House, Gymnasium), kept in Masters and assigned to the Projects that have it. Site entries can be located at an Amenity instead of a Unit.
-_Avoid_: facility, feature (in UI copy)
-
-**Common Development**:
-Work done for a whole site rather than a Unit (Compound Wall, Internal Roads, Sewage Treatment Plant), kept in Masters and assigned to Projects like an Amenity.
-_Avoid_: common area, external development, infrastructure (that is a Project Type)
-
 **Project sidebar**:
 The sidebar while a Project is open: Back to projects, the Project's name, then the modules the Team Member may open under fixed headings (Overview, Setup, Site work, Materials & money, Quality, Sales, Files, Reports). Modules with tabs fold out into a submenu. Hide / show modules removes modules from it. Opening a Project lands on its first module, Dashboard for most; there is no Project home page (ADR CM-0020 §5).
 _Avoid_: tabs, section bar
@@ -212,47 +200,30 @@ _Avoid_: disabled module, removed module
 A Team Member's mark on a Project they want at the top of their Projects home. Each Team Member pins for themselves.
 _Avoid_: favourite, star, bookmark
 
-**Phase**:
-A named stage of a Project with Wings ("Phase 1", "Phase 2"); Wings are grouped under it. A Project's first Wing brings "Phase 1".
-_Avoid_: stage, sector
-
-**Wing Type**:
-One of eight: Commercial, Residential, Bungalow scheme, Residential & Commercial, Plotting scheme, Institutional, Individual Unit, Industrial. It decides the configuration Add Wing asks for.
-
-**Continue to Units**:
-The Add Wing step that turns the configuration (floors, start number, units per floor, basements, terrace) into floors and units the Team Member then adjusts in the editor before Save.
-
-**Floor kinds**:
-Terrace Floor, typed floors (numbered: "Commercial Floor 5"), Ground Floor, Basement Floor N, a scheme's one row of plots or bungalows, and named floors (stilt, podium, mezzanine) added in the editor.
-_Avoid_: level, storey (in UI copy)
-
-**Wing chart**:
-A Wing's floors × units grid, top floor first.
-
 **Location**:
-A named place on a non-building Project (road, pipeline, interiors): "Chainage 0+000 – 2+500", "Culvert C3", with an optional description, in the Team Member's order. Not a Unit, an Amenity or an office location.
+A named place on a Project where work happens: "Block A", "Chainage 0+000 – 2+500", "Culvert C3", with an optional description, in the Team Member's order. Every Project has Locations; Wings (Phases, Floors and Units), Amenities and Common Developments were removed by ADR CM-0061. Not an office location.
 _Avoid_: site, area, zone
 
 **Location Type**:
-Where a site entry happened, chosen first on every entry form: Wing (with any of its Floors and Units), Amenities, Common Developments or Location. A Project offers only the types it has rows for (ADR CM-0013 §7).
+The kind of place a site entry happened at. Since ADR CM-0061 the only one is Location; any other is refused as unknown.
 _Avoid_: location kind, place type
 
 **LocationRef**:
-The code name of a site entry's location: its Location Type and the ids it points at, checked against the entry's Project. On screens it is shown as one line ("Wing A · Ground Floor · Unit G01", "Amenity · Swimming Pool").
+The code name of a site entry's location: a Location of the entry's Project, checked against it. On screens it is shown as one line ("Location · Culvert C3"). Entries that pointed at a Wing or Amenity lost their location (ADR CM-0061 §4).
 _Avoid_: address, position (in UI copy)
 
 **Workspace (area)**:
 The cross-project area of the app: Central Store, Central Inventory, Central Payment, Party Balance, Central Reports. A main-menu area. HRMS was here until ADR CM-0034. Not the tenant — that is the Company.
 
 **Human Resources (area)**:
-The main-menu area for everyone the Company employs (ADR CM-0034), in two groups: Staff (Employees, Vendor, Grades, Role Management; ADR CM-0036, CM-0055, CM-0061) and HRMS (attendance, leave and salary for Employees who sign in). Written out in the menu, never shortened. It opens on Employees.
+The main-menu area for everyone the Company employs (ADR CM-0034), in two groups: Staff (Employees, Vendor, Grades, Role Management; ADR CM-0036, CM-0055, CM-0062) and HRMS (attendance, leave and salary for Employees who sign in). Written out in the menu, never shortened. It opens on Employees.
 _Avoid_: HR, People, Team (for the area)
 
 ### Marketing
 
 **Marketing (area)**:
-The main-menu area, after Projects, for winning new work from companies (ADR CM-0040): Dashboard, Visits, Follow-ups, Companies, Team and Reports. Company-level, never inside a Project. Shown only to members whose Role opens one of its entries. Not the Sales CRM, which sells a Project's Units.
-_Avoid_: Lead, Inquiry, Booking (Sales CRM words), CRM, sales (for the area)
+The main-menu area, after Projects, for winning new work from companies (ADR CM-0040): Dashboard, Visits, Follow-ups, Companies, Team and Reports. Company-level, never inside a Project. Shown only to members whose Role opens one of its entries. Not the Sales CRM, which follows a Project's Inquiries.
+_Avoid_: Lead, Inquiry (Sales CRM words), CRM, sales (for the area)
 
 **Prospect Company**:
 A company the marketing team visits to win work. It becomes a Client only when a Project is created for it, and stays in Marketing after that.
@@ -283,7 +254,7 @@ The Marketing Person chasing a Prospect Company; the person who added it unless 
 _Avoid_: owner (a Follow-up has an owner), account manager
 
 **Marketing Person**:
-A Team Member whose Role adds Visits, or the Owner: an Employee who signs in on the **Marketing** Role, the default Role for them; not a record of their own. Added with Add Employee (ADR CM-0061).
+A Team Member whose Role adds Visits, or the Owner: an Employee who signs in on the **Marketing** Role, the default Role for them; not a record of their own. Added with Add Employee (ADR CM-0062).
 _Avoid_: salesman, executive, marketing staff
 
 ### Documents
@@ -304,9 +275,9 @@ _Avoid_: imprest, cash box
 An entry on a Company bank or cash account: Payment In or Payment Out.
 _Avoid_: payment (alone), entry
 
-**Inquiry / Booking**:
-A pre-sales lead with a funnel stage; the unit-level sale record.
-_Avoid_: enquiry, lead (in UI copy), sale
+**Inquiry**:
+A pre-sales lead on a Project with a funnel stage, closed as Converted or Lost. Interested In is a unit type in words. Bookings (the unit-level sale record) and sales Units were removed by ADR CM-0061.
+_Avoid_: enquiry, lead (in UI copy), sale, booking
 
 ### Settings and rules
 
@@ -517,7 +488,6 @@ _Avoid_: price (unless it is a rate), cost
 | Vendor (labour gang)  | supplier, contractor            |
 | Supplier (material)   | vendor                          |
 | Project               | site, job                       |
-| Wing / Unit           | tower, block, flat              |
 | Daily Worksheet       | daily log                       |
 | Inquiry               | enquiry, lead                   |
 | Sequence ID           | serial number                   |

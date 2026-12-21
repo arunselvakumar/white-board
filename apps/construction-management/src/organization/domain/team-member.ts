@@ -143,7 +143,7 @@ export type TeamMemberProps = {
 
 /**
  * The sign-in membership of one Employee inside one Company (`modules/01`,
- * CM-108; ADR CM-0061): made and managed from their Employee page. The
+ * CM-108; ADR CM-0062): made and managed from their Employee page. The
  * record is the Join Request until the invitee accepts (ADR CM-0002).
  */
 export class TeamMember {

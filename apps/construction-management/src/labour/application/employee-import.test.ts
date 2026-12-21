@@ -241,7 +241,7 @@ describe("EmployeeImport", () => {
       row(6, { role: "Foreman" }),
       row(7, { department: "Nowhere" }),
       row(8, { department: "Site" }),
-      // Held only by the Owner's Employee (ADR CM-0061 §3).
+      // Held only by the Owner's Employee (ADR CM-0062 §3).
       row(9, { role: "owner" }),
     ]);
     expect(preview.rows.map((item) => item.errors.map((e) => e.code))).toEqual([

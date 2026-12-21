@@ -10,7 +10,7 @@ import { insertRoles } from "./prisma-role-repository";
 import type { PrismaTeamMemberRepository } from "./prisma-team-member-repository";
 
 /**
- * Makes the Owner's Employee (ADR CM-0061 §4) inside the Company's
+ * Makes the Owner's Employee (ADR CM-0062 §4) inside the Company's
  * transaction. The labour context writes it; the composition root hands it
  * over, so this context never imports labour.
  */

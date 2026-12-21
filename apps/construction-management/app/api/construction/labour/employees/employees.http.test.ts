@@ -635,7 +635,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect((await json<Employee>(moved)).role.id).toBe(engineerRole);
   });
 
-  it("signs in with the mobile and a password when Can sign in is on (ADR CM-0055 §4, CM-0061 §2)", async () => {
+  it("signs in with the mobile and a password when Can sign in is on (ADR CM-0055 §4, CM-0062 §2)", async () => {
     const company = await ownerWithCompany();
     const { tower, villa } = await fixtures(company);
     const engineerRole = await seededRoleId(
@@ -806,7 +806,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     ).not.toBeNull();
   });
 
-  it("signs in with an email alone, set a password or invited, with a Member Type (ADR CM-0061 §2)", async () => {
+  it("signs in with an email alone, set a password or invited, with a Member Type (ADR CM-0062 §2)", async () => {
     const company = await ownerWithCompany();
     const { tower } = await fixtures(company);
     const engineerRole = await seededRoleId(
@@ -916,7 +916,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(await codeOf(unreachable)).toBe("MEMBER_CONTACT_REQUIRED");
   });
 
-  it("guards the Owner's Employee and the Owner Role (ADR CM-0061 §3, §4)", async () => {
+  it("guards the Owner's Employee and the Owner Role (ADR CM-0062 §3, §4)", async () => {
     const company = await ownerWithCompany();
     const { tower } = await fixtures(company);
     const ownerEmployee =
@@ -1097,7 +1097,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         await listLabours(jsonRequest(`${BASE}?${query}`, company.cookie)),
       );
 
-    // The Owner's Employee is listed too (ADR CM-0061 §4).
+    // The Owner's Employee is listed too (ADR CM-0062 §4).
     expect((await page("")).total).toBe(4);
     expect(
       (await page(`projectId=${tower}`)).items.map((item) => item.name),

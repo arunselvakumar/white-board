@@ -262,8 +262,8 @@ export function LocationsPage({
           }
           description={
             access.create
-              ? "For roads, pipelines and other work without Wings: add stretches and structures such as “Chainage 0+000 – 2+500” or “Culvert C3”."
-              : "Stretches and structures of this Project show here once they are added."
+              ? "Add the places where work happens, such as “Block A”, “Chainage 0+000 – 2+500” or “Culvert C3”."
+              : "The places of this Project show here once they are added."
           }
           action={access.create ? addButton : undefined}
         />

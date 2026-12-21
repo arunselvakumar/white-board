@@ -61,7 +61,7 @@ describe("createCompany on Postgres (CM-104)", () => {
     ).resolves.toBe(1);
   });
 
-  it("gives the Company its own copy of the eleven seed Roles and the Owner Role (ADR CM-0030 §5, CM-0061 §3)", async () => {
+  it("gives the Company its own copy of the eleven seed Roles and the Owner Role (ADR CM-0030 §5, CM-0062 §3)", async () => {
     const userId = await newUser();
     const { workspaceId } = await createCompanyHandlers().create.execute({
       name: "Anugraha Engineers",
@@ -113,7 +113,7 @@ describe("createCompany on Postgres (CM-104)", () => {
     ).resolves.toMatchObject({ roleId: null });
   });
 
-  it("makes the Owner's Employee with their sign-in, in the same transaction (ADR CM-0061 §4)", async () => {
+  it("makes the Owner's Employee with their sign-in, in the same transaction (ADR CM-0062 §4)", async () => {
     const userId = await newUser();
     const mobile = `+9198${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
     const { workspaceId } = await createCompanyHandlers().create.execute({

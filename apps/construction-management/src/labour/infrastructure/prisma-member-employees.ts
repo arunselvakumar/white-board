@@ -7,7 +7,7 @@ import {
 } from "@/src/shared-kernel/calendar-date";
 import { newId } from "@/src/shared-kernel/ids";
 
-// The Employees behind sign-in memberships (ADR CM-0061), for what the
+// The Employees behind sign-in memberships (ADR CM-0062), for what the
 // organization context does to a membership in its own transaction:
 // creating a Company, transferring ownership, My Profile. The composition
 // root hands these to the organization context; it never imports labour.
@@ -63,7 +63,7 @@ export async function employeesOfMembers(
 }
 
 /**
- * The Owner's Employee of a new Company (ADR CM-0061 §4), inside the
+ * The Owner's Employee of a new Company (ADR CM-0062 §4), inside the
  * Company's own transaction: their name, mobile and email, on the Owner
  * Role, joining the day the Company was made, on a monthly wage of ₹0 with
  * no overtime, 8 hours a day and Sunday off. An admin fills in the rest.
@@ -126,7 +126,7 @@ export async function insertOwnerEmployee(
 
 /**
  * Moves the Employees of these memberships to these Roles, each audited
- * `employee.updated` (transfer ownership, ADR CM-0061 §4). A membership
+ * `employee.updated` (transfer ownership, ADR CM-0062 §4). A membership
  * without a live Employee is skipped.
  */
 export async function setMemberEmployeeRoles(
@@ -179,7 +179,7 @@ export type ProfileDetails = {
 };
 
 /**
- * Writes My Profile's details to the membership's Employee (ADR CM-0061
+ * Writes My Profile's details to the membership's Employee (ADR CM-0062
  * §2), audited `employee.updated` with what changed. Returns the
  * Employee's id, or null when the membership has none.
  */

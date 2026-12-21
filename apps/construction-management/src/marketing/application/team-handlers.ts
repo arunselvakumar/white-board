@@ -113,7 +113,7 @@ export class TeamHandlers {
       this.deps.store.lastVisits(ws),
       this.deps.store.overdueFollowUps(ws, today),
     ]);
-    // Add person opens Add Employee (ADR CM-0061 §1): Employees Create.
+    // Add person opens Add Employee (ADR CM-0062 §1): Employees Create.
     const canAddPerson = can(access, "masters.labours", "create");
     return {
       month,

@@ -64,7 +64,6 @@ erDiagram
     Material }o--|| MeasurementUnit : "default UoM"
     CompanyAccount ||--o{ Transaction : "ledger"
     OtherParty }o--o{ Project : "assigned to"
-    DevelopmentType }o--o{ Project : "amenity / common development"
 ```
 
 | Entity                                                                                                                       | Notes                                                                                                                                                                                                                                                                                                                                                                                                     |
@@ -81,20 +80,15 @@ erDiagram
 | **MaterialCategory**                                                                                                         | Seeded ~20; parent combo → hierarchy.                                                                                                                                                                                                                                                                                                                                                                     |
 | **MeasurementUnit** (Uom)                                                                                                    | Seeded 41 (Bag, cum, sqft, Brass, Ton, Trip…).                                                                                                                                                                                                                                                                                                                                                            |
 | **CompanyAccount** (BankAccount)                                                                                             | Cash (type 1) or Bank (type 2); name, bank name, account number, primary, opening balance.                                                                                                                                                                                                                                                                                                                |
-| **DevelopmentType**                                                                                                          | typeId 1 Common Development, 2 Amenity; assigned to projects.                                                                                                                                                                                                                                                                                                                                             |
 | **PaymentCategory** (PettyCashCategory), **IssueCategory**, **Tag**, **TermsAndCondition**, **LeadSource**, **FunnelStatus** | Simple named masters; the last two are per project.                                                                                                                                                                                                                                                                                                                                                       |
 
 ## 3. Project & structure
 
+Phases, Wings, Floors and Units, Amenities and Common Developments (`DevelopmentType`) were removed by ADR [CM-0061](./adr/CM-0061-remove-wings-and-amenities.md): every Project keeps its places as Locations, and a site entry's location is a Location or nothing.
+
 ```mermaid
 erDiagram
-    Project ||--o{ Phase : has
-    Phase ||--o{ Wing : has
-    Wing }o--|| WingType : "typed"
-    Wing ||--o{ Floor : "generated"
-    Floor ||--o{ Unit : has
-    Project ||--o{ Location : "non-building locations"
-    Project }o--o{ DevelopmentType : "amenities / common dev"
+    Project ||--o{ Location : "named places"
     Project ||--o{ DrawingAlbum : has
     DrawingAlbum ||--o{ Drawing : files
     Project ||--o{ TestingItem : has
@@ -103,13 +97,12 @@ erDiagram
     Project ||--o{ ProjectModuleSetting : "hide/show, order"
 ```
 
-| Entity                          | Notes                                                                                                                                                                                                                                                                                                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Project**                     | Name, start/expected end, address, status (Ongoing \| Completed \| Not started \| On hold), type, budget value, logo, `useProjectLogoInReport`, `noOfPhase`; resources: team members, contractors, suppliers, vendors, contacts.                                                                                                     |
-| **Phase / Wing / Floor / Unit** | Wing types: Commercial, Residential, Bungalow scheme, Residential & Commercial, Plotting scheme, Institutional, Individual Unit, Industrial. Floor generation from counts (typed floors, start number, units per floor, basement parking floors) → Terrace, N typed floors, Ground, Basement n. Units are chips with editable names. |
-| **LocationRef** (value object)  | `{ locationType: Wing \| Amenity \| CommonDevelopment, wingId?, floorIds[]?, unitId?, developmentTypeId? }` — used by worksheets, equipment sheets, issues, inspections, tasks, PR/PO, MR, bookings.                                                                                                                                 |
-| **DrawingAlbum / Drawing**      | Seeded albums Architect, Electrical, Plumbing, Structural; `.dwg`/PDF/image files with names.                                                                                                                                                                                                                                        |
-| **TestingItem / TestingReport** | Seeded items Rcc cube, Steel, Cement, Bricks; report name, date, file.                                                                                                                                                                                                                                                               |
+| Entity                          | Notes                                                                                                                                                                                                                            |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Project**                     | Name, start/expected end, address, status (Ongoing \| Completed \| Not started \| On hold), type, budget value, logo, `useProjectLogoInReport`, `noOfPhase`; resources: team members, contractors, suppliers, vendors, contacts. |
+| **LocationRef** (value object)  | `{ type: "location", locationId }` — used by worksheets, equipment sheets, issues, inspections, tasks, PR/PO, MR, stock.                                                                                                         |
+| **DrawingAlbum / Drawing**      | Seeded albums Architect, Electrical, Plumbing, Structural; `.dwg`/PDF/image files with names.                                                                                                                                    |
+| **TestingItem / TestingReport** | Seeded items Rcc cube, Steel, Cement, Bricks; report name, date, file.                                                                                                                                                           |
 
 ## 4. Daily site work
 
@@ -271,16 +264,13 @@ erDiagram
     Inquiry }o--o| TeamMember : "assignee / lead owner"
     Inquiry ||--o{ FollowUp : log
     Inquiry ||--o{ InquiryTask : todo
-    Inquiry }o--o| Unit : "converted to"
-    Unit ||--o| Booking : "booked as"
-    Booking }o--|| BookingType : "Booked / On Hold / Available"
-    Unit ||--o| UnitArea : "areas / pricing"
 ```
 
-| Entity      | Notes                                                                                                                                                                                                                                                                 |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Inquiry** | Date, name, mobile, email, address, occupation, interest type (Hot \| Warm \| Cold), interested in, lead source, follow-up date/time, remarks, stage, status Open \| Converted \| Lost (+ lost reason / converted unit), assignee, lead owner, visiting card; reopen. |
-| **Booking** | Unit, type, date, customer name, referred-by name/contact, remarks, booking form file, images.                                                                                                                                                                        |
+Bookings, unit sales details and an inquiry's converted unit were removed by ADR [CM-0061](./adr/CM-0061-remove-wings-and-amenities.md).
+
+| Entity      | Notes                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Inquiry** | Date, name, mobile, email, address, occupation, interest type (Hot \| Warm \| Cold), interested in, lead source, follow-up date/time, remarks, stage, status Open \| Converted \| Lost (+ lost reason), assignee, lead owner, visiting card; reopen. Interested in is a unit type in words. |
 
 ## 10. HRMS
 

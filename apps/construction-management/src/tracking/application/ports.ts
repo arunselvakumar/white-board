@@ -20,8 +20,6 @@ export type TrackingTx = Prisma.TransactionClient;
 export type TrackingProjectFacts = {
   id: string;
   name: string;
-  /** Wings (a building) or Locations (ADR CM-0013 §1). */
-  structure: "wings" | "locations";
 };
 
 /**

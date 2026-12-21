@@ -46,7 +46,7 @@ Each phase is a shippable product. Build order inside a phase follows [`02-modul
 
 - App skeleton on the Whiteboard conventions; `construction_*` schemas; `@repo/auth` with OTP login; Company = Workspace; team members; permission matrix; designations with templates; numbering; back-dated policy; audit events.
 - Masters: work types, contractors, suppliers, vendors (rate cards), labour, categories, UoMs, materials (with HSN/GST), bank/cash accounts, other parties.
-- Projects: create wizard, phases → wings → floors → units generator, locations, drawings, gallery, hide/show modules.
+- Projects: create wizard, locations (the Wings generator was built, then removed by ADR CM-0061), drawings, gallery, hide/show modules.
 - Exit: a company can onboard, invite staff, and set up a project with its building structure.
 
 ### Phase 1 — Site & material (6–8 weeks) — _parity core_
@@ -61,7 +61,7 @@ Each phase is a shippable product. Build order inside a phase follows [`02-modul
 
 - Finance: transactions, petty cash vouchers, contractor/supplier/labour/vendor/other-party invoices and payments, ledger report, module-wise payment widgets; TDS sections with thresholds; purchase register.
 - Labour & vendor attendance with OT, running balances, payments, muster-roll export.
-- Sales CRM: inquiries, lead sources, funnel, follow-ups, bookings (unit flag level).
+- Sales CRM: inquiries, lead sources, funnel, follow-ups (bookings were built, then removed by ADR CM-0061).
 - HRMS: settings, branches/geo-fences, check-in/out, holidays, leave types/structures/balances/requests, shifts/rotations, salary structures & runs.
 - Central payment, central reports, backups. Subscription & Razorpay checkout.
 - Exit: feature parity with BuildControl; existing customers can migrate.

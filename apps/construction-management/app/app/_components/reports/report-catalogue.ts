@@ -53,7 +53,6 @@ export const PICKER_KEYS = [
   "created_by",
   "store",
   // The sales reports.
-  "wing",
   "interest_type",
   "lead_source",
   "funnel_stage",
@@ -84,7 +83,6 @@ const PICKER_KINDS: readonly ReportDefinition["kind"][] = [
   "stock_register",
   "labour_attendance_central",
   "inquiry_report",
-  "booking_report",
   "marketing_visit_register",
   "marketing_company_pipeline",
 ];
@@ -99,7 +97,6 @@ export const PICKER_COPY: Record<PickerKey, { label: string; all: string }> = {
   material: { label: "Material", all: "All materials" },
   created_by: { label: "Created By", all: "Anyone" },
   store: { label: "Store", all: "All Stores" },
-  wing: { label: "Wing", all: "All Wings" },
   interest_type: { label: "Interest Type", all: "Any interest" },
   lead_source: { label: "Lead Source", all: "All sources" },
   funnel_stage: { label: "Stage", all: "All stages" },
@@ -150,13 +147,6 @@ const TRANSFER_TYPE_OPTIONS = [
   { value: "store_to_store", label: "Store to Store" },
 ];
 
-const BOOKING_STATUS_OPTIONS = [
-  { value: "on_hold", label: "On Hold" },
-  { value: "hold_expired", label: "Hold expired" },
-  { value: "booked", label: "Booked" },
-  { value: "cancelled", label: "Cancelled" },
-];
-
 const INQUIRY_STATUS_OPTIONS = [
   { value: "open", label: "Open" },
   { value: "converted", label: "Converted" },
@@ -195,7 +185,6 @@ export function pickerStatuses(
   if (key === "prospect_stage") return STAGE_OPTIONS;
   if (key !== "status") return null;
   if (kind === "marketing_visit_register") return VISIT_STATUS_OPTIONS;
-  if (kind === "booking_report") return BOOKING_STATUS_OPTIONS;
   if (kind === "inquiry_report") return INQUIRY_STATUS_OPTIONS;
   return kind === "material_transfers"
     ? TRANSFER_STATUS_OPTIONS
@@ -234,8 +223,7 @@ export const REPORT_GROUP_COPY: Record<
   },
   sales: {
     title: "Sales",
-    description:
-      "Inquiries and bookings on this Project, as an Excel workbook and a PDF.",
+    description: "Inquiries on this Project, as an Excel workbook and a PDF.",
   },
   marketing: {
     title: "Marketing Reports",

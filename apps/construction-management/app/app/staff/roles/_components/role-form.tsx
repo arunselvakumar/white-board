@@ -277,7 +277,7 @@ function RoleForm({
           </p>
         </div>
         {role?.isOwner === true ? (
-          // The Owner's access is their own rule, not cells (ADR CM-0061 §3).
+          // The Owner's access is their own rule, not cells (ADR CM-0062 §3).
           <p className="bg-card rounded-lg border px-4 py-3 text-sm">
             The Owner can do everything. This Role cannot be changed, and only
             Transfer ownership gives it to someone else.

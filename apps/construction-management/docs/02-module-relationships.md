@@ -51,7 +51,6 @@ flowchart TB
     M06 -- GRN creates payable --> M07
     M08 -- attendance totals --> M07
     M05 -- earned value --> M11
-    M09 -- units --> M03
     M01 -- HRMS members --> M10
     M04 --> M11
     M06 --> M11
@@ -132,7 +131,7 @@ flowchart LR
 
 Note the gap: worksheet labour counts and attendance are entered separately and never reconciled — see [`04-gaps-and-roadmap.md`](./04-gaps-and-roadmap.md).
 
-## Flow 4 — Sales (lead → follow-up → booking)
+## Flow 4 — Sales (lead → follow-up → close)
 
 ```mermaid
 flowchart LR
@@ -140,17 +139,16 @@ flowchart LR
     INQ --> FU[Follow-ups<br/>date/time, remarks,<br/>history]
     INQ --> IT[Inquiry Tasks]
     FU --> INQ
-    INQ -- "Converted" --> UNIT[Unit<br/>Wing → Floor → Unit]
+    INQ -- "Converted" --> WON[Converted]
     INQ -- "Lost + reason" --> LOST[Lost]
-    UNIT --> BK[Booking<br/>Booked / On Hold / Available<br/>customer, referred by, form]
-    BK --> DASH[Booking by status,<br/>Booking report,<br/>Inquiry funnel KPIs]
+    INQ --> DASH[Inquiry report,<br/>Inquiry funnel KPIs]
 ```
 
-Interfaces: `09 → 03` reads units and marks them booked; `03 → 09` provides `UnitArea` (via `Booking/AddArea`) for the price sheet.
+Bookings and Units were removed by ADR [CM-0061](./adr/CM-0061-remove-wings-and-amenities.md): Sales no longer reads or marks units in module 03.
 
 ## Flow 5 — Office staff (HRMS) vs site labour
 
-Two parallel attendance systems coexist and must not be merged. Since [CM-0061](adr/CM-0061-office-staff-become-employees.md) both kinds of people are Employees: the office employee is an Employee who signs in (a Team Member), and the Owner is one too.
+Two parallel attendance systems coexist and must not be merged. Since [CM-0062](adr/CM-0062-office-staff-become-employees.md) both kinds of people are Employees: the office employee is an Employee who signs in (a Team Member), and the Owner is one too.
 
 |            | Site labour / vendor gang (08)                     | Office employee (10 HRMS)                                        |
 | ---------- | -------------------------------------------------- | ---------------------------------------------------------------- |
@@ -163,7 +161,7 @@ Two parallel attendance systems coexist and must not be merged. Since [CM-0061](
 
 ## Shared kernel (what every module uses)
 
-- **LocationRef** (03) — wing/floor/unit or amenity/common development.
+- **LocationRef** (03) — one of the Project's Locations (Wings and Amenities removed, ADR CM-0061).
 - **Party** (02) — contractor, supplier, vendor, labour, other party, team member; `paidToType`.
 - **SequenceRule** (12) — document numbers.
 - **BackdatedPolicy** (12) — date guards on create/edit.
@@ -175,13 +173,13 @@ Two parallel attendance systems coexist and must not be merged. Since [CM-0061](
 ## Suggested build order (vertical slices)
 
 1. **01 + 12 + 02 (subset)**: company, team members, permissions, numbering, work types, contractors, suppliers, materials, UoM.
-2. **03**: project, phases/wings/floors/units, drawings. Dashboard shell.
+2. **03**: project, locations, drawings. Dashboard shell.
 3. **06 core**: PR → PO → GRN → inventory → consume/transfer. (This is the loop most customers judge first.)
 4. **04**: daily worksheet (with material consumption) + equipment usage.
 5. **07 core**: bank/cash accounts, transactions, supplier & contractor invoices/payments, petty cash.
 6. **08**: labour & vendor masters, attendance, balances, payments.
 7. **05**: tasks (Gantt), issues, inspections.
 8. **11 + 13**: dashboards, reports, notifications, chat.
-9. **09**: inquiry & booking.
+9. **09**: inquiry (bookings removed, ADR CM-0061).
 10. **10**: HRMS.
 11. **06 central store / central inventory**, **07 central payment**, **11 central reports**.

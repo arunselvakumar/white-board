@@ -140,7 +140,7 @@ export function ChoiceSelect({
  * Department, then a Role under it, both required and saved as the Role
  * (the Department is the Role's). Picking another Department clears the
  * Role. `children` follow in the same grid: Grade and Level (ADR CM-0056).
- * `locked` shows the Owner's Role, which cannot change (ADR CM-0061 §4).
+ * `locked` shows the Owner's Role, which cannot change (ADR CM-0062 §4).
  */
 export function EmployeeRoleAssignment({
   departmentId,

@@ -2,19 +2,12 @@ import { prisma, type PrismaClient } from "@repo/construction-db";
 
 import { salesDirectory } from "@/src/composition/sales-directory";
 import type { SalesReportSource } from "@/src/reporting/application/ports";
-import {
-  BOOKING_DISPLAY_STATUS_LABELS,
-  bookingDisplayStatus,
-} from "@/src/sales/domain/booking";
 import { fromStoredFollowUpAt } from "@/src/sales/domain/sales-time";
 import {
   INQUIRY_STATUS_LABELS,
   INTEREST_TYPE_LABELS,
 } from "@/src/sales/domain/sales-terms";
 import { inquiryVisibilityWhere } from "@/src/sales/infrastructure/inquiry-store";
-import { areaWithUnit } from "@/src/sales/domain/unit-profile";
-import { bookingStatusWhere } from "@/src/sales/infrastructure/prisma-booking-store";
-import { PrismaUnitProfileStore } from "@/src/sales/infrastructure/prisma-unit-profile-store";
 import {
   calendarDateFromDb,
   calendarDateToDb,
@@ -47,83 +40,14 @@ const NAMED = { id: true, name: true } as const;
 
 /**
  * The sales reports' read model (CM-1008, ADR CM-0022 §11): inquiries
- * with their lists' and Team Members' names (View all as the list), and
- * bookings with
- * sales' own rules — Hold expired on the Company's today, the unit's Unit
- * type and Carpet area — and unit and Wing names from projects through
- * the `SalesDirectory`. Lives in composition because it crosses contexts.
+ * with their lists' and Team Members' names (View all as the list), the
+ * members through the `SalesDirectory`. Lives in composition because it
+ * crosses contexts.
  */
 export function createSalesReportSource(
   db: PrismaClient = prisma,
 ): SalesReportSource {
-  const profiles = new PrismaUnitProfileStore();
   return {
-    async bookings(workspaceId, projectId, filter) {
-      const status = bookingStatusWhere(
-        filter.status == null ? undefined : [filter.status],
-        filter.today,
-      );
-      const rows = await db.constructionSalesBooking.findMany({
-        where: {
-          workspaceId,
-          projectId,
-          deletedAt: null,
-          bookingDate: {
-            gte: calendarDateToDb(filter.range.from),
-            lte: calendarDateToDb(filter.range.to),
-          },
-          ...(filter.wingId == null ? {} : { wingId: filter.wingId }),
-          ...(status == null ? {} : { AND: [status] }),
-        },
-        orderBy: [{ bookingDate: "asc" }, { createdAt: "asc" }],
-      });
-      const unitIds = rows.map((row) => row.unitId);
-      const [units, wings, profileMap] = await Promise.all([
-        salesDirectory.units(db, workspaceId, projectId, unitIds),
-        salesDirectory.wingsById(db, workspaceId, projectId, [
-          ...rows.map((row) => row.wingId),
-          ...(filter.wingId == null ? [] : [filter.wingId]),
-        ]),
-        profiles.profiles(db, workspaceId, projectId, unitIds),
-      ]);
-      return {
-        wingName:
-          filter.wingId == null
-            ? null
-            : (wings.get(filter.wingId)?.name ?? null),
-        rows: rows.map((row) => {
-          const profile = profileMap.get(row.unitId);
-          const display = bookingDisplayStatus(
-            {
-              status: row.status,
-              holdUntil:
-                row.holdUntil == null
-                  ? null
-                  : calendarDateFromDb(row.holdUntil),
-            },
-            filter.today,
-          );
-          const referred = [row.referredByName, row.referredByContact].filter(
-            (part): part is string => part != null,
-          );
-          return {
-            bookingDate: calendarDateFromDb(row.bookingDate),
-            customer: row.customerName,
-            wing: wings.get(row.wingId)?.name ?? "",
-            unit: units.get(row.unitId)?.name ?? "",
-            unitType: profile?.unitType ?? null,
-            carpetArea: areaWithUnit(
-              profile?.carpetArea ?? null,
-              profile?.areaUnit ?? "sq_ft",
-            ),
-            status: BOOKING_DISPLAY_STATUS_LABELS[display],
-            referredBy: referred.length === 0 ? null : referred.join(" · "),
-            remarks: row.remarks,
-          };
-        }),
-      };
-    },
-
     async inquiries(workspaceId, projectId, filter) {
       const and = [
         inquiryVisibilityWhere(filter.own),
@@ -166,7 +90,7 @@ export function createSalesReportSource(
         ),
       ];
       const scope = { workspaceId, projectId };
-      const [stages, sources, reasons, members, wings] = await Promise.all([
+      const [stages, sources, reasons, members] = await Promise.all([
         db.constructionSalesFunnelStage.findMany({
           where: scope,
           select: NAMED,
@@ -184,12 +108,6 @@ export function createSalesReportSource(
           ...ids((row) => row.leadOwnerMemberId),
           ...(filter.assigneeMemberId == null ? [] : [filter.assigneeMemberId]),
         ]),
-        salesDirectory.wingsById(
-          db,
-          workspaceId,
-          projectId,
-          ids((row) => row.interestedWingId),
-        ),
       ]);
       const nameOf = (list: readonly { id: string; name: string }[]) => {
         const map = new Map(list.map((item) => [item.id, item.name]));
@@ -230,12 +148,6 @@ export function createSalesReportSource(
       return {
         filterNames,
         rows: rows.map((row) => {
-          const interested = [
-            row.interestedWingId == null
-              ? null
-              : (wings.get(row.interestedWingId)?.name ?? null),
-            row.interestedUnitType,
-          ].filter((part): part is string => part != null && part !== "");
           const next = fromStoredFollowUpAt(
             { at: row.nextFollowUpAt, hasTime: row.nextFollowUpHasTime },
             timeZone,
@@ -249,7 +161,7 @@ export function createSalesReportSource(
                 ? null
                 : INTEREST_TYPE_LABELS[row.interestType],
             interestedIn:
-              interested.length === 0 ? null : interested.join(" · "),
+              row.interestedUnitType === "" ? null : row.interestedUnitType,
             leadSource: source(row.leadSourceId),
             stage: stage(row.funnelStageId),
             status: INQUIRY_STATUS_LABELS[row.status],

@@ -2,7 +2,7 @@ import { isConstructionSmsEnabled } from "@repo/auth/construction/server";
 import { prisma, type PrismaClient } from "@repo/construction-db";
 
 // The composition root is wiring, not another context: it hands My Profile
-// the labour context's Employee writes (ADR CM-0061 §2).
+// the labour context's Employee writes (ADR CM-0062 §2).
 // eslint-disable-next-line no-restricted-imports
 import { profileEmployees } from "@/src/composition/member-employees";
 import type { ObjectStorage } from "@/src/shared-kernel/files";

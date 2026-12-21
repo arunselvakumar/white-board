@@ -12,7 +12,7 @@ import { employeeSignIns } from "../../handlers";
 export const dynamic = "force-dynamic";
 
 /**
- * Resend invite (ADR CM-0061 §2): a fresh invite link for an Employee whose
+ * Resend invite (ADR CM-0062 §2): a fresh invite link for an Employee whose
  * sign-in is Joining Pending, sent again. 409 `EMPLOYEE_NOT_INVITED`
  * otherwise; 409 `MEMBER_EMAIL_REQUIRED` when nothing can carry it.
  */

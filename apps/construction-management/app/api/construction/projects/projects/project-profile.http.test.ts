@@ -21,7 +21,6 @@ type Project = {
   name: string;
   status: string;
   projectType: string | null;
-  structure: "wings" | "locations";
   budgetValue: number | null;
   orderValue: number | null;
   logoUrl: string | null;
@@ -144,7 +143,6 @@ describe("Project Type, Budget and seeds HTTP (CM-401)", () => {
     });
     expect(kumari).toMatchObject({
       projectType: "infrastructure",
-      structure: "locations",
       budgetValue: null,
       logoUrl: null,
       useLogoInReports: false,
@@ -174,12 +172,11 @@ describe("Project Type, Budget and seeds HTTP (CM-401)", () => {
     );
     expect(retyped).toMatchObject({
       projectType: "residential",
-      structure: "wings",
       useLogoInReports: true,
     });
   });
 
-  it("shows a Project from before M4 without a type, as Wings", async () => {
+  it("shows a Project from before M4 without a type", async () => {
     const owner = await ownerWithCompany();
     const id = newId();
     await prisma.constructionProjectsProject.create({
@@ -192,7 +189,7 @@ describe("Project Type, Budget and seeds HTTP (CM-401)", () => {
       },
     });
     const old = await read(owner.cookie, id);
-    expect(old).toMatchObject({ projectType: null, structure: "wings" });
+    expect(old).toMatchObject({ projectType: null });
     // An edit without a type keeps none.
     const edited = await update(owner.cookie, old, { status: "completed" });
     expect(edited.status).toBe(StatusCodes.OK);
@@ -323,7 +320,7 @@ describe("Project Type, Budget and seeds HTTP (CM-401)", () => {
     expect(audit?.after).toMatchObject({ budgetValue: 4_00_00_000_00 });
   });
 
-  it("refuses to delete a Project with Wings, Locations, drawings or testing reports, not seeds alone", async () => {
+  it("refuses to delete a Project with Locations, drawings or testing reports, not seeds alone", async () => {
     const owner = await ownerWithCompany();
     const attempt = async (id: string) =>
       deleteProject(
@@ -336,33 +333,6 @@ describe("Project Type, Budget and seeds HTTP (CM-401)", () => {
       updatedBy: owner.userId,
     };
     const blockers: [string, (projectId: string) => Promise<unknown>][] = [
-      [
-        "a Wing",
-        async (projectId) => {
-          const phaseId = newId();
-          await prisma.constructionProjectsPhase.create({
-            data: {
-              id: phaseId,
-              projectId,
-              name: "Phase 1",
-              position: 0,
-              ...stamps,
-            },
-          });
-          await prisma.constructionProjectsWing.create({
-            data: {
-              id: newId(),
-              projectId,
-              phaseId,
-              wingType: "residential",
-              name: "A",
-              config: {},
-              position: 0,
-              ...stamps,
-            },
-          });
-        },
-      ],
       [
         "a Location",
         (projectId) =>
@@ -428,9 +398,7 @@ describe("Project Type, Budget and seeds HTTP (CM-401)", () => {
       expect(refused.status, what).toBe(StatusCodes.CONFLICT);
       const body = await json<ErrorBody & { message: string }>(refused);
       expect(body.code).toBe("PROJECT_IN_USE");
-      expect(body.message).toContain(
-        "Wings, Locations, drawings or testing reports",
-      );
+      expect(body.message).toContain("Locations, drawings or testing reports");
     }
 
     // The seed albums and testing items alone do not stop a delete.
