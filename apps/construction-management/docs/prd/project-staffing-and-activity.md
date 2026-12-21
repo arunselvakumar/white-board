@@ -99,7 +99,7 @@ The feeds read these sources directly; there is no feed table ([CM-0038](../adr/
 
 ## 3. Not in this round
 
-- Vendors, Contractors, Suppliers and Office Staff in the Project feed.
+- Vendors, Contractors and Suppliers in the Project feed. (Office Staff are Employees since CM-0061, so they are in the Employee feed.)
 - Wage, category, Site Engineer and Reports To changes, wage payments and advances in the Labour feed (question 3).
 - An Activity tab on the Site Engineer page (question 4).
 - Exporting a feed, notifications about feed entries, comments on entries.

@@ -15,32 +15,32 @@ The Company the current Session is working in. Every API call is scoped to it; i
 _Avoid_: current org, selected tenant
 
 **User**:
-A person who can sign in: by email and password, by mobile and password, and by mobile OTP once SMS is on (ADR CM-0009, CM-0030). A User exists once, across all their Companies. The **Staff** page (Human Resources → Staff) lists the Company's Team Members, including records that cannot sign in yet.
+A person who can sign in: by email and password, by mobile and password, and by mobile OTP once SMS is on (ADR CM-0009, CM-0030). A User exists once, across all their Companies. In a Company, every User who signs in is an **Employee** with **Can sign in** on (ADR CM-0061).
 _Avoid_: account, login, customer
 
 **Team Member**:
-A User's membership and employee record inside one Company: name, mobile, email, ids, a salary set-up like an Employee's wage (the amount optional), Member Type, projects, and their Role. The Staff screens call them **Staff** (Add Staff, Edit Staff, "1 Staff member"); code, APIs, audit events and other modules say Team Member (ADR CM-0030, CM-0032, CM-0033).
-_Avoid_: employee; User (in UI copy for this record)
+An **Employee**'s sign-in inside one Company: what they may do (their Role), which Projects they see, their Member Type, and their Join Request or invitation. Every live Team Member belongs to exactly one Employee, and is made, changed and removed only through that Employee's **Sign-in** card (ADR CM-0061). Pickers and lists of people who sign in (tasks, HRMS, Marketing, Paid To…) still say Team Member. There is no Office Staff page any more.
+_Avoid_: Office Staff, staff member; User (in UI copy for this record)
 
 **Owner**:
-The Team Member who created the Company. Buys and renews the plan, can do everything, cannot be removed. Role `owner` in `@repo/auth`.
+The Team Member who created the Company. Buys and renews the plan, can do everything, cannot be removed. Role `owner` in `@repo/auth`. The Owner is an Employee on the **Owner** Role (under **Management**), which no one else can be given; only the Owner edits that Employee, and it cannot be deleted, made Inactive or lose its sign-in. Transfer ownership moves the Owner Role (ADR CM-0061).
 _Avoid_: admin, super admin
 
 **Member**:
 Every other Team Member. Role `member` in `@repo/auth`; what a Member may do comes from their Role's Permission Matrix, not from the `@repo/auth` role.
 
 **Member Type**:
-**Normal** (works on projects) or **HRMS** (attendance, leave and salary only; no projects).
+**Normal** (works on projects) or **HRMS** (attendance, leave and salary only; no projects). Chosen on the Employee's Sign-in card (ADR CM-0061 §2).
 _Avoid_: user type, employee type
 
 **Join Request**:
-An invitation to a Company as seen by the invitee. Pending until accepted; the Team Member shows **Joining Pending** until then.
+An invitation to a Company as seen by the invitee. Pending until accepted; the Employee's sign-in shows **Joining Pending** until then, with **Share invite link** and **Resend invite** on their page.
 _Avoid_: invite request
 
 ### Access
 
 **Role**:
-A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), given to Team Members on Human Resources → Role Management. Every Team Member but the Owner has exactly one. Editing a Role changes access for everyone on it (ADR CM-0030). A Role may be under one **Department**, optionally (ADR CM-0050).
+A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), set up on Human Resources → Role Management and given to Employees on their form. Every Employee has exactly one; Role Management counts Employees on each. Editing a Role changes access for everyone on it (ADR CM-0030). A Role may be under one **Department**, optionally (ADR CM-0050). The **Owner** Role is fixed: it has no cells ("The Owner can do everything"), cannot be edited, copied or deleted, and is never offered (ADR CM-0061 §3).
 _Avoid_: designation, job title, permission template, group
 
 **Permission Matrix**:
@@ -60,12 +60,12 @@ _Avoid_: default password
 ### Masters and parties
 
 **Masters**:
-The Company's reference lists (Work Types, Contractors, Suppliers, Materials, Units, Accounts…). A main-menu area. Employees, Vendors and Office Staff are not Masters: they are under Human Resources (ADR CM-0034). Labour Categories are: Masters → Labour → Categories (ADR CM-0035).
+The Company's reference lists (Work Types, Contractors, Suppliers, Materials, Units, Accounts…). A main-menu area. Employees and Vendors are not Masters: they are under Human Resources (ADR CM-0034). Labour Categories are: Masters → Labour → Categories (ADR CM-0035).
 _Avoid_: settings (for these lists), catalog
 
 There is no trade **Department** (RCC, Plumbing…) since ADR CM-0048. Nothing is filed under a trade; **Departments** in the main menu are Human Resources and Marketing (ADR CM-0046).
 
-A **Department** is an office unit of the Company (Accounts, Purchase), kept in **Manage Departments** under Departments (ADR CM-0049). Human Resources and Marketing are **system Departments**: every Company has them, and they keep their names and are never deleted. A Company adds its own. A **Role** may be under one Department, or none (ADR CM-0050); a Department with Roles under it cannot be deleted. Nothing else is linked to a Department.
+A **Department** is an office unit of the Company (Accounts, Purchase), kept in **Manage Departments** under Departments (ADR CM-0049). Human Resources, Marketing and Management are **system Departments**: every Company has them, and they keep their names and are never deleted. **Management** holds the Owner Role (ADR CM-0061 §3); it is not one of the Departments menu's pages. A Company adds its own. A **Role** may be under one Department, or none (ADR CM-0050); a Department with Roles under it cannot be deleted. Nothing else is linked to a Department.
 
 **Contractor**:
 A party that executes work, labour-and-material or labour-only. Has invoices with TDS. Not a User. Inactive Contractors leave the pickers but stay on their Projects.
@@ -80,8 +80,8 @@ A labour-supply party (a gang or mukadam). Attendance is counted per labour cate
 _Avoid_: supplier, contractor (for gangs)
 
 **Employee**:
-A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Human Resources → Labour, Human Resources → Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. A record that may sign in: with **Can sign in** on, they sign in with their mobile and a password, and their Role's Permission Matrix says what they may do; their sign-in is not listed on Office Staff. May **Report To** another Employee.
-_Avoid_: labour, labourer, worker (for the record); staff (that is Office Staff); Site Engineer (for the record: it is a Role)
+A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Human Resources → Labour, Human Resources → Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0061). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
+_Avoid_: labour, labourer, worker (for the record); staff, Office Staff; Site Engineer (for the record: it is a Role)
 
 **Reports To**:
 The Employee an Employee answers to on site, like a helper to the mason or a mason to the Site Engineer. Optional, another active Employee of the Company, never themselves and never a loop (ADR CM-0035, CM-0055).
@@ -141,8 +141,8 @@ The Client Order's value excluding GST, shown only to Team Members with the Proj
 _Avoid_: contract value, budget (that is the Company's own figure)
 
 **Teams**:
-Who works on a Project: its Employees, Team Members (the Owner is on every Project), Contractors, Suppliers and Vendors. Each party keeps its Projects in its own record or sign-in; a Project's Teams page shows and changes all five, and each row opens that person's or party's page for a viewer who may read it (ADR CM-0044). Assigned on Add Project's second step, or any time after (ADR CM-0013 §6, CM-0038). An Employee who signs in is listed only under Employees, not again under Team Members (ADR CM-0055). Called Resources until ADR CM-0042; code and the API still say Resources.
-_Avoid_: Resources (on a site that means manpower, material and machinery), members (for all five), assignment
+Who works on a Project: its Employees, Contractors, Suppliers and Vendors. Each party keeps its Projects in its own record; an Employee who signs in sees the Projects they are on (the Owner sees every Project). A Project's Teams page shows and changes all four, and each row opens that person's or party's page for a viewer who may read it (ADR CM-0044). Assigned on Add Project's second step, or any time after (ADR CM-0013 §6, CM-0038). The Team Members section went with Office Staff (ADR CM-0061). Called Resources until ADR CM-0042; code and the API still say Resources.
+_Avoid_: Resources (on a site that means manpower, material and machinery), members (for all four), assignment
 
 **Activity**:
 A read-only feed, newest first, of what happened: on an Employee's page (Projects joined, left and moved between, attendance, each Check In and Check Out, marked inactive), on a Vendor's page (Projects they were added to and removed from, and each Check In and Check Out; ADR CM-0044 §7), and as a Project module (Employees added and removed, and everyone's Check In and Check Out). Each entry sits on the day it applies to, not the day it was typed, and says who recorded it and when (ADR CM-0038). A check-in entry shows its photo, where it was taken and Open in Maps, only to viewers with Attendance Read on its Project; a voided one stays, struck through (ADR CM-0044).
@@ -245,7 +245,7 @@ _Avoid_: address, position (in UI copy)
 The cross-project area of the app: Central Store, Central Inventory, Central Payment, Party Balance, Central Reports. A main-menu area. HRMS was here until ADR CM-0034. Not the tenant — that is the Company.
 
 **Human Resources (area)**:
-The main-menu area for everyone the Company employs (ADR CM-0034), in two groups: Staff (Employees, Vendor, Office Staff, Role Management; ADR CM-0036, CM-0055) and HRMS (attendance, leave and salary for Office Staff). Written out in the menu, never shortened. It opens on Employees.
+The main-menu area for everyone the Company employs (ADR CM-0034), in two groups: Staff (Employees, Vendor, Grades, Role Management; ADR CM-0036, CM-0055, CM-0061) and HRMS (attendance, leave and salary for Employees who sign in). Written out in the menu, never shortened. It opens on Employees.
 _Avoid_: HR, People, Team (for the area)
 
 ### Marketing
@@ -283,7 +283,7 @@ The Marketing Person chasing a Prospect Company; the person who added it unless 
 _Avoid_: owner (a Follow-up has an owner), account manager
 
 **Marketing Person**:
-A Team Member whose Role adds Visits, or the Owner. An Office Staff member on the **Marketing** Role, the default Role for them; not a record of their own.
+A Team Member whose Role adds Visits, or the Owner: an Employee who signs in on the **Marketing** Role, the default Role for them; not a record of their own. Added with Add Employee (ADR CM-0061).
 _Avoid_: salesman, executive, marketing staff
 
 ### Documents
@@ -509,7 +509,8 @@ _Avoid_: price (unless it is a rate), cost
 | Say                   | Do not say (in UI copy)         |
 | --------------------- | ------------------------------- |
 | Company               | organization, tenant, org, firm |
-| Team Member           | user, employee, staff           |
+| Employee              | staff, Office Staff             |
+| Team Member (sign-in) | user, staff                     |
 | Owner                 | admin, super admin              |
 | Permission Matrix     | roles, ACL                      |
 | Employee              | labour, worker, labourer        |
