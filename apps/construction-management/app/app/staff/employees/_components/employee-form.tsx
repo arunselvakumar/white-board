@@ -1031,7 +1031,8 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
 }
 
 /**
- * Add Employee: starts on Human Resources → Labour (ADR CM-0055 §2), or on
+ * Add Employee: starts on Project and Execution → Labour (ADR CM-0055 §2,
+ * CM-0065), or on
  * `roleId` with Can sign in on (the Marketing team's Add Marketing Person,
  * ADR CM-0062 §1), with the Bank card only for Financial on Employees.
  */

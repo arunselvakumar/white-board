@@ -60,7 +60,9 @@ employeesPageTest.describe("Employee records", () => {
         const row = sheet.getRow(index + 2);
         row.values = [];
         row.getCell(column("Employee Name*")).value = name;
-        row.getCell(column("Department")).value = "Human Resources";
+        // Labour is under Project and Execution (ADR CM-0065).
+        row.getCell(column("Department")).value =
+          index === 0 ? "Project and Execution" : "Human Resources";
         row.getCell(column("Role")).value =
           index === 0 ? "Labour" : "Site Engineer";
         row.getCell(column("Joining Date*")).value = todayInIndia(-5);

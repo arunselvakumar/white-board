@@ -85,14 +85,15 @@ describe("createCompany on Postgres (CM-104)", () => {
         isOwner: false,
         employeeCount: 0,
       });
-    // Site Engineer, Labour and Vendor start under Human Resources (ADR
-    // CM-0054); the others under no Department.
+    // Site Engineer and Vendor start under Human Resources (ADR CM-0054),
+    // Labour under Project and Execution (ADR CM-0065); the others under
+    // no Department.
     const departmentOf = Object.fromEntries(
       stored.map((role) => [role.name, role.department?.name ?? null]),
     );
     expect(departmentOf).toMatchObject({
       "Site Engineer": "Human Resources",
-      Labour: "Human Resources",
+      Labour: "Project and Execution",
       Vendor: "Human Resources",
       Admin: null,
       "HRMS Staff": null,

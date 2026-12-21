@@ -41,13 +41,13 @@ export type DepartmentActions = {
 
 const TITLE = MANAGE_DEPARTMENTS.label;
 const META =
-  "Your Company's departments. Human Resources and Marketing are system departments: they keep their names and cannot be deleted.";
+  "Your Company's departments. Human Resources, Marketing, Management and Project and Execution are system departments: they keep their names and cannot be deleted.";
 const BACK = { label: "Departments", href: DEPARTMENTS_PATH } as const;
 
 /**
  * Manage Departments (ADR CM-0049): search, Add Department, and per
  * Company-made row Rename and Delete. System rows (Human Resources,
- * Marketing) carry a System badge and no actions.
+ * Marketing, Management, Project and Execution) carry a System badge and no actions.
  */
 export function DepartmentsList({ actions }: { actions: DepartmentActions }) {
   return (

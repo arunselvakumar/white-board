@@ -660,7 +660,12 @@ describe("A Role under a Department (ADR CM-0050)", () => {
       (await json<{ items: Department[] }>(response)).items.map(
         (item) => item.name,
       ),
-    ).toEqual(["Human Resources", "Management", "Marketing"]);
+    ).toEqual([
+      "Human Resources",
+      "Management",
+      "Marketing",
+      "Project and Execution",
+    ]);
     expect(
       (
         await createDepartment(

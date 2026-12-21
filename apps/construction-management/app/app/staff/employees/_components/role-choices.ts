@@ -69,8 +69,9 @@ export function rolesUnder(
 }
 
 /**
- * Where Add Employee starts: Human Resources → Labour, the most common
- * case; blank when the Company renamed or deleted either.
+ * Where Add Employee starts: Project and Execution → Labour (ADR CM-0065),
+ * the most common case; blank when the Company renamed the Role, deleted it
+ * or moved it to another Department.
  */
 export function defaultRoleAssignment(roles: readonly RoleOption[]): {
   departmentId: string;
@@ -79,7 +80,7 @@ export function defaultRoleAssignment(roles: readonly RoleOption[]): {
   const labour = roles.find(
     (role) =>
       role.name.toLowerCase() === "labour" &&
-      role.department?.name.toLowerCase() === "human resources",
+      role.department?.name.toLowerCase() === "project and execution",
   );
   if (labour?.department == null) return { departmentId: "", roleId: "" };
   return { departmentId: labour.department.id, roleId: labour.id };

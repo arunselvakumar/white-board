@@ -29,15 +29,16 @@ projectTest.describe("Masters", () => {
       await categories.dialog.getByRole("button", { name: "Save" }).click();
       await expect(categories.item(category)).toBeVisible();
 
-      // Add Employee starts on Human Resources → Labour; a Site Engineer
-      // is an Employee on that Role, and may sign in (ADR CM-0055).
+      // Add Employee starts on Project and Execution → Labour (ADR CM-0065);
+      // a Site Engineer is an Employee on that Role, and may sign in (ADR
+      // CM-0055).
       const employees = new EmployeesPage(page);
       await employees.goto();
       await employees.addEmployeeLink.first().click();
       const addEmployeePage = new AddEmployeePage(page);
       await expect(addEmployeePage.pageHeading).toBeVisible();
       await expect(addEmployeePage.departmentSelect).toContainText(
-        "Human Resources",
+        "Project and Execution",
       );
       await expect(addEmployeePage.roleSelect).toContainText("Labour");
       await expect(addEmployeePage.canSignInSwitch).not.toBeChecked();

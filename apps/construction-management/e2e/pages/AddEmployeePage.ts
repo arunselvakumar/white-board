@@ -1,7 +1,7 @@
 import { AppShellPage } from "./AppShellPage";
 
 /**
- * Add Employee: one page of cards, starting on Human Resources → Labour;
+ * Add Employee: one page of cards, starting on Project and Execution → Labour;
  * "Can sign in" is off until turned on, then Set a password or Invite them
  * (ADR CM-0055, CM-0062).
  */

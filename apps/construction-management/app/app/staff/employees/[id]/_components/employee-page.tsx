@@ -47,7 +47,7 @@ import { SetPasswordDialog, type PasswordOutcome } from "./set-password-dialog";
 
 const TABS = ["details", "attendance", "activity"] as const;
 
-/** "Labour · Human Resources", the Role and the Department it is under. */
+/** "Labour · Project and Execution", the Role and the Department it is under. */
 export function roleLabel(employee: {
   role: { name: string };
   department: { name: string } | null;

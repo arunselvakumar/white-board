@@ -65,7 +65,7 @@ _Avoid_: settings (for these lists), catalog
 
 There is no trade **Department** (RCC, Plumbing…) since ADR CM-0048. Nothing is filed under a trade; **Departments** in the main menu are Human Resources and Marketing (ADR CM-0046).
 
-A **Department** is an office unit of the Company (Accounts, Purchase), kept in **Manage Departments** under Departments (ADR CM-0049). Human Resources, Marketing and Management are **system Departments**: every Company has them, and they keep their names and are never deleted. **Management** holds the Owner Role (ADR CM-0062 §3); it is not one of the Departments menu's pages. A Company adds its own. A **Role** may be under one Department, or none (ADR CM-0050); a Department with Roles under it cannot be deleted. Nothing else is linked to a Department.
+A **Department** is an office unit of the Company (Accounts, Purchase), kept in **Manage Departments** under Departments (ADR CM-0049). Human Resources, Marketing, Management and Project and Execution are **system Departments**: every Company has them, and they keep their names and are never deleted. **Management** holds the Owner Role (ADR CM-0062 §3) and **Project and Execution** the default Labour Role (ADR CM-0065); neither is one of the Departments menu's pages. A Company adds its own. A **Role** may be under one Department, or none (ADR CM-0050); a Department with Roles under it cannot be deleted. Nothing else is linked to a Department.
 
 **Contractor**:
 A party that executes work, labour-and-material or labour-only. Has invoices with TDS. Not a User. Inactive Contractors leave the pickers but stay on their Projects.
@@ -80,7 +80,7 @@ A labour-supply party (a gang or mukadam). Attendance is counted per labour cate
 _Avoid_: supplier, contractor (for gangs)
 
 **Employee**:
-A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Human Resources → Labour, Human Resources → Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0062). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
+A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Project and Execution → Labour, Human Resources → Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0062). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
 _Avoid_: labour, labourer, worker (for the record); staff, Office Staff; Site Engineer (for the record: it is a Role)
 
 **Reports To**:
