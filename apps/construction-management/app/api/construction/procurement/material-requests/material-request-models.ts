@@ -18,11 +18,7 @@ export const MATERIAL_REQUESTS_PATH =
 
 /** A `LocationRef` as sent; checked against the Project. */
 export const ConstructionProcurementSiteLocationModel = z.object({
-  type: z.enum(["wing", "amenity", "common_development", "location"]),
-  wingId: z.uuid().nullable().optional(),
-  floorIds: z.array(z.uuid()).max(200).nullable().optional(),
-  unitIds: z.array(z.uuid()).max(5000).nullable().optional(),
-  developmentId: z.uuid().nullable().optional(),
+  type: z.enum(["location"]),
   locationId: z.uuid().nullable().optional(),
 });
 
@@ -180,12 +176,7 @@ export function toMaterialRequestResponse(
     storeName: request.storeName,
     requestDate: request.requestDate,
     contractor: request.contractor,
-    siteLocation:
-      request.siteLocation == null
-        ? null
-        : (request.siteLocation as z.infer<
-            typeof ConstructionProcurementSiteLocationModel
-          >),
+    siteLocation: request.siteLocation ?? null,
     receiverName: request.receiverName,
     remark: request.remark,
     status: request.status,

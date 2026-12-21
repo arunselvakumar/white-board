@@ -2,7 +2,6 @@
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Building2,
   ChevronsDownUp,
   ChevronsUpDown,
   ClipboardCheck,
@@ -11,7 +10,6 @@ import {
   DraftingCompass,
   HardHat,
   Handshake,
-  Layers,
   MapPin,
   Package,
   SlidersHorizontal,
@@ -135,25 +133,9 @@ function SummarySection({ projectId }: { projectId: string }) {
               )}
             </Fact>
           ) : null}
-          {data.project.structure === "wings" || data.counts.wings > 0 ? (
-            <>
-              <Fact label="Wings" icon={Building2}>
-                {data.counts.wings}
-              </Fact>
-              <Fact label="Floors" icon={Layers}>
-                {data.counts.floors}
-              </Fact>
-              <Fact label="Units" icon={Building2}>
-                {data.counts.units}
-              </Fact>
-            </>
-          ) : null}
-          {data.project.structure === "locations" ||
-          data.counts.locations > 0 ? (
-            <Fact label="Locations" icon={MapPin}>
-              {data.counts.locations}
-            </Fact>
-          ) : null}
+          <Fact label="Locations" icon={MapPin}>
+            {data.counts.locations}
+          </Fact>
           <Fact label="Drawings" icon={DraftingCompass}>
             {data.counts.drawings}
           </Fact>

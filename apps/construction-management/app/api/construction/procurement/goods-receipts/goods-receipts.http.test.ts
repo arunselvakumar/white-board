@@ -786,7 +786,7 @@ describe("Goods Receipts (CM-505)", () => {
         // Not validated while hidden.
         driverMobile: "not a number",
         deliveryChallanNo: "DC-9",
-        remark: "Unloaded at Wing B",
+        remark: "Unloaded at Block B",
       }),
     );
     expect(response.status).toBe(StatusCodes.CREATED);
@@ -801,7 +801,7 @@ describe("Goods Receipts (CM-505)", () => {
       vehicleNo: null,
       driverMobile: null,
       deliveryChallanNo: "DC-9",
-      remark: "Unloaded at Wing B",
+      remark: "Unloaded at Block B",
     });
     const stored =
       await prisma.constructionProcurementGoodsReceipt.findUniqueOrThrow({

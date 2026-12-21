@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * A Project's home: the modules the caller may read, in their
- * tile order, Wings and Locations by the Project's structure, hidden
- * modules left out (or marked, for the Project menu's Update flag).
+ * tile order, hidden modules left out (or marked, for the Project menu's Update flag).
  */
 export async function GET(
   request: Request,

@@ -3,13 +3,7 @@ import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { GET as inventory } from "@/app/api/construction/procurement/inventory/route";
-import { POST as updateWing } from "@/app/api/construction/projects/projects/[id]/wings/[wingId]/update/route";
-import { POST as createWing } from "@/app/api/construction/projects/projects/[id]/wings/route";
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
-import {
-  generateWingFloors,
-  wingConfig,
-} from "@/src/projects/domain/wing-generator";
 import type { Flag } from "@/src/shared-kernel/access";
 import { addDays, todayIn } from "@/src/shared-kernel/calendar-date";
 import {
@@ -484,7 +478,7 @@ describe("Daily Worksheets", () => {
 
   it("asks for a location only when the Project has a place to pick", async () => {
     const ctx = await setup();
-    // A new Project: no Wings, Amenities, Common Developments or Locations.
+    // A new Project: no Locations.
     const bare = await addProject(ctx.ws, ctx.by, "Compound wall, Guindy");
     await prisma.constructionMastersContractorProject.create({
       data: { contractorId: ctx.contractor, projectId: bare },
@@ -504,31 +498,8 @@ describe("Daily Worksheets", () => {
     );
     expect(stored[0]?.empty).toBe(true);
 
-    // Once it has a Wing, the location is required again.
-    const config = {
-      floors: 1,
-      startNumber: 1,
-      unitsPerFloor: 1,
-      basements: 0,
-    };
-    const floors = generateWingFloors(
-      "commercial",
-      wingConfig("commercial", config),
-    ).map((floor) => ({
-      kind: floor.kind,
-      name: floor.name,
-      units: floor.units.map((name) => ({ name })),
-    }));
-    const wing = await createWing(
-      post(`${ORIGIN}/api/construction/projects/projects/${bare}/wings`, {
-        type: "commercial",
-        name: "Wing A",
-        config,
-        floors,
-      }),
-      params(bare),
-    );
-    expect(wing.status).toBe(StatusCodes.CREATED);
+    // Once it has a Location, the location is required again.
+    await worksheetLocation(ctx.ws, ctx.by, bare);
     const required = await save(ctx, {
       projectId: bare,
       siteLocation: null,
@@ -943,60 +914,16 @@ describe("Daily Worksheets", () => {
     expect(options.units.some((unit) => unit.id === ctx.unit)).toBe(true);
   });
 
-  it("keeps a floor a worksheet names from being removed (409 FLOOR_IN_USE)", async () => {
+  it("refuses a Location Type ADR CM-0061 removed like any unknown type", async () => {
     const ctx = await setup();
-    const config = {
-      floors: 2,
-      startNumber: 1,
-      unitsPerFloor: 2,
-      basements: 0,
-    };
-    const floors = generateWingFloors(
-      "commercial",
-      wingConfig("commercial", config),
-    ).map((floor) => ({
-      kind: floor.kind,
-      name: floor.name,
-      units: floor.units.map((name) => ({ name })),
-    }));
-    const wingsUrl = `${ORIGIN}/api/construction/projects/projects/${ctx.projectId}/wings`;
-    const created = await createWing(
-      post(wingsUrl, { type: "commercial", name: "Wing A", config, floors }),
-      params(ctx.projectId),
-    );
-    expect(created.status).toBe(StatusCodes.CREATED);
-    const wing = await json<{
-      id: string;
-      updatedAt: string;
-      name: string;
-      floors: {
-        id: string;
-        kind: string;
-        name: string;
-        units: { id: string; name: string }[];
-      }[];
-    }>(created);
-    const floor = wing.floors[0];
-    if (floor == null) throw new Error("No floor");
-    await saved(ctx, {
-      siteLocation: { type: "wing", wingId: wing.id, floorIds: [floor.id] },
-      materials: [],
-    });
-    const response = await updateWing(
-      post(`${wingsUrl}/${wing.id}/update`, {
-        name: wing.name,
-        expectedUpdatedAt: wing.updatedAt,
-        floors: wing.floors.slice(1).map((row) => ({
-          id: row.id,
-          kind: row.kind,
-          name: row.name,
-          units: row.units.map((unit) => ({ id: unit.id, name: unit.name })),
-        })),
-      }),
-      { params: Promise.resolve({ id: ctx.projectId, wingId: wing.id }) },
-    );
-    expect(response.status).toBe(StatusCodes.CONFLICT);
-    expect(await code(response)).toBe("FLOOR_IN_USE");
+    for (const siteLocation of [
+      { type: "wing", wingId: newId(), floorIds: [] },
+      { type: "amenity", developmentId: newId() },
+      { type: "common_development", developmentId: newId() },
+    ]) {
+      const response = await save(ctx, { siteLocation, materials: [] });
+      expect(response.status, siteLocation.type).toBe(StatusCodes.BAD_REQUEST);
+    }
   });
 
   it("is on /api/docs", async () => {

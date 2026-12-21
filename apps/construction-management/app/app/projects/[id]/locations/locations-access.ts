@@ -1,11 +1,10 @@
 import { viewerCan } from "@/app/app/_lib/viewer-can";
-import type { MenuKey } from "@/src/shared-kernel/access";
 
-/** The signed-in Team Member's flags on a structure menu for one Project. */
-export async function structureAccess(menu: MenuKey, projectId: string) {
+/** The signed-in Team Member's flags on the Locations menu for one Project. */
+export async function locationsAccess(projectId: string) {
   const [read, create, update, remove] = await Promise.all(
     (["read", "create", "update", "delete"] as const).map((flag) =>
-      viewerCan(menu, flag, { projectId }),
+      viewerCan("projects.locations", flag, { projectId }),
     ),
   );
   return {

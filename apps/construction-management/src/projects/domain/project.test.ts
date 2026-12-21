@@ -470,14 +470,6 @@ describe("Project Type, Budget and logo (CM-401)", () => {
     });
   });
 
-  it("takes its structure from the type: Wings or Locations", () => {
-    expect(project({ projectType: "villas" }).structure).toBe("wings");
-    expect(project({ projectType: "infrastructure" }).structure).toBe(
-      "locations",
-    );
-    expect(project({ projectType: "interiors" }).structure).toBe("locations");
-  });
-
   it("keeps the type, budget and report logo when an edit leaves them out", () => {
     const item = project({
       projectType: "residential",
@@ -530,7 +522,6 @@ describe("Project Type, Budget and logo (CM-401)", () => {
     });
     old.update({ name: "Old Site", status: "completed" }, "user-2", LATER);
     expect(old.projectType).toBeNull();
-    expect(old.structure).toBe("wings");
   });
 
   it("takes a budget of 0 to ₹1,000 crore in paise", () => {

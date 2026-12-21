@@ -36,7 +36,6 @@ type MenuDefinition = {
 const DEFINITIONS = [
   // Project Management: project-level menus.
   ["projects.project", "Project", "project_management", "CRUDF", true],
-  ["projects.wings", "Create Wing", "project_management", "CRUD", true],
   [
     "site_work.daily_worksheet",
     "Daily Worksheet",
@@ -222,14 +221,6 @@ const DEFINITIONS = [
   // Role Management (ADR CM-0030): the Roles Team Members are given.
   ["organization.roles", "Role Management", "human_resources", "CRUD", false],
   ["masters.quotations", "View Quotations", "master_records", "R", false],
-  ["masters.amenities", "Amenities", "master_records", "CRUD", false],
-  [
-    "masters.common_developments",
-    "Common Development",
-    "master_records",
-    "CRUD",
-    false,
-  ],
   ["masters.work_types", "Work Type", "master_records", "CRUD", false],
   // The Employees record; the key stays (ADR CM-0055 §5).
   ["masters.labours", "Employees", "human_resources", "CRUDF", false],

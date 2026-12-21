@@ -88,10 +88,6 @@ const SERVER_FIELDS: Record<string, FieldPath<Values>> = {
   workDescription: "workDescription",
   drawingIds: "drawingIds",
   type: "siteLocation",
-  wingId: "siteLocation",
-  floorIds: "siteLocation",
-  unitIds: "siteLocation",
-  developmentId: "siteLocation",
   locationId: "siteLocation",
 };
 

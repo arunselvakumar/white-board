@@ -2,11 +2,7 @@ import { z } from "zod";
 
 import type { ProjectSummaryReadModel } from "@/src/projects/application/project-home-handlers";
 
-import {
-  projectStatusModel,
-  projectStructureModel,
-  projectTypeModel,
-} from "../../project-models";
+import { projectStatusModel, projectTypeModel } from "../../project-models";
 
 const count = z.int().nonnegative();
 
@@ -22,7 +18,6 @@ export const ConstructionProjectsProjectSummaryResponseModel = z.object({
     name: z.string(),
     status: projectStatusModel,
     projectType: projectTypeModel.nullable(),
-    structure: projectStructureModel,
     startDate: calendarDate.nullable(),
     endDate: calendarDate.nullable(),
     budgetValue: z
@@ -34,9 +29,6 @@ export const ConstructionProjectsProjectSummaryResponseModel = z.object({
   }),
   counts: z
     .object({
-      wings: count,
-      floors: count,
-      units: count,
       locations: count,
       drawings: count,
       testingReports: count,
@@ -63,7 +55,6 @@ export function toProjectSummaryResponse(
       name: project.name,
       status: project.status,
       projectType: project.projectType,
-      structure: project.structure,
       startDate: project.startDate,
       endDate: project.endDate,
       budgetValue: financial ? project.budgetValue : null,

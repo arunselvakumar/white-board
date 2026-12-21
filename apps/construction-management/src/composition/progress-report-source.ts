@@ -73,7 +73,7 @@ export async function projectLocationLabeller(
     // NULL, JSON null and the `{}` `next dev` writes for DbNull: no location.
     const ref = storedLocationRef(json);
     if (ref == null) return null;
-    const names = locationNames({ structure: "wings", ...options }, ref);
+    const names = locationNames(options, ref);
     return names == null ? "Location not available" : locationLabel(names);
   };
 }

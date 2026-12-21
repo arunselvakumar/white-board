@@ -9,7 +9,7 @@ import type { ProjectUsage } from "../domain/project-repository";
  * to it, live labour or vendor attendance on it, and live wage payments.
  * Its own live documents (CM-414) count too: deleting the Project would
  * leave their files in storage with nothing to show them. So do its live
- * Wings and Locations, drawings and testing reports (M4, ADR CM-0013 §13);
+ * Locations, drawings and testing reports (M4, ADR CM-0013 §13);
  * the seed albums and testing items, empty or not, do not by themselves.
  * Live inquiries count too (M10, ADR CM-0022 §7); the seeded
  * Funnel Stages, Lead Sources and Lost Reasons do not.
@@ -54,12 +54,6 @@ export class PrismaProjectUsage implements ProjectUsage {
         )
         OR EXISTS (
           SELECT 1 FROM construction_projects.documents
-          WHERE workspace_id = ${workspaceId}
-            AND project_id = ${projectId}::uuid
-            AND deleted_at IS NULL
-        )
-        OR EXISTS (
-          SELECT 1 FROM construction_projects.wings
           WHERE workspace_id = ${workspaceId}
             AND project_id = ${projectId}::uuid
             AND deleted_at IS NULL

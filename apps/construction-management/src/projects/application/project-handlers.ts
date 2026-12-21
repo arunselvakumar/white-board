@@ -266,7 +266,7 @@ export class ProjectHandlers {
   }
 
   /**
-   * Tombstone; 409 `PROJECT_IN_USE` while site records, documents, Wings,
+   * Tombstone; 409 `PROJECT_IN_USE` while site records, documents,
    * Locations, drawings or testing reports point at it.
    */
   async delete(input: {
@@ -278,7 +278,7 @@ export class ProjectHandlers {
     if (await this.usage.isInUse(project.workspaceId, project.id))
       throw conflict(
         "PROJECT_IN_USE",
-        "Labours, vendors, attendance, payments, documents, Wings, Locations, drawings or testing reports are recorded on this Project, so it cannot be deleted. Mark it Completed instead.",
+        "Labours, vendors, attendance, payments, documents, Locations, drawings or testing reports are recorded on this Project, so it cannot be deleted. Mark it Completed instead.",
       );
     const before = projectSnapshot(project);
     project.delete(input.by, this.clock());

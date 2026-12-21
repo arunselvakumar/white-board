@@ -29,12 +29,7 @@ const priority = z.enum(
 );
 const status = z.enum(ISSUE_STATUSES);
 const storedStatus = z.enum(ISSUE_STORED_STATUSES);
-const locationType = z.enum([
-  "wing",
-  "amenity",
-  "common_development",
-  "location",
-]);
+const locationType = z.enum(["location"]);
 
 /** "a,b,c" → ["a", "b", "c"]. */
 const commaSeparated = z
@@ -127,7 +122,7 @@ export const ListConstructionTrackingIssuesRequestModel = z
     assigneeMemberId: z.uuid().optional(),
     contractorId: z.uuid().optional(),
     locationType: locationType.optional(),
-    /** The Wing, Amenity, Common Development or Location id; needs `locationType`. */
+    /** The Location id; needs `locationType`. */
     placeId: z.uuid().optional(),
     /** Issue Date range, both ends included. */
     from: z.iso.date().optional(),
@@ -299,12 +294,7 @@ export function toIssueResponse(
     contractor: issue.contractor,
     assignee: issue.assignee,
     dueDate: issue.dueDate,
-    siteLocation:
-      issue.siteLocation == null
-        ? null
-        : (issue.siteLocation as z.infer<
-            typeof ConstructionProcurementSiteLocationResponseModel
-          >),
+    siteLocation: issue.siteLocation ?? null,
     status: issue.displayStatus,
     storedStatus: issue.status,
     solvedAt: iso(issue.solvedAt),

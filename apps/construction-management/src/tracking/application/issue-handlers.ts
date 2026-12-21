@@ -152,7 +152,7 @@ export type IssueListParams = {
   assigneeMemberId?: string;
   contractorId?: string;
   locationType?: LocationType;
-  /** The Wing, Amenity, Common Development or Location id (with its type). */
+  /** The Location id (with its type). */
   placeId?: string;
   /** Issue Date range, both ends included. */
   from?: CalendarDate;

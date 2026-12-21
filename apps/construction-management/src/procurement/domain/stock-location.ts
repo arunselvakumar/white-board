@@ -3,7 +3,7 @@ import { isUuid } from "@/src/shared-kernel/ids";
 
 /**
  * Where stock is held: a Project or a Central Store (ADR CM-0015 §5). Not a
- * `LocationRef`, which is a place inside a Project (Wing, Floor, Amenity …).
+ * `LocationRef`, which is a place inside a Project (one of its Locations).
  */
 export const STOCK_LOCATION_KINDS = ["project", "store"] as const;
 export type StockLocationKind = (typeof STOCK_LOCATION_KINDS)[number];

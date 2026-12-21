@@ -6,16 +6,7 @@ import type {
 } from "@/src/shared-kernel/events";
 import { newId } from "@/src/shared-kernel/ids";
 
-import {
-  SEED_AMENITIES,
-  SEED_COMMON_DEVELOPMENTS,
-} from "../domain/development-seeds";
-import {
-  DEVELOPMENT_KINDS,
-  LOOKUP_KINDS,
-  type DevelopmentKind,
-  type LookupKind,
-} from "../domain/master-kind";
+import { LOOKUP_KINDS, type LookupKind } from "../domain/master-kind";
 import { lookupTable } from "./prisma-lookup-store";
 import issueCategorySeeds from "./seeds/issue-categories.json";
 import seeds from "./seeds/masters.json";
@@ -37,11 +28,6 @@ export const SEED_WORK_TYPES: readonly { name: string }[] = seeds.workTypes;
 const UNSKILLED = new Set(
   SEED_UNSKILLED_CATEGORIES.map((name) => name.toLowerCase()),
 );
-
-const SEED_DEVELOPMENTS: Record<DevelopmentKind, readonly string[]> = {
-  amenity: SEED_AMENITIES,
-  common_development: SEED_COMMON_DEVELOPMENTS,
-};
 
 /** Every Company's Measurement Units (the 41 of `modules/02`), CM-501. */
 export const SEED_MEASUREMENT_UNITS: readonly string[] = seeds.measurementUnits;
@@ -234,8 +220,7 @@ async function seedIssueCategories(
 }
 
 /**
- * Copies the seed Labour Categories (CM-203), the
- * Amenities and Common Developments (CM-404) and the Measurement Units,
+ * Copies the seed Labour Categories (CM-203), the Measurement Units,
  * Material Categories and starter Materials (CM-501), and the Work Types
  * (CM-601) and the Issue Categories (CM-801) to a Company. Labour
  * Categories get their skill.
@@ -278,31 +263,6 @@ export async function seedCompanyMasters(
       by: input.by,
       now,
     });
-    for (const kind of DEVELOPMENT_KINDS) {
-      const existing = await tx.constructionMastersDevelopmentType.findMany({
-        where: { workspaceId: input.workspaceId, kind, deletedAt: null },
-        select: { name: true },
-      });
-      const taken = new Set(existing.map((row) => row.name.toLowerCase()));
-      const data = SEED_DEVELOPMENTS[kind]
-        .filter((name) => !taken.has(name.toLowerCase()))
-        .map((name) => ({
-          id: newId(now.getTime()),
-          workspaceId: input.workspaceId,
-          kind,
-          name,
-          isSeed: true,
-          createdAt: now,
-          updatedAt: now,
-          createdBy: input.by,
-          updatedBy: input.by,
-        }));
-      if (data.length > 0)
-        await tx.constructionMastersDevelopmentType.createMany({
-          data,
-          skipDuplicates: true,
-        });
-    }
     await seedMaterialMasters(tx, {
       workspaceId: input.workspaceId,
       by: input.by,

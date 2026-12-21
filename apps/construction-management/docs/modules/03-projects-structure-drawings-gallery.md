@@ -1,5 +1,7 @@
 # 03 — Projects, Structure, Drawings & Gallery
 
+> **Wings and Amenities were removed by [ADR CM-0061](../adr/CM-0061-remove-wings-and-amenities.md) (2026-12-21)**: Phases, Wings, Floors and Units, the Project's Amenities and Common Developments, and the Project Type's choice between Wings and Locations. Every Project keeps its places as **Locations**, and a site entry's location is a Location or nothing. The legacy sections and the M4 decisions below still describe Wings and Amenities as they were built; the last section says what changed.
+
 > **Since [ADR CM-0055](../adr/CM-0055-employees-replace-labours-and-site-engineers.md) (2026-11-27):** Labours and Site Engineers are one **Employee** record (Human Resources → Staff → Employees), told apart by their Role and its Department. Wherever this spec says Labour, Labourer, Supervisor or Site Engineer for a person, read Employee; the rules (wages, attendance, Check-In, transfers, ledger) apply to every Employee. The ADR wins where they differ.
 
 A **Project** is the construction site or development every site entry, purchase, payment, attendance and sale belongs to. This module covers creating and managing projects (two-step wizard, status, type, budget, logo, resource assignment), the project home (tiles, pinning, hiding modules, tile order, backup, project chat), the **physical structure** of a building project — **Phases → Wings → Floors → Units** — and **Locations** for non-building projects, the **Location Type** taxonomy every site entry uses, **Project Drawings** (albums of files), the **Gallery** of project media, **Testing Reports**, and the **Project Dashboard**.
@@ -679,3 +681,11 @@ M4 answered the open questions below with recommended defaults in [ADR CM-0013](
 13. Is the dashboard layout saved per user, per project, or both?
 14. Does Budget Value feed any comparison (dashboard, reports) or is it informational only?
 15. Can a project be deleted when it has transactions? Is there an archive?
+
+## Removed by ADR CM-0061
+
+- **Wings** are gone: the Wings module and its pages (list, Add Wing, Edit Wing, the Wing chart), the generator and editor, the `/wings` and `/phases` routes and the `projects.wings` (Create Wing) menu. Deleting a Project no longer looks at Wings.
+- **Every Project uses Locations.** Project Type describes the work and no longer picks a structure: `structure` is gone from the Project, its dashboard summary and the location options, and the home lists **Locations** for anyone with `projects.locations` Read, whatever the type. The dashboard's Project summary counts Locations, drawings, testing reports and documents (no Wings, Floors or Units).
+- **Amenities and Common Developments** are gone: the Project's Amenities page, Masters → Amenities and Common Developments, their routes (`/api/construction/masters/amenities`, `/common-developments`, a Project's `/developments`), the seed list a new Company got and the `masters.amenities` and `masters.common_developments` menus.
+- **LocationRef** is `{ type: "location", locationId }`. `locationRef()` refuses any other type with 400 `LOCATION_TYPE_INVALID` (request models refuse it first, as for any unknown type), and `storedLocationRef()` reads a stored Wing or Amenity ref as no location. The resolver checks only that the Location is live and the Project's (`LOCATION_NOT_ON_PROJECT`); the Wing, Floor, Unit and Amenity codes are gone. `GET …/location-options` returns `{ locations }`. The picker is one **Location** select, with **Open Locations** when the Project has none. `StructureUsage` keeps only `isLocationUsed`.
+- Module keys `wings`, `amenities` and `bookings` are retired: never reused (ADR CM-0061 §7).

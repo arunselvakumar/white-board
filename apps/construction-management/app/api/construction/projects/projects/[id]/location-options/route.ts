@@ -24,10 +24,9 @@ export async function GET(
     const { id } = parseOrThrow(
       ConstructionProjectsProjectParamsModel.safeParse(await context.params),
     );
-    const project = await projectHandlers.get(session.access, id);
+    await projectHandlers.get(session.access, id);
     return Response.json(
       toLocationOptionsResponse(
-        project.structure,
         await projectLocations.options(session.workspaceId, id),
       ),
     );

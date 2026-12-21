@@ -48,9 +48,7 @@ export function projectIdFromPath(pathname: string): string | null {
 const MODULE_PAGES: Record<ProjectModuleKey, (id: string) => AppHref> = {
   dashboard: (id) => pageHref("/app/projects/[id]/dashboard", { id }),
   activity: (id) => pageHref("/app/projects/[id]/activity", { id }),
-  wings: (id) => pageHref("/app/projects/[id]/wings", { id }),
   locations: (id) => pageHref("/app/projects/[id]/locations", { id }),
-  amenities: (id) => pageHref("/app/projects/[id]/amenities", { id }),
   drawings: (id) => pageHref("/app/projects/[id]/drawings", { id }),
   testing_reports: (id) =>
     pageHref("/app/projects/[id]/testing-reports", { id }),

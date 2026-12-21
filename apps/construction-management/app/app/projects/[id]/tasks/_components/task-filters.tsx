@@ -69,18 +69,10 @@ function FilterSelect<Value extends string>({
   );
 }
 
-/** Every place on the Project a task can name, for the Location filter. */
+/** Every Location on the Project a task can name, for the Location filter. */
 function useLocationChoices(projectId: string) {
   const { data } = useSuspenseQuery(locationOptionsQuery(projectId));
-  return [
-    ...data.wings.map((wing) => ({ value: wing.id, label: wing.name })),
-    ...data.amenities.map((item) => ({ value: item.id, label: item.name })),
-    ...data.commonDevelopments.map((item) => ({
-      value: item.id,
-      label: item.name,
-    })),
-    ...data.locations.map((item) => ({ value: item.id, label: item.name })),
-  ];
+  return data.locations.map((item) => ({ value: item.id, label: item.name }));
 }
 
 /**

@@ -1,5 +1,4 @@
 import {
-  Building2,
   BookUser,
   BookOpenText,
   CalendarCheck,
@@ -21,7 +20,6 @@ import {
   Package,
   Users,
   Wallet,
-  Waves,
   type LucideIcon,
 } from "lucide-react";
 
@@ -31,9 +29,7 @@ import type { ProjectModuleKey } from "@/src/projects/domain/project-modules";
 export const PROJECT_MODULE_ICONS: Record<ProjectModuleKey, LucideIcon> = {
   dashboard: LayoutDashboard,
   activity: History,
-  wings: Building2,
   locations: MapPin,
-  amenities: Waves,
   drawings: DraftingCompass,
   testing_reports: FlaskConical,
   gallery: Images,

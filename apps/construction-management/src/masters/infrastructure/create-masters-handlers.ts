@@ -2,10 +2,6 @@ import { prisma, type PrismaClient } from "@repo/construction-db";
 
 import { newId } from "@/src/shared-kernel/ids";
 
-import {
-  DevelopmentHandlers,
-  ProjectDevelopmentHandlers,
-} from "../application/development-handlers";
 import { LookupHandlers } from "../application/lookup-handlers";
 import type { MasterUsage } from "../application/ports";
 import {
@@ -14,15 +10,9 @@ import {
 } from "../application/tracking-master-handlers";
 import { WorkTypeHandlers } from "../application/work-type-handlers";
 import type { WorkTypeUsage } from "../application/work-type-ports";
-import type {
-  DevelopmentKind,
-  LookupKind,
-  TrackingMasterKind,
-} from "../domain/master-kind";
-import { PrismaDevelopmentStore } from "./prisma-development-store";
+import type { LookupKind, TrackingMasterKind } from "../domain/master-kind";
 import { PrismaLookupStore } from "./prisma-lookup-store";
 import { prismaMasterUsage } from "./prisma-master-usage";
-import { PrismaProjectDirectory } from "./prisma-project-directory";
 import { PrismaTrackingMasterStore } from "./prisma-tracking-master-store";
 import { PrismaWorkTypeStore } from "./prisma-work-type-store";
 
@@ -62,28 +52,6 @@ export function createWorkTypeHandlers(deps?: {
     new PrismaWorkTypeStore(deps?.prisma ?? prisma),
     () => new Date(),
     deps?.usage,
-  );
-}
-
-/** Amenities (`amenity`) or Common Developments (`common_development`), CM-404. */
-export function createDevelopmentHandlers(
-  kind: DevelopmentKind,
-  deps?: { prisma?: PrismaClient },
-) {
-  const db = deps?.prisma ?? prisma;
-  return new DevelopmentHandlers(
-    kind,
-    new PrismaDevelopmentStore(db),
-    new PrismaProjectDirectory(db),
-  );
-}
-
-/** A Project's Amenities and Common Developments (CM-404). */
-export function createProjectDevelopmentHandlers(deps?: {
-  prisma?: PrismaClient;
-}) {
-  return new ProjectDevelopmentHandlers(
-    new PrismaDevelopmentStore(deps?.prisma ?? prisma),
   );
 }
 

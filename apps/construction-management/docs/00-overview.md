@@ -26,7 +26,7 @@ Company (tenant)
 ├── Team Members (users with a permission matrix)            → modules/01
 ├── Master Records (parties, materials, categories, units…)   → modules/02
 ├── Projects (n)                                              → modules/03
-│   ├── Phases → Wings → Floors → Units   (the building)
+│   ├── Locations (Wings and Amenities removed, ADR CM-0061)
 │   ├── Daily Worksheet, Equipment Usage, Progress Reports    → modules/04
 │   ├── Tasks, Issues & Snags, Inspection Requests            → modules/05
 │   ├── Manage Materials: PR → PO → GRN → Inventory → Transfer → modules/06
@@ -47,7 +47,7 @@ In our build (ADR CM-0034, ADR CM-0046, ADR CM-0047, ADR CM-0049) the main menu 
 
 Three things define the product's character:
 
-1. **Everything hangs off a Project, and most things hang off a Location inside it.** A worksheet, an issue, an inspection, a PR, a task — each points at `Wing → Floor → Unit`, or at an Amenity, or at a Common Development. The building structure (module 03) is therefore the first thing a company sets up.
+1. **Everything hangs off a Project, and most things hang off a Location inside it.** A worksheet, an issue, an inspection, a PR, a task — each can point at one of the Project's Locations (module 03), so naming the places on a site is the first thing a company sets up. Wings (Phases → Wings → Floors → Units), Amenities and Common Developments were removed by ADR [CM-0061](./adr/CM-0061-remove-wings-and-amenities.md).
 2. **Money follows paper.** A PR becomes a PO, a PO is received as a GRN, the GRN creates stock and a supplier payable, payments reduce the payable; contractor invoices carry TDS; labour and vendor attendance produce a running balance that payments settle; petty cash and bank transactions are vouchers with an approval status. Every one of these has a numbering sequence, an approval gate, and a report.
 3. **Permissions are a matrix, not roles.** Every menu has up to twelve flags (`create read update delete approve reject print report viewAll notification transfer financial`) and the owner ticks them per team member, optionally starting from a designation template. "viewAll" (see others' entries) and "financial" (see amounts) are the two that shape screens.
 
@@ -64,8 +64,7 @@ Three things define the product's character:
 | **Vendor**                       | A labour-supply party (a gang/mukadam). Attendance is counted per labour category per shift and priced from the vendor's rate card.           |
 | **Labour**                       | An individual worker on the company's own roll, with daily/monthly wage and OT rate.                                                          |
 | **Other Party**                  | Any other counter-party — a customer you raise a sales invoice to, a consultant, a lender.                                                    |
-| **Phase / Wing / Floor / Unit**  | Project structure. A Wing has a type (Commercial, Residential, Bungalow scheme, Plotting scheme, …) that drives floor generation.             |
-| **Amenity / Common Development** | Non-unit locations (Swimming Pool, Compound Wall).                                                                                            |
+| **Location**                     | A named place on a Project (a block, a stretch, a structure). Site entries point at one; Wings and Amenities were removed (ADR CM-0061).      |
 | **Daily Worksheet**              | The day's work record per contractor/location: labour counts, approximate work done, materials consumed, photos.                              |
 | **Equipment Usage Sheet**        | The day's machine record: hours/km/trips, fuel, breakdown, hire cost.                                                                         |
 | **PR / PO / GRN / MT / MR / DN** | Purchase Request, Purchase Order, Goods Receipt Note (Material Received), Material Transfer, Material Request (central store), Delivery Note. |

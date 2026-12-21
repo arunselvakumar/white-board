@@ -5,7 +5,6 @@ import {
   isProjectModuleKey,
   type ProjectModuleKey,
 } from "./project-modules";
-import type { ProjectStructure } from "./project-type";
 
 /** A module on a member's Project home, in their order. */
 export type HomeModule = {
@@ -52,16 +51,11 @@ export function arrangeModules(
 
 /**
  * The modules a member sees on a Project's home (ADR CM-0013 §11), in
- * their tile order. A module shows when the member may read its menu; Wings
- * and Locations also need the Project to be built that way or to hold rows
- * of that kind already, so a change of Project Type never hides data.
+ * their tile order. A module shows when the member may read its menu.
  * Hidden modules are left out, except for those who may unhide them
  * (`showHidden`), who get them marked.
  */
 export function homeModules(input: {
-  structure: ProjectStructure;
-  /** The Project has live rows of each structure. */
-  rows: { wings: boolean; locations: boolean };
   canRead: (menu: string) => boolean;
   hidden: ReadonlySet<string>;
   showHidden: boolean;
@@ -73,12 +67,6 @@ export function homeModules(input: {
       ...("alsoMenus" in module ? module.alsoMenus : []),
     ];
     if (!menus.some((menu) => input.canRead(menu))) return [];
-    if (
-      "structure" in module &&
-      module.structure !== input.structure &&
-      !input.rows[module.structure]
-    )
-      return [];
     const hidden = input.hidden.has(module.key);
     if (hidden && !input.showHidden) return [];
     return [

@@ -1,5 +1,7 @@
 # 04 — Daily Site Work
 
+> **Since [ADR CM-0061](../adr/CM-0061-remove-wings-and-amenities.md) (2026-12-21):** a site entry's location is one of the Project's **Locations** or nothing; Wings (with Floors and Units), Amenities and Common Developments are gone. Where this spec offers a Wing, Floor, Unit, Amenity or Common Development as a location, read Location. Location is required once the Project has a Location; the Daily Work report's location reads "Location · Culvert C3".
+
 > **Since [ADR CM-0055](../adr/CM-0055-employees-replace-labours-and-site-engineers.md) (2026-11-27):** Labours and Site Engineers are one **Employee** record (Human Resources → Staff → Employees), told apart by their Role and its Department. Wherever this spec says Labour, Labourer, Supervisor or Site Engineer for a person, read Employee; the rules (wages, attendance, Check-In, transfers, ledger) apply to every Employee. The ADR wins where they differ.
 
 Daily Site Work is the record of what happened on a project site on a given day. It covers four related things:

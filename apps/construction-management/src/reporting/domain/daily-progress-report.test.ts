@@ -147,7 +147,7 @@ describe("buildDailyProgressReport", () => {
       "WS/26-27/00001\nShift 1\nRejected",
       "Sri Balaji Builders",
       "Slab casting",
-      "Wing A · Floor 3",
+      "Location · Culvert C3",
       "4",
       "6",
       "12.5 Cum",

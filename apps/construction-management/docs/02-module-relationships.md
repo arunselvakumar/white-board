@@ -161,7 +161,7 @@ Two parallel attendance systems coexist and must not be merged:
 
 ## Shared kernel (what every module uses)
 
-- **LocationRef** (03) — wing/floor/unit or amenity/common development.
+- **LocationRef** (03) — one of the Project's Locations (Wings and Amenities removed, ADR CM-0061).
 - **Party** (02) — contractor, supplier, vendor, labour, other party, team member; `paidToType`.
 - **SequenceRule** (12) — document numbers.
 - **BackdatedPolicy** (12) — date guards on create/edit.
@@ -173,7 +173,7 @@ Two parallel attendance systems coexist and must not be merged:
 ## Suggested build order (vertical slices)
 
 1. **01 + 12 + 02 (subset)**: company, team members, permissions, numbering, work types, contractors, suppliers, materials, UoM.
-2. **03**: project, phases/wings/floors/units, drawings. Dashboard shell.
+2. **03**: project, locations, drawings. Dashboard shell.
 3. **06 core**: PR → PO → GRN → inventory → consume/transfer. (This is the loop most customers judge first.)
 4. **04**: daily worksheet (with material consumption) + equipment usage.
 5. **07 core**: bank/cash accounts, transactions, supplier & contractor invoices/payments, petty cash.

@@ -397,8 +397,8 @@ export class TaskHandlers {
   /**
    * Checks a form's fields against the Project: new Team Members active
    * and on the Project, new Units enabled, new
-   * Contractors active and on the Project, Tags the Company's, locations
-   * on the Project (extra ones of the main one's type and Wing). Values
+   * Contractors active and on the Project, Tags the Company's, Locations
+   * on the Project. Values
    * kept from `current` may stay even if they would not be offered now.
    */
   private async content(
@@ -486,29 +486,12 @@ export class TaskHandlers {
         `Add at most ${String(TASK_LIMITS.extraLocations)} other locations.`,
         { details: { field: "extraLocations" } },
       );
-    if (extras.length > 0) {
-      if (siteLocation == null)
-        throw new DomainError(
-          "TASK_LOCATION_REQUIRED",
-          "Choose the main location before adding others.",
-          { details: { field: "siteLocation" } },
-        );
-      const bad = extras.findIndex(
-        (ref) =>
-          ref.type !== siteLocation.type ||
-          (ref.type === "wing" &&
-            siteLocation.type === "wing" &&
-            ref.wingId !== siteLocation.wingId),
+    if (extras.length > 0 && siteLocation == null)
+      throw new DomainError(
+        "TASK_LOCATION_REQUIRED",
+        "Choose the main location before adding others.",
+        { details: { field: "siteLocation" } },
       );
-      if (bad >= 0)
-        throw new DomainError(
-          "TASK_LOCATION_MISMATCH",
-          siteLocation.type === "wing"
-            ? "Other locations must be in the same Wing as the main one."
-            : "Other locations must be of the same Location Type as the main one.",
-          { details: { field: `extraLocations.${String(bad)}` } },
-        );
-    }
     const unchanged = (ref: LocationRef) =>
       current != null &&
       [current.siteLocation, ...current.extraLocations].some(

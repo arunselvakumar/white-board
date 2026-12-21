@@ -185,12 +185,12 @@ describe("tracking report builders (CM-805)", () => {
       range: { from: "2026-10-01", to: "2026-10-14" },
       tasks: [
         { ...line, label: "T-9", name: "Lift wall", location: null },
-        { ...line, label: "T-3", name: "Slab", location: "Wing B" },
+        { ...line, label: "T-3", name: "Slab", location: "Location · Block B" },
         {
           ...line,
           label: "T-2",
           name: "Plaster",
-          location: "Wing A",
+          location: "Location · Block A",
           kind: "percent",
           unit: null,
           totalWork: null,
@@ -210,8 +210,8 @@ describe("tracking report builders (CM-805)", () => {
       ["Completed in the period", "0"],
     ]);
     expect(document.sections.map((section) => section.title)).toEqual([
-      "Wing A",
-      "Wing B",
+      "Location · Block A",
+      "Location · Block B",
       "No location",
       "Notes",
     ]);

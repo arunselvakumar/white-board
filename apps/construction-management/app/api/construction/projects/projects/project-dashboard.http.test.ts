@@ -34,15 +34,11 @@ type Summary = {
     name: string;
     status: string;
     projectType: string | null;
-    structure: string;
     startDate: string | null;
     endDate: string | null;
     budgetValue: number | null;
   };
   counts: {
-    wings: number;
-    floors: number;
-    units: number;
     locations: number;
     drawings: number;
     testingReports: number;
@@ -76,83 +72,9 @@ function summary(cookie: string, id: string) {
   );
 }
 
-/** Wings, Floors, Units, a Location, a drawing, a report and documents. */
+/** A Location, a drawing, a report and documents. */
 async function addRows(workspaceId: string, projectId: string): Promise<void> {
   const by = { createdBy: "test", updatedBy: "test" };
-  const phaseId = randomUUID();
-  await prisma.constructionProjectsPhase.create({
-    data: {
-      id: phaseId,
-      workspaceId,
-      projectId,
-      name: "Phase 1",
-      position: 0,
-      ...by,
-    },
-  });
-  const wing = async (name: string, deleted = false) => {
-    const id = randomUUID();
-    await prisma.constructionProjectsWing.create({
-      data: {
-        id,
-        workspaceId,
-        projectId,
-        phaseId,
-        wingType: "residential",
-        name,
-        config: {},
-        position: 0,
-        deletedAt: deleted ? new Date() : null,
-        ...by,
-      },
-    });
-    return id;
-  };
-  const floor = async (wingId: string, level: number, deleted = false) => {
-    const id = randomUUID();
-    await prisma.constructionProjectsFloor.create({
-      data: {
-        id,
-        workspaceId,
-        wingId,
-        kind: level === 0 ? "ground" : "typed",
-        name: `Floor ${String(level)}`,
-        level,
-        deletedAt: deleted ? new Date() : null,
-      },
-    });
-    return id;
-  };
-  const unit = (
-    wingId: string,
-    floorId: string,
-    name: string,
-    deleted = false,
-  ) =>
-    prisma.constructionProjectsUnit.create({
-      data: {
-        id: randomUUID(),
-        workspaceId,
-        wingId,
-        floorId,
-        name,
-        position: 0,
-        deletedAt: deleted ? new Date() : null,
-      },
-    });
-
-  const a = await wing("A Wing");
-  const ground = await floor(a, 0);
-  const first = await floor(a, 1);
-  const gone = await floor(a, 2, true);
-  await unit(a, ground, "G01");
-  await unit(a, first, "101");
-  await unit(a, first, "102");
-  await unit(a, first, "103", true);
-  await unit(a, gone, "201");
-  const removed = await wing("Old Wing", true);
-  await unit(removed, await floor(removed, 0), "G01");
-
   await prisma.constructionProjectsLocation.create({
     data: {
       id: randomUUID(),
@@ -406,15 +328,11 @@ describe("Project Dashboard HTTP (CM-412)", () => {
         name: "Kumari Heights",
         status: "ongoing",
         projectType: "residential",
-        structure: "wings",
         startDate: "2026-04-01",
         endDate: "2027-03-31",
         budgetValue: 4_20_00_000_00,
       },
       counts: {
-        wings: 0,
-        floors: 0,
-        units: 0,
         locations: 0,
         drawings: 0,
         testingReports: 0,
@@ -427,9 +345,6 @@ describe("Project Dashboard HTTP (CM-412)", () => {
     expect(
       (await json<Summary>(await summary(owner.cookie, id))).counts,
     ).toEqual({
-      wings: 1,
-      floors: 2,
-      units: 3,
       locations: 1,
       drawings: 1,
       testingReports: 1,
@@ -449,7 +364,7 @@ describe("Project Dashboard HTTP (CM-412)", () => {
     const seen = await json<Summary>(await summary(viewer.cookie, id));
     expect(seen.project.budgetValue).toBeNull();
     expect(seen.financial).toBe(false);
-    expect(seen.counts.units).toBe(3);
+    expect(seen.counts.locations).toBe(1);
 
     const outsider = await memberWith(owner, { "projects.project": ["read"] });
     await prisma.constructionOrganizationTeamMemberProject.create({

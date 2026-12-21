@@ -13,8 +13,8 @@ export type CheckListOption = {
 };
 
 /**
- * A bordered list of checkboxes (Projects for an Amenity, Amenities for a
- * Project). Keeps the options' order; `value` is the ticked ids.
+ * A bordered list of checkboxes (a party's Projects, a Project's
+ * modules). Keeps the options' order; `value` is the ticked ids.
  */
 export function CheckList({
   legend,

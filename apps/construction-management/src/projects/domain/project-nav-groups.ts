@@ -8,7 +8,7 @@ import type { ProjectModuleKey } from "./project-modules";
  */
 export const PROJECT_NAV_GROUPS = [
   { label: "Overview", keys: ["dashboard", "activity"] },
-  { label: "Setup", keys: ["wings", "locations", "amenities", "resources"] },
+  { label: "Setup", keys: ["locations", "resources"] },
   {
     label: "Site work",
     keys: [

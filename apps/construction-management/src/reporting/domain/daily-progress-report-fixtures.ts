@@ -15,7 +15,7 @@ export function dprWorksheet(
     approvalStatus: "not_required",
     contractor: "Sri Balaji Builders",
     workType: "Slab casting",
-    location: "Wing A · Floor 3",
+    location: "Location · Culvert C3",
     skilled: 4,
     unskilled: 6,
     approxWork: { quantity: "12.500", unit: "Cum" },

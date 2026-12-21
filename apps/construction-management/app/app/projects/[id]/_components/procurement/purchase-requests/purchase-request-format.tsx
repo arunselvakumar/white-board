@@ -86,21 +86,7 @@ export function quantityText(value: string): string {
   return value.includes(".") ? value.replace(/\.?0+$/, "") : value;
 }
 
-/** A LocationRef as the request body takes it (mutable arrays). */
+/** A LocationRef as the request body takes it. */
 export function siteLocationInput(ref: LocationRef | null) {
-  if (ref == null) return null;
-  switch (ref.type) {
-    case "wing":
-      return {
-        type: ref.type,
-        wingId: ref.wingId,
-        floorIds: [...ref.floorIds],
-        unitIds: [...ref.unitIds],
-      };
-    case "amenity":
-    case "common_development":
-      return { type: ref.type, developmentId: ref.developmentId };
-    case "location":
-      return { type: ref.type, locationId: ref.locationId };
-  }
+  return ref == null ? null : { type: ref.type, locationId: ref.locationId };
 }

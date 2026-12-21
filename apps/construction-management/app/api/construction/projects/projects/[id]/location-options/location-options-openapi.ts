@@ -19,7 +19,7 @@ export const locationOptionsOpenApiOperations: OpenApiOperation[] = [
     method: "get",
     path: "/api/construction/projects/projects/{id}/location-options",
     summary:
-      "What a site entry's location picker offers: Location Types with rows, Wings with Floors and Units, enabled Amenities and Common Developments, Locations",
+      "What a site entry's location picker offers: the Project's Locations",
     tags: ["Construction · Projects"],
     params: ConstructionProjectsProjectParamsModel,
     successStatus: StatusCodes.OK,

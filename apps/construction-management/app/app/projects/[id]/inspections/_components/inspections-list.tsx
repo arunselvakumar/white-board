@@ -228,24 +228,10 @@ function FilterBar({
     inspectionFormOptionsQuery(projectId),
   );
   const { data: places } = useSuspenseQuery(locationOptionsQuery(projectId));
-  const locations = [
-    ...places.wings.map((row) => ({
-      value: `wing:${row.id}`,
-      label: row.name,
-    })),
-    ...places.amenities.map((row) => ({
-      value: `amenity:${row.id}`,
-      label: `Amenity · ${row.name}`,
-    })),
-    ...places.commonDevelopments.map((row) => ({
-      value: `common_development:${row.id}`,
-      label: `Common Development · ${row.name}`,
-    })),
-    ...places.locations.map((row) => ({
-      value: `location:${row.id}`,
-      label: row.name,
-    })),
-  ];
+  const locations = places.locations.map((row) => ({
+    value: `location:${row.id}`,
+    label: row.name,
+  }));
   return (
     <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
       <FilterSelect

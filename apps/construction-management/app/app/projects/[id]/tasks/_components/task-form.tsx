@@ -617,10 +617,6 @@ export function TaskForm({
                 <Plus aria-hidden="true" />
                 Add another location
               </Button>
-              <p className="text-muted-foreground text-xs">
-                Other locations are of the same Location Type as the main one,
-                and in the same Wing.
-              </p>
             </>
           )}
         </fieldset>

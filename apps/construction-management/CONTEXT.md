@@ -106,14 +106,14 @@ _Avoid_: price list, tariff
 **Other Party**:
 Any other counter-party — a customer you raise a sales invoice to, a consultant, a lender.
 
-### Projects and the building
+### Projects and their places
 
 **Project**:
 A construction job. Almost everything hangs off a Project. One of the three top-level areas (**Projects**).
 _Avoid_: site (for the record), job
 
 **Project Type**:
-What kind of work a Project is, from a fixed list: Residential, Commercial, Mixed use, Villas / Bungalows, Plotting / Layout, Industrial, Institutional (built up as Wings) or Infrastructure, Interiors / Renovation, Other (kept as Locations). Required on a new Project; Projects from before M4 show "Not set" (ADR CM-0013 §1).
+What kind of work a Project is, from a fixed list: Residential, Commercial, Mixed use, Villas / Bungalows, Plotting / Layout, Industrial, Institutional, Infrastructure, Interiors / Renovation, Other. It describes the work only: every Project keeps its places as Locations (ADR CM-0061 §2). Required on a new Project; Projects from before M4 show "Not set" (ADR CM-0013 §1).
 _Avoid_: category, project kind, project category
 
 **Budget**:
@@ -180,18 +180,6 @@ _Avoid_: test certificate, lab result
 Every image and PDF kept on a Project — Documents, Drawing Revisions and Testing Reports in M4, site photos from later modules — in one read-only grid. Files are added and removed where they belong, never in the Gallery.
 _Avoid_: media, photos (for the whole), album (that is for Drawings)
 
-**Phase / Wing / Floor / Unit**:
-The building structure inside a Project. A Wing has a type (Commercial, Residential, Bungalow scheme, Plotting scheme…) that drives Floor generation.
-_Avoid_: tower, block, flat (use Wing and Unit)
-
-**Amenity**:
-A facility a Project offers its buyers (Swimming Pool, Club House, Gymnasium), kept in Masters and assigned to the Projects that have it. Site entries can be located at an Amenity instead of a Unit.
-_Avoid_: facility, feature (in UI copy)
-
-**Common Development**:
-Work done for a whole site rather than a Unit (Compound Wall, Internal Roads, Sewage Treatment Plant), kept in Masters and assigned to Projects like an Amenity.
-_Avoid_: common area, external development, infrastructure (that is a Project Type)
-
 **Project sidebar**:
 The sidebar while a Project is open: Back to projects, the Project's name, then the modules the Team Member may open under fixed headings (Overview, Setup, Site work, Materials & money, Quality, Sales, Files, Reports). Modules with tabs fold out into a submenu. Hide / show modules removes modules from it. Opening a Project lands on its first module, Dashboard for most; there is no Project home page (ADR CM-0020 §5).
 _Avoid_: tabs, section bar
@@ -212,33 +200,16 @@ _Avoid_: disabled module, removed module
 A Team Member's mark on a Project they want at the top of their Projects home. Each Team Member pins for themselves.
 _Avoid_: favourite, star, bookmark
 
-**Phase**:
-A named stage of a Project with Wings ("Phase 1", "Phase 2"); Wings are grouped under it. A Project's first Wing brings "Phase 1".
-_Avoid_: stage, sector
-
-**Wing Type**:
-One of eight: Commercial, Residential, Bungalow scheme, Residential & Commercial, Plotting scheme, Institutional, Individual Unit, Industrial. It decides the configuration Add Wing asks for.
-
-**Continue to Units**:
-The Add Wing step that turns the configuration (floors, start number, units per floor, basements, terrace) into floors and units the Team Member then adjusts in the editor before Save.
-
-**Floor kinds**:
-Terrace Floor, typed floors (numbered: "Commercial Floor 5"), Ground Floor, Basement Floor N, a scheme's one row of plots or bungalows, and named floors (stilt, podium, mezzanine) added in the editor.
-_Avoid_: level, storey (in UI copy)
-
-**Wing chart**:
-A Wing's floors × units grid, top floor first.
-
 **Location**:
-A named place on a non-building Project (road, pipeline, interiors): "Chainage 0+000 – 2+500", "Culvert C3", with an optional description, in the Team Member's order. Not a Unit, an Amenity or an office location.
+A named place on a Project where work happens: "Block A", "Chainage 0+000 – 2+500", "Culvert C3", with an optional description, in the Team Member's order. Every Project has Locations; Wings (Phases, Floors and Units), Amenities and Common Developments were removed by ADR CM-0061. Not an office location.
 _Avoid_: site, area, zone
 
 **Location Type**:
-Where a site entry happened, chosen first on every entry form: Wing (with any of its Floors and Units), Amenities, Common Developments or Location. A Project offers only the types it has rows for (ADR CM-0013 §7).
+The kind of place a site entry happened at. Since ADR CM-0061 the only one is Location; any other is refused as unknown.
 _Avoid_: location kind, place type
 
 **LocationRef**:
-The code name of a site entry's location: its Location Type and the ids it points at, checked against the entry's Project. On screens it is shown as one line ("Wing A · Ground Floor · Unit G01", "Amenity · Swimming Pool").
+The code name of a site entry's location: a Location of the entry's Project, checked against it. On screens it is shown as one line ("Location · Culvert C3"). Entries that pointed at a Wing or Amenity lost their location (ADR CM-0061 §4).
 _Avoid_: address, position (in UI copy)
 
 **Workspace (area)**:
@@ -516,7 +487,6 @@ _Avoid_: price (unless it is a rate), cost
 | Vendor (labour gang)  | supplier, contractor            |
 | Supplier (material)   | vendor                          |
 | Project               | site, job                       |
-| Wing / Unit           | tower, block, flat              |
 | Daily Worksheet       | daily log                       |
 | Inquiry               | enquiry, lead                   |
 | Sequence ID           | serial number                   |

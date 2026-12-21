@@ -48,49 +48,38 @@ async function setUp() {
 }
 
 describe("Delete guards that grow with tracking (CM-801)", () => {
-  it("keeps Wings, floors, units and Locations a live task, issue or inspection names", async () => {
+  it("keeps Locations a live task, issue or inspection names", async () => {
     const { workspaceId, by, projectId } = await setUp();
     const usage = new PrismaStructureUsage(prisma);
-    const wingA = randomUUID();
-    const wingB = randomUUID();
-    const wingC = randomUUID();
-    const floor = randomUUID();
-    const unit = randomUUID();
-    const deletedFloor = randomUUID();
-    const wing = (wingId: string, floorIds: string[] = []) => ({
-      type: "wing" as const,
-      wingId,
-      floorIds,
-      unitIds: [] as string[],
+    const own = randomUUID();
+    const extra = randomUUID();
+    const issue = randomUUID();
+    const inspection = randomUUID();
+    const deleted = randomUUID();
+    const at = (locationId: string) => ({
+      type: "location" as const,
+      locationId,
     });
     // A task's own location, a task's extra location, an issue, an inspection.
     await trackingTaskRow(workspaceId, projectId, by, {
-      siteLocation: wing(wingA),
-      extraLocations: [
-        { type: "wing", wingId: wingA, floorIds: [floor], unitIds: [unit] },
-      ],
+      siteLocation: at(own),
+      extraLocations: [at(extra)],
     });
     await trackingIssueRow(workspaceId, projectId, by, {
-      siteLocation: wing(wingB),
+      siteLocation: at(issue),
     });
     await trackingInspectionRow(workspaceId, projectId, by, {
-      siteLocation: wing(wingC),
+      siteLocation: at(inspection),
     });
     // Deleted rows do not count.
     await trackingTaskRow(workspaceId, projectId, by, {
-      extraLocations: [wing(randomUUID(), [deletedFloor])],
+      extraLocations: [at(deleted)],
       deleted: true,
     });
 
-    for (const id of [wingA, wingB, wingC])
-      expect(await usage.isWingUsed(workspaceId, id)).toBe(true);
-    expect(await usage.isWingUsed(workspaceId, randomUUID())).toBe(false);
-    expect(
-      await usage.usedFloorsAndUnits(workspaceId, {
-        floorIds: [floor, deletedFloor],
-        unitIds: [unit],
-      }),
-    ).toEqual({ floorIds: [floor], unitIds: [unit] });
+    for (const id of [own, extra, issue, inspection])
+      expect(await usage.isLocationUsed(workspaceId, id)).toBe(true);
+    expect(await usage.isLocationUsed(workspaceId, deleted)).toBe(false);
 
     const locationId = await worksheetLocation(workspaceId, by, projectId);
     await trackingIssueRow(workspaceId, projectId, by, {

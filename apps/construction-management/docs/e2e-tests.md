@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-114 tests, 35 tagged @pr, 7 also on a phone.
+136 tests, 38 tagged @pr, 10 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -69,8 +69,6 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should list the new entry, when the Owner adds one to Material Categories                                 |      | `master-lists.spec.ts` |
 | should list the new entry, when the Owner adds one to Measurement Units                                   |      | `master-lists.spec.ts` |
 | should list the new entry, when the Owner adds one to Tags                                                |      | `master-lists.spec.ts` |
-| should list the new entry, when the Owner adds one to Amenities                                           |      | `master-lists.spec.ts` |
-| should list the new entry, when the Owner adds one to Common Developments                                 |      | `master-lists.spec.ts` |
 
 ## Labour and vendors
 
@@ -101,7 +99,7 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should show the holiday under Upcoming holidays, when the Owner adds one                               |                 | `hrms-calendar.spec.ts`   |
 | should count the member as present on the HRMS Dashboard, when they have checked in                    |                 | `hrms-calendar.spec.ts`   |
 
-## Projects and structure
+## Projects and Locations
 
 | Test                                                                                           | Tags    | Spec                    |
 | ---------------------------------------------------------------------------------------------- | ------- | ----------------------- |
@@ -111,13 +109,10 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should drop a module from the Project menu, when the Owner hides it                            |         | `project-setup.spec.ts` |
 | should put the Project first on Projects, when the Owner pins it                               |         | `project-setup.spec.ts` |
 | should keep the client and contract details, when the Owner edits the Project                  |         | `project-setup.spec.ts` |
-| should make the Wing's floors and units, when the Owner adds a Residential Wing                | **@pr** | `wings.spec.ts`         |
-| should list a second Phase, when the Owner adds one                                            |         | `wings.spec.ts`         |
 | should show the drawing in its album and in the Gallery, when the Owner uploads a drawing      | **@pr** | `project-files.spec.ts` |
 | should keep a PDF and refuse a program, when the Owner uploads Project documents               | **@pr** | `project-files.spec.ts` |
 | should list the report under its material, when the Owner uploads a testing report             |         | `project-files.spec.ts` |
 | should let a member see the Project, when the Owner puts them on its Team Members              |         | `resources.spec.ts`     |
-| should keep the ticked Amenities, when the Owner saves them                                    |         | `resources.spec.ts`     |
 | should show a Labour in both Activity feeds, when the Owner adds them on the Project's Teams   | **@pr** | `resources.spec.ts`     |
 
 ## Procurement and inventory

@@ -30,7 +30,7 @@ export type ReportWorksheet = {
   contractor: string;
   skilled: number | null;
   unskilled: number | null;
-  /** "Wing", "Amenity", "Common Development" or "Location"; null when none. */
+  /** "Location"; null when none. */
   locationType: string | null;
   /** The one-line LocationRef label. */
   location: string | null;

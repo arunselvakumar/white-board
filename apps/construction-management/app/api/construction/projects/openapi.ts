@@ -160,7 +160,7 @@ export const projectsOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${BASE}/{id}/delete`,
     summary:
-      "Delete a Project (409 PROJECT_IN_USE while labours, vendors, attendance, payments, documents, Wings, Locations, drawings or testing reports point at it; the seed albums and testing items do not count)",
+      "Delete a Project (409 PROJECT_IN_USE while labours, vendors, attendance, payments, documents, Locations, drawings or testing reports point at it; the seed albums and testing items do not count)",
     tags: PROJECTS,
     params: ConstructionProjectsProjectParamsModel,
     successStatus: StatusCodes.NO_CONTENT,

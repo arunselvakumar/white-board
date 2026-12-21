@@ -19,18 +19,6 @@ const LISTS = [
     name: "Roll",
   },
   { list: "tags", title: "Tags", add: "Add Tag", name: "Critical path" },
-  {
-    list: "amenities",
-    title: "Amenities",
-    add: "Add Amenity",
-    name: "Yoga Deck",
-  },
-  {
-    list: "common-developments",
-    title: "Common Developments",
-    add: "Add Common Development",
-    name: "Solar Street Lights",
-  },
 ] as const;
 
 companyTest.describe("Masters lists", () => {
