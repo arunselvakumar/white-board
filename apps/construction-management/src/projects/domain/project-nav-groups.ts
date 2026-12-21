@@ -8,7 +8,7 @@ import type { ProjectModuleKey } from "./project-modules";
  */
 export const PROJECT_NAV_GROUPS = [
   { label: "Overview", keys: ["dashboard", "activity"] },
-  { label: "Setup", keys: ["wings", "locations", "amenities", "resources"] },
+  { label: "Setup", keys: ["locations", "resources"] },
   {
     label: "Site work",
     keys: [
@@ -22,7 +22,7 @@ export const PROJECT_NAV_GROUPS = [
   },
   { label: "Materials & money", keys: ["materials", "payments"] },
   { label: "Quality", keys: ["issues", "inspections", "testing_reports"] },
-  { label: "Sales", keys: ["inquiries", "bookings"] },
+  { label: "Sales", keys: ["inquiries"] },
   { label: "Files", keys: ["drawings", "documents", "gallery"] },
   { label: "Reports", keys: ["progress_reports", "reports"] },
 ] as const satisfies readonly {

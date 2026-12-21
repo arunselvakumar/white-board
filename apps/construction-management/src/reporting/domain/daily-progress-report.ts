@@ -30,7 +30,7 @@ export type DprWorksheet = {
   approvalStatus: "not_required" | "pending" | "approved" | "rejected";
   contractor: string;
   workType: string | null;
-  /** One line from the projects context's names ("Wing A · Floor 1"). */
+  /** One line from the projects context's names ("Location · Culvert C3"). */
   location: string | null;
   skilled: number | null;
   unskilled: number | null;

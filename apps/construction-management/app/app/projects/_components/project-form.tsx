@@ -476,7 +476,6 @@ function ProjectForm({
                     className="w-full min-w-0"
                     aria-required={project == null}
                     aria-invalid={errors.projectType != null}
-                    aria-describedby="project-type-hint"
                   >
                     <SelectValue
                       placeholder={
@@ -498,9 +497,6 @@ function ProjectForm({
                 </Select>
               )}
             />
-            <p id="project-type-hint" className="text-muted-foreground text-xs">
-              Decides whether the Project is built up as Wings or as Locations.
-            </p>
             <FieldError message={errors.projectType?.message} />
           </div>
           <div className="space-y-1.5">
@@ -889,8 +885,8 @@ export function EditProjectForm({
             </h2>
             <p className="text-muted-foreground text-sm">
               Only a Project with no labours, vendors, attendance, payments,
-              documents, Wings, Locations, drawings or testing reports can be
-              deleted. Mark a finished Project Completed instead.
+              documents, Locations, drawings or testing reports can be deleted.
+              Mark a finished Project Completed instead.
             </p>
             <FormAlert message={deleteError} />
             <Button

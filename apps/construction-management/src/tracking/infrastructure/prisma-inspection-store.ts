@@ -75,14 +75,6 @@ function columns(content: InspectionContent) {
   };
 }
 
-/** The JSON key that holds a location filter's id. */
-const LOCATION_KEY = {
-  wing: "wingId",
-  amenity: "developmentId",
-  common_development: "developmentId",
-  location: "locationId",
-} as const;
-
 function where(
   params: Omit<InspectionListParams, "status">,
 ): Prisma.ConstructionTrackingInspectionWhereInput {
@@ -95,7 +87,7 @@ function where(
     and.push({
       siteLocationType: params.location.type,
       siteLocation: {
-        path: [LOCATION_KEY[params.location.type]],
+        path: ["locationId"],
         equals: params.location.id,
       },
     });

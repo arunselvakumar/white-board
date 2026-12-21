@@ -25,8 +25,6 @@ function codeOf(run: () => unknown): string | undefined {
 }
 
 const everything = {
-  structure: "wings" as const,
-  rows: { wings: false, locations: false },
   canRead: () => true,
   hidden: new Set<string>(),
   showHidden: false,
@@ -34,24 +32,9 @@ const everything = {
 };
 
 describe("homeModules", () => {
-  it("shows every module the member may read, in the default order, one structure", () => {
+  it("shows every module the member may read, in the default order", () => {
     const keys = homeModules(everything).map((module) => module.key);
-    expect(keys).toEqual(
-      PROJECT_MODULE_KEYS.filter((key) => key !== "locations"),
-    );
-    expect(
-      homeModules({ ...everything, structure: "locations" }).map(
-        (module) => module.key,
-      ),
-    ).not.toContain("wings");
-  });
-
-  it("shows the other structure once the Project has rows of it", () => {
-    const keys = homeModules({
-      ...everything,
-      rows: { wings: false, locations: true },
-    }).map((module) => module.key);
-    expect(keys).toContain("wings");
+    expect(keys).toEqual(PROJECT_MODULE_KEYS);
     expect(keys).toContain("locations");
   });
 
@@ -60,7 +43,7 @@ describe("homeModules", () => {
       ...everything,
       canRead: (menu) => menu === "projects.project",
     }).map((module) => module.key);
-    expect(keys).toEqual(["activity", "amenities", "documents", "resources"]);
+    expect(keys).toEqual(["activity", "documents", "resources"]);
   });
 
   it("drops hidden modules, or marks them for those who may unhide them", () => {
@@ -94,6 +77,11 @@ describe("cleanModuleKeys", () => {
     expect(codeOf(() => cleanModuleKeys(["gallery", "chat"]))).toBe(
       "PROJECT_MODULE_UNKNOWN",
     );
+    // Retired keys (ADR CM-0061 §7) are unknown too.
+    for (const retired of ["wings", "amenities", "bookings"])
+      expect(codeOf(() => cleanModuleKeys([retired]))).toBe(
+        "PROJECT_MODULE_UNKNOWN",
+      );
   });
 });
 

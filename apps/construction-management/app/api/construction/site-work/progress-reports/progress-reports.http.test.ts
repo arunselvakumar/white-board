@@ -681,9 +681,9 @@ describe("Progress Reports: the Daily Progress Report", () => {
     const worksheetsOnly = await dprWorksheets(
       prisma,
       { workspaceId: ws, projectId: ctx.projectId, date: DAY, filledBy: null },
-      () => "Wing A",
+      () => "Location · Culvert C3",
     );
-    expect(worksheetsOnly[0]?.location).toBe("Wing A");
+    expect(worksheetsOnly[0]?.location).toBe("Location · Culvert C3");
 
     // `next dev` can store `{}` for no location: it prints as none.
     await prisma.$executeRaw`UPDATE construction_site_work.worksheets SET site_location = '{}'::jsonb WHERE id = ${worksheet.id}::uuid`;

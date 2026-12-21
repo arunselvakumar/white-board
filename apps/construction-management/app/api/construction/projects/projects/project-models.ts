@@ -27,7 +27,7 @@ export const projectTypeModel = z
   .enum(PROJECT_TYPE_KEYS)
   .describe(
     `What kind of work the Project is (ADR CM-0013 §1): ${PROJECT_TYPES.map(
-      (type) => `${type.key} (${type.label}, ${type.structure})`,
+      (type) => `${type.key} (${type.label})`,
     ).join(", ")}.`,
   );
 
@@ -35,12 +35,6 @@ export const projectColorModel = z
   .enum(PROJECT_COLOR_KEYS)
   .describe(
     `The Project's folder colour on the Projects home (ADR CM-0026): ${PROJECT_COLOR_KEYS.join(", ")}.`,
-  );
-
-export const projectStructureModel = z
-  .enum(["wings", "locations"])
-  .describe(
-    "How the Project's places are kept, from its Project Type: a building's Wings, or a list of Locations. A Project without a type has Wings.",
   );
 
 /** Where a Project's logo streams from; `{id}` is the Project. */
@@ -89,7 +83,6 @@ export const ConstructionProjectsProjectResponseModel = z.object({
     .describe(
       'The Project Type; null only on Projects added before M4 ("Not set").',
     ),
-  structure: projectStructureModel,
   address: z.string().nullable(),
   startDate: calendarDate.nullable(),
   endDate: calendarDate
@@ -284,7 +277,6 @@ export function toProjectResponse(
     name: item.name,
     status: item.status,
     projectType: item.projectType,
-    structure: item.structure,
     address: item.address,
     startDate: item.startDate,
     endDate: item.endDate,

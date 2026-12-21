@@ -79,7 +79,7 @@ type Filters = {
   categoryId: string;
   assigneeMemberId: string;
   contractorId: string;
-  /** `type:id` of a Wing, Amenity, Common Development or Location. */
+  /** `location:id` of a Location. */
   place: string;
   date: DateFilterValue;
   search: string;
@@ -224,27 +224,10 @@ function FilterBar({
   const [search, setSearch] = useState(filters.search);
   const { data: options } = useSuspenseQuery(issueFormOptionsQuery(projectId));
   const places = useQuery(locationOptionsQuery(projectId)).data;
-  const placeOptions =
-    places == null
-      ? []
-      : [
-          ...places.wings.map((wing) => ({
-            value: `wing:${wing.id}`,
-            label: wing.name,
-          })),
-          ...places.amenities.map((item) => ({
-            value: `amenity:${item.id}`,
-            label: item.name,
-          })),
-          ...places.commonDevelopments.map((item) => ({
-            value: `common_development:${item.id}`,
-            label: item.name,
-          })),
-          ...places.locations.map((item) => ({
-            value: `location:${item.id}`,
-            label: item.name,
-          })),
-        ];
+  const placeOptions = (places?.locations ?? []).map((item) => ({
+    value: `location:${item.id}`,
+    label: item.name,
+  }));
   return (
     <div className="grid min-w-0 grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
       <FilterSelect

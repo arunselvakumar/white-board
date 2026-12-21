@@ -1,6 +1,9 @@
 import { DomainError, notFound } from "@/src/shared-kernel/domain-error";
 
-import { tidyName } from "./wing-generator";
+/** Spaces tidied. */
+function tidyName(raw: string): string {
+  return raw.trim().replace(/\s+/g, " ");
+}
 
 export const LOCATION_NAME_MAX = 80;
 export const LOCATION_DESCRIPTION_MAX = 300;

@@ -28,7 +28,7 @@ export function uploadFailedNames(value: string | string[] | undefined) {
     .slice(0, MAX_NAMES);
 }
 
-/** "The booking was saved, but form.pdf did not upload. Add it below." */
+/** "The inquiry was saved, but card.png did not upload. Add it below." */
 export function uploadFailedNotice(
   what: string,
   failed: readonly string[],

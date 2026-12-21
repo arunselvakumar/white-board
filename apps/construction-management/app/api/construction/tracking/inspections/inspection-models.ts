@@ -30,10 +30,6 @@ import {
 export const INSPECTIONS_PATH = "/api/construction/tracking/inspections";
 
 const status = z.enum(INSPECTION_STATUSES);
-type SiteLocation = z.infer<
-  typeof ConstructionProcurementSiteLocationResponseModel
->;
-
 const InspectionBody = z.object({
   /** `YYYY-MM-DD`; the Inspection Request back-dated limit applies. It may be a later day. */
   inspectionDate: z.iso.date(),
@@ -139,7 +135,7 @@ export const ListConstructionTrackingInspectionsRequestModel = z
     contractorId: z.uuid().optional(),
     /** The inspector's Team Member id. */
     inspectorMemberId: z.uuid().optional(),
-    /** With `locationId`: requests at this Wing, Amenity, Common Development or Location. */
+    /** With `locationId`: requests at this Location. */
     locationType: z
       .enum(
         LOCATION_TYPES.map((item) => item.key) as [
@@ -364,7 +360,7 @@ export function toInspectionResponse(
         ? null
         : { memberId: row.inspectorMemberId, name: row.inspectorName },
     workDescription: row.workDescription,
-    siteLocation: row.siteLocation as SiteLocation | null,
+    siteLocation: row.siteLocation,
     drawings: row.drawings,
     decidedAt: row.decidedAt?.toISOString() ?? null,
     decidedBy:
@@ -426,7 +422,7 @@ export function toReinspectionResponse(
 ): GetConstructionTrackingInspectionReinspectionResponse {
   return {
     ...draft,
-    siteLocation: draft.siteLocation as SiteLocation | null,
+    siteLocation: draft.siteLocation,
   };
 }
 

@@ -57,7 +57,7 @@ export async function requireSalesProjectAccess(
 
 /**
  * The Session plus the Permission Matrix check for a request about one
- * sales record (an inquiry, a booking): `load` finds it in
+ * sales record (an inquiry): `load` finds it in
  * the caller's Company first and throws its own 404 for another Company's
  * or a deleted one; then `flags` are checked on its Project. Returns the
  * record as `target`.

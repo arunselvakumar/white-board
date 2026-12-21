@@ -39,7 +39,6 @@ enum ConstructionReportingReportKind {
   labour_attendance_central
   /// Sales (CM-0022 §11).
   inquiry_report
-  booking_report
   /// Marketing (CM-0040 §13).
   marketing_visit_register
   marketing_person_summary

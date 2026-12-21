@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LocationsPage } from "@/app/app/projects/[id]/locations/_components/locations-page";
 import { StructureNoAccess } from "@/app/app/projects/[id]/_components/structure/structure-parts";
 
-import { structureAccess } from "../wings/structure-access";
+import { locationsAccess } from "./locations-access";
 import { QuerySuspense } from "@/components/query-suspense";
 import { LocationsSkeleton } from "@/app/app/projects/[id]/_components/structure/structure-skeletons";
 
@@ -15,7 +15,7 @@ export default async function ProjectLocationsRoute({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const access = await structureAccess("projects.locations", id);
+  const access = await locationsAccess(id);
   if (!access.read) return <StructureNoAccess what="Locations" />;
   return (
     <QuerySuspense fallback={<LocationsSkeleton />}>

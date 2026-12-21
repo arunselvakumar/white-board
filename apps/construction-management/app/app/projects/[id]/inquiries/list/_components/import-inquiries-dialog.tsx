@@ -36,7 +36,7 @@ function rowErrors(error: unknown): InquiryImportRowError[] | null {
 
 /**
  * Import inquiries (ADR CM-0022 §9): download the sample (its
- * Lists sheet has the Project's Lead Sources, Funnel Stages, Wings and Team
+ * Lists sheet has the Project's Lead Sources, Funnel Stages and Team
  * Members), fill one lead per row, upload it. Every row becomes an
  * inquiry, or none does and each problem is listed by row and column. A
  * mobile or email already on another inquiry is a problem unless
@@ -103,10 +103,10 @@ export function ImportInquiriesDialog({
         <DialogHeader>
           <DialogTitle>Import inquiries</DialogTitle>
           <DialogDescription>
-            Fill in the sample sheet, one lead per row, up to 1,000. Lead
-            Source, Funnel Stage and Wing must be names this Project already
-            has; the Assignee is a Team Member&apos;s name or mobile. Rows are
-            saved all or none.
+            Fill in the sample sheet, one lead per row, up to 1,000. Lead Source
+            and Funnel Stage must be names this Project already has; the
+            Assignee is a Team Member&apos;s name or mobile. Rows are saved all
+            or none.
           </DialogDescription>
         </DialogHeader>
         <div className="flex items-center gap-2">

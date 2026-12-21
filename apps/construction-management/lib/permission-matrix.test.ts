@@ -28,7 +28,7 @@ function menu(key: MenuKey): Menu {
 }
 
 const project = menu("projects.project"); // CRUDF
-const wings = menu("projects.wings"); // CRUD
+const locations = menu("projects.locations"); // CRUD
 const gallery = menu("projects.gallery"); // R
 
 describe("Permission Matrix helpers", () => {
@@ -51,18 +51,18 @@ describe("Permission Matrix helpers", () => {
   });
 
   it("does not change the value it was given", () => {
-    const grants: PermissionGrants = { "projects.wings": ["read"] };
-    toggleCell(grants, wings, "create", true);
-    setGroup(grants, [wings], false);
-    expect(grants).toEqual({ "projects.wings": ["read"] });
+    const grants: PermissionGrants = { "projects.locations": ["read"] };
+    toggleCell(grants, locations, "create", true);
+    setGroup(grants, [locations], false);
+    expect(grants).toEqual({ "projects.locations": ["read"] });
   });
 
   it("selects a column only where the menu supports the flag", () => {
-    const menus = [project, wings, gallery];
+    const menus = [project, locations, gallery];
     const created = setColumn({}, menus, "create", true);
     expect(created).toEqual({
       "projects.project": ["create"],
-      "projects.wings": ["create"],
+      "projects.locations": ["create"],
     });
     expect(columnState(created, menus, "create")).toBe("all");
     expect(columnState(created, menus, "read")).toBe("none");
@@ -74,7 +74,7 @@ describe("Permission Matrix helpers", () => {
   });
 
   it("selects and clears a whole category and counts its cells", () => {
-    const menus = [project, wings, gallery];
+    const menus = [project, locations, gallery];
     expect(supportedCount(menus)).toBe(10);
     const all = setGroup({ "hrms.hrms": ["read"] }, menus, true);
     expect(grantedCount(all, menus)).toBe(10);

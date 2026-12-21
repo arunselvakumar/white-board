@@ -22,12 +22,7 @@ export const WORKSHEETS_PATH = "/api/construction/site-work/worksheets";
 const approvalStatus = z.enum(SHEET_APPROVAL_STATUSES);
 const shift = z.enum(WORK_SHIFTS);
 const locationType = z.enum(
-  LOCATION_TYPES.map((item) => item.key) as [
-    "wing",
-    "amenity",
-    "common_development",
-    "location",
-  ],
+  LOCATION_TYPES.map((item) => item.key) as ["location"],
 );
 const text = z.string().max(APPROVAL_LIMITS.maxTextLength);
 /** A quantity as a decimal string, at most three decimals. */
@@ -35,33 +30,19 @@ const quantity = z.string().trim().max(20);
 const count = z.int().min(0).max(WORKSHEET_LIMITS.maxCount);
 
 /**
- * Where on the Project the work was done (`LocationRef`): a Wing
- * with any Floors and Units, an Amenity, a Common Development, or a
- * Location. Checked against the Project on save.
+ * Where on the Project the work was done (`LocationRef`): one of its
+ * Locations. Checked against the Project on save.
  */
 export const ConstructionSiteWorkWorksheetLocationModel = z.object({
   type: locationType,
-  wingId: z.uuid().nullable().optional(),
-  floorIds: z.array(z.uuid()).max(200).optional(),
-  unitIds: z.array(z.uuid()).max(5000).optional(),
-  developmentId: z.uuid().nullable().optional(),
   locationId: z.uuid().nullable().optional(),
 });
 
 /** The stored LocationRef. */
-export const ConstructionSiteWorkWorksheetLocationResponseModel = z.union([
-  z.object({
-    type: z.literal("wing"),
-    wingId: z.uuid(),
-    floorIds: z.array(z.uuid()),
-    unitIds: z.array(z.uuid()),
-  }),
-  z.object({
-    type: z.enum(["amenity", "common_development"]),
-    developmentId: z.uuid(),
-  }),
-  z.object({ type: z.literal("location"), locationId: z.uuid() }),
-]);
+export const ConstructionSiteWorkWorksheetLocationResponseModel = z.object({
+  type: z.literal("location"),
+  locationId: z.uuid(),
+});
 
 const WorksheetBody = z.object({
   /** `YYYY-MM-DD`, not after today; the back-dated limit applies. */
@@ -414,12 +395,7 @@ export function toWorksheetResponse(
         ? null
         : { id: sheet.approxWorkUnitId, name: sheet.approxWorkUnitName },
     task: sheet.task,
-    siteLocation:
-      sheet.siteLocation == null
-        ? null
-        : (sheet.siteLocation as z.infer<
-            typeof ConstructionSiteWorkWorksheetLocationResponseModel
-          >),
+    siteLocation: sheet.siteLocation ?? null,
     remark: sheet.remark,
     approvalStatus: sheet.approval.status,
     decidedAt: sheet.approval.decidedAt?.toISOString() ?? null,

@@ -303,13 +303,7 @@ export function PurchaseRequestRowsSkeleton({ bulk }: { bulk: boolean }) {
     <ResponsiveListSkeleton
       label="Loading Purchase Requests"
       lines={2}
-      filters={[
-        "Date",
-        "Material Category",
-        "Material",
-        "Created By",
-        "Location Type",
-      ]}
+      filters={["Date", "Material Category", "Material", "Created By"]}
       columns={[
         ...(bulk ? [SELECT] : []),
         { header: "Number" },

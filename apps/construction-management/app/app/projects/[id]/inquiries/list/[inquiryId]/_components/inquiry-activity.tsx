@@ -14,7 +14,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { PhoneCallIcon } from "@phosphor-icons/react/ssr";
-import Link from "next/link";
 import { Suspense, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
@@ -23,7 +22,6 @@ import { FormAlert } from "@/components/auth/form-alert";
 import { formatDate } from "@/app/app/_components/payments/payment-format";
 import { formatDateTime } from "@/app/app/projects/[id]/_components/tracking/issues/issue-parts";
 import { QueryHttpError } from "@/src/queries/http";
-import { bookingsPath } from "@/src/queries/sales-bookings";
 import {
   inquiryActivityQuery,
   useDeleteFollowUp,
@@ -124,13 +122,7 @@ function FollowUpEntry({
   );
 }
 
-function Timeline({
-  projectId,
-  inquiry,
-}: {
-  projectId: string;
-  inquiry: InquiryDetail;
-}) {
+function Timeline({ inquiry }: { inquiry: InquiryDetail }) {
   const { data } = useSuspenseQuery(inquiryActivityQuery(inquiry.id));
   if (data.items.length === 0)
     return (
@@ -153,15 +145,6 @@ function Timeline({
         ) : (
           <li key={item.event.id} className="border-l-2 py-1 pl-3 text-sm">
             <p className="break-words">{inquiryHistoryLine(item.event)}</p>
-            {item.event.type === "converted" &&
-            typeof item.event.details?.["bookingId"] === "string" ? (
-              <Link
-                href={bookingsPath(projectId, item.event.details["bookingId"])}
-                className="text-xs font-medium underline-offset-4 hover:underline"
-              >
-                Open the booking
-              </Link>
-            ) : null}
             {item.event.type === "lost" &&
             typeof item.event.details?.["remarks"] === "string" ? (
               <p className="text-muted-foreground text-xs break-words">
@@ -216,7 +199,7 @@ export function InquiryActivity({
         )}
       </div>
       <Suspense fallback={<TimelineSkeleton />}>
-        <Timeline projectId={projectId} inquiry={inquiry} />
+        <Timeline inquiry={inquiry} />
       </Suspense>
       {inquiry.actions.followUp && (
         <Suspense fallback={null}>

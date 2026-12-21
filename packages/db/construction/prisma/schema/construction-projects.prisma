@@ -1,8 +1,8 @@
 /// Construction Management — projects context (ADR CM-0001, `modules/03`).
 /// M2 shipped the minimal Project labour and attendance are scoped to
-/// (CM-204); M4 grows it into the full project with phases, wings, floors,
-/// units, locations, drawings, testing reports, the Gallery index and
-/// per-member preferences (ADR CM-0013, CM-0014).
+/// (CM-204); M4 grows it into the full project with locations, drawings,
+/// testing reports, the Gallery index and per-member preferences (ADR
+/// CM-0013, CM-0014). Phases, Wings, Floors and Units went (ADR CM-0061).
 
 enum ConstructionProjectsProjectStatus {
   not_started
@@ -14,8 +14,8 @@ enum ConstructionProjectsProjectStatus {
   @@schema("construction_projects")
 }
 
-/// What kind of work a Project is (ADR CM-0013 §1). It decides whether the
-/// Project is structured as Wings or as Locations.
+/// What kind of work a Project is (ADR CM-0013 §1). Every Project is laid
+/// out in Locations whatever its type (ADR CM-0061).
 enum ConstructionProjectsProjectType {
   residential
   commercial
@@ -99,8 +99,6 @@ model ConstructionProjectsProject {
 
   customFields   ConstructionProjectsCustomField[]
   documents      ConstructionProjectsDocument[]
-  phases         ConstructionProjectsPhase[]
-  wings          ConstructionProjectsWing[]
   locations      ConstructionProjectsLocation[]
   drawingAlbums  ConstructionProjectsDrawingAlbum[]
   drawings       ConstructionProjectsDrawing[]
@@ -174,139 +172,6 @@ model ConstructionProjectsDocument {
 
   @@index([workspaceId, projectId, deletedAt])
   @@map("documents")
-  @@schema("construction_projects")
-}
-
-/// "Phase 1", "Phase 2" … of a Project with Wings (CM-402). Names are
-/// unique in the Project ignoring case (index in the migration).
-model ConstructionProjectsPhase {
-  id          String    @id @db.Uuid
-  workspaceId String    @map("workspace_id")
-  projectId   String    @map("project_id") @db.Uuid
-  name        String
-  /// Order on the Wings screen, from 0.
-  position    Int
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
-  createdBy   String    @map("created_by")
-  updatedBy   String    @map("updated_by")
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
-  deletedBy   String?   @map("deleted_by")
-
-  project ConstructionProjectsProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  wings   ConstructionProjectsWing[]
-
-  @@index([workspaceId, projectId])
-  @@map("phases")
-  @@schema("construction_projects")
-}
-
-/// The eight Wing Types of the legacy Add Wing form (ADR CM-0013 §3).
-enum ConstructionProjectsWingType {
-  commercial
-  residential
-  bungalow_scheme
-  residential_and_commercial
-  plotting_scheme
-  institutional
-  individual_unit
-  industrial
-
-  @@map("wing_type")
-  @@schema("construction_projects")
-}
-
-/// A building, block or scheme in a Phase (CM-402). Names are unique in the
-/// Project ignoring case (index in the migration).
-model ConstructionProjectsWing {
-  id          String                       @id @db.Uuid
-  workspaceId String                       @map("workspace_id")
-  projectId   String                       @map("project_id") @db.Uuid
-  phaseId     String                       @map("phase_id") @db.Uuid
-  wingType    ConstructionProjectsWingType @map("wing_type")
-  name        String
-  /// The configuration the floors were generated from (floor counts, start
-  /// number, units per floor, basements, terrace), kept to show on Edit.
-  config      Json
-  /// Order inside the Phase, from 0.
-  position    Int
-  createdAt   DateTime                     @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime                     @default(now()) @map("updated_at") @db.Timestamptz(3)
-  createdBy   String                       @map("created_by")
-  updatedBy   String                       @map("updated_by")
-  deletedAt   DateTime?                    @map("deleted_at") @db.Timestamptz(3)
-  deletedBy   String?                      @map("deleted_by")
-
-  project ConstructionProjectsProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  phase   ConstructionProjectsPhase   @relation(fields: [phaseId], references: [id], onDelete: Cascade)
-  floors  ConstructionProjectsFloor[]
-  units   ConstructionProjectsUnit[]
-
-  @@index([workspaceId, projectId])
-  @@index([phaseId])
-  @@map("wings")
-  @@schema("construction_projects")
-}
-
-/// Where a floor sits in a Wing (ADR CM-0013 §3). `site` is the single
-/// floor of a bungalow or plotting scheme; `other` is a stilt, podium or
-/// mezzanine floor added in the editor.
-enum ConstructionProjectsFloorKind {
-  terrace
-  typed
-  ground
-  basement
-  site
-  other
-
-  @@map("floor_kind")
-  @@schema("construction_projects")
-}
-
-/// A floor of a Wing. Removed floors are tombstoned so site entries that
-/// name them still resolve.
-model ConstructionProjectsFloor {
-  id          String                        @id @db.Uuid
-  workspaceId String                        @map("workspace_id")
-  wingId      String                        @map("wing_id") @db.Uuid
-  kind        ConstructionProjectsFloorKind
-  name        String
-  /// Top to bottom order is `level` descending: terrace highest, basements
-  /// below zero, Ground 0.
-  level       Int
-  deletedAt   DateTime?                     @map("deleted_at") @db.Timestamptz(3)
-  deletedBy   String?                       @map("deleted_by")
-
-  wing  ConstructionProjectsWing   @relation(fields: [wingId], references: [id], onDelete: Cascade)
-  units ConstructionProjectsUnit[]
-
-  @@index([wingId, level])
-  @@index([workspaceId])
-  @@map("floors")
-  @@schema("construction_projects")
-}
-
-/// A flat, shop, office, bungalow or plot: the location target of site
-/// entries and, in M10, the inventory Booking sells. Names are unique in
-/// the Wing ignoring case among live units (index in the migration).
-model ConstructionProjectsUnit {
-  id          String    @id @db.Uuid
-  workspaceId String    @map("workspace_id")
-  wingId      String    @map("wing_id") @db.Uuid
-  floorId     String    @map("floor_id") @db.Uuid
-  name        String
-  /// Order on the floor, from 0.
-  position    Int
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
-  deletedBy   String?   @map("deleted_by")
-
-  wing  ConstructionProjectsWing  @relation(fields: [wingId], references: [id], onDelete: Cascade)
-  floor ConstructionProjectsFloor @relation(fields: [floorId], references: [id], onDelete: Cascade)
-
-  @@index([floorId, position])
-  @@index([wingId])
-  @@index([workspaceId])
-  @@map("units")
   @@schema("construction_projects")
 }
 

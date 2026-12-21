@@ -62,9 +62,7 @@ const InquiryBody = z.object({
   address: optionalText(SALES_LIMITS.address * 2),
   occupation: optionalText(SALES_LIMITS.occupation * 2),
   interestType: interestType.nullable().optional(),
-  /** "Interested In": a live Wing of the Project … */
-  interestedWingId: z.uuid().nullable().optional(),
-  /** … and/or a unit type in words, e.g. "2BHK" (≤ 60). */
+  /** "Interested In": a unit type in words, e.g. "2BHK" (≤ 60). */
   interestedUnitType: optionalText(SALES_LIMITS.unitType * 2),
   /** An enabled Lead Source of the Project (an unchanged disabled one may stay). */
   leadSourceId: z.uuid().nullable().optional(),
@@ -113,10 +111,6 @@ export const ConstructionSalesInquiryParamsModel = z.object({ id: z.uuid() });
 
 /** Close as Converted. */
 export const ConvertConstructionSalesInquiryRequestModel = z.object({
-  /** A bookable unit of the Project (not Unavailable, no active booking). */
-  unitId: z.uuid(),
-  /** Today when left out; not in the future; back-dated window `booking`. */
-  bookingDate: z.iso.date().nullable().optional(),
   expectedUpdatedAt: z.iso.datetime(),
 });
 
@@ -206,7 +200,7 @@ export const ConstructionSalesInquiryActionsResponseModel = z.object({
   manageTasks: z.boolean(),
   /** Close as Lost: Update, while Open. */
   close: z.boolean(),
-  /** Close as Converted: Update and Booking Create, while Open. */
+  /** Close as Converted: Update, while Open. */
   convert: z.boolean(),
   /** Reopen: Update, while Converted or Lost. */
   reopen: z.boolean(),
@@ -223,7 +217,6 @@ export const ConstructionSalesInquiryResponseModel = z.object({
   address: z.string().nullable(),
   occupation: z.string().nullable(),
   interestType: interestType.nullable(),
-  interestedWing: named.nullable(),
   interestedUnitType: z.string().nullable(),
   leadSource: named.nullable(),
   /** The stage while Open; kept as it was once closed (a deleted one keeps its name). */
@@ -235,11 +228,6 @@ export const ConstructionSalesInquiryResponseModel = z.object({
   assignee: named.nullable(),
   leadOwner: named.nullable(),
   remarks: z.string().nullable(),
-  /** Set while Converted. */
-  convertedUnitId: z.uuid().nullable(),
-  convertedBookingId: z.uuid().nullable(),
-  /** The converted unit, as "A Wing 101". */
-  convertedUnit: named.nullable(),
   /** Set while Lost. */
   lostReason: named.nullable(),
   lostRemarks: z.string().nullable(),
@@ -260,9 +248,9 @@ export const ConstructionSalesInquiryHistoryItemResponseModel = z.object({
    * `{ stageId, assigneeMemberId, leadOwnerMemberId }` for `created`;
    * `{ fromMemberId, toMemberId }` for `assigned` and `lead_owner_changed`;
    * `{ fromStageId, toStageId }` for `stage_moved`;
-   * `{ unitId, bookingId, bookingDate }` for `converted`;
-   * `{ lostReasonId, remarks }` for `lost`; `{ from, stageId, bookingId }`
-   * for `reopened`.
+   * `{ lostReasonId, remarks }` for `lost`; `{ from, stageId }` for
+   * `reopened`. Rows written before Bookings were removed (ADR CM-0061)
+   * may also name a `unitId`, `bookingId` and `bookingDate`.
    */
   details: z.record(z.string(), z.unknown()).nullable(),
   /** The names of the members and stages `details` names, by key. */
@@ -313,8 +301,6 @@ const option = z.object({ id: z.uuid(), name: z.string() });
 export const GetConstructionSalesInquiryFormOptionsResponseModel = z.object({
   /** Active Team Members on the Project (the Owner first). */
   members: z.array(option.extend({ isOwner: z.boolean() })),
-  /** Live Wings of the Project (none on a Project with Locations). */
-  wings: z.array(option),
   /** In funnel order. */
   funnelStages: z.array(option),
   /** Enabled ones. */
@@ -339,7 +325,6 @@ export function toInquiryWriteInput(body: Body): InquiryWriteInput {
     address: body.address,
     occupation: body.occupation,
     interestType: body.interestType,
-    interestedWingId: body.interestedWingId,
     interestedUnitType: body.interestedUnitType,
     leadSourceId: body.leadSourceId,
     funnelStageId: body.funnelStageId,
@@ -375,7 +360,6 @@ export function toInquiryResponse(
     address: inquiry.address,
     occupation: inquiry.occupation,
     interestType: inquiry.interestType,
-    interestedWing: inquiry.interestedWing,
     interestedUnitType: inquiry.interestedUnitType,
     leadSource: inquiry.leadSource,
     funnelStage: inquiry.funnelStage,
@@ -385,9 +369,6 @@ export function toInquiryResponse(
     assignee: inquiry.assignee,
     leadOwner: inquiry.leadOwner,
     remarks: inquiry.remarks,
-    convertedUnitId: inquiry.convertedUnitId,
-    convertedBookingId: inquiry.convertedBookingId,
-    convertedUnit: inquiry.convertedUnit,
     lostReason: inquiry.lostReason,
     lostRemarks: inquiry.lostRemarks,
     closedAt: iso(inquiry.closedAt),
@@ -430,7 +411,6 @@ export function toInquiryFormOptions(
       name: member.name,
       isOwner: member.isOwner,
     })),
-    wings: options.wings,
     funnelStages: options.funnelStages,
     leadSources: options.leadSources,
     lostReasons: options.lostReasons,

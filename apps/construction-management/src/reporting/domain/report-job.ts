@@ -46,7 +46,6 @@ export const REPORT_KINDS = [
   "labour_attendance_central",
   // Sales reports (CM-1008).
   "inquiry_report",
-  "booking_report",
   // Marketing reports (ADR CM-0040 §13).
   "marketing_visit_register",
   "marketing_person_summary",
@@ -108,10 +107,6 @@ export type ReportFormat = "xlsx" | "pdf";
 /** An inquiry's status and interest as the Inquiry Report filters them (CM-0022 §11). */
 export type InquiryStatusFilter = "open" | "converted" | "lost";
 export type InterestTypeFilter = "hot" | "warm" | "cold";
-
-/** A booking's status as the Booking Report filters it (CM-0022 §7, §11). */
-export type BookingStatusFilter =
-  "on_hold" | "hold_expired" | "booked" | "cancelled";
 
 /**
  * A Visit's status as the Visit register filters it (ADR CM-0040 §7):
@@ -400,15 +395,6 @@ export type ReportParams =
        */
       own: ReportOwnScope | null;
     }
-  | {
-      kind: "booking_report";
-      /** Bookings with a Booking Date in the range. */
-      from: string;
-      to: string;
-      /** Hold expired is On Hold past Hold until on the Company's today. */
-      status: BookingStatusFilter | null;
-      wingId: string | null;
-    }
   // Marketing reports (ADR CM-0040 §13): Company-level, no Project.
   | {
       kind: "marketing_visit_register";
@@ -509,7 +495,6 @@ export function checkReportParams(params: ReportParams): ReportParams {
       return { ...params, ...checkRange(params) };
     // Sales reports (CM-1008).
     case "inquiry_report":
-    case "booking_report":
       return { ...params, ...checkRange(params) };
     // Marketing reports (ADR CM-0040 §13).
     case "marketing_visit_register":

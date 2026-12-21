@@ -237,14 +237,6 @@ function paramsOf(
         assigneeMemberId: model.params.assigneeMemberId ?? null,
         own,
       };
-    case "booking_report":
-      return {
-        kind: model.kind,
-        from: model.params.from,
-        to: model.params.to,
-        status: model.params.status ?? null,
-        wingId: model.params.wingId ?? null,
-      };
     // Marketing reports.
     case "marketing_visit_register":
       return {

@@ -11,8 +11,6 @@ export type SalesTx = Prisma.TransactionClient;
 export type SalesProjectFacts = {
   id: string;
   name: string;
-  /** Wings (a building) or Locations (ADR CM-0013 §1). Bookings need Wings. */
-  structure: "wings" | "locations";
 };
 
 /**
@@ -31,37 +29,6 @@ export type SalesMemberFacts = {
   /** On the Project asked about (always true for the Owner). */
   onProject: boolean;
 };
-
-export type SalesUnitFacts = {
-  id: string;
-  name: string;
-  position: number;
-  wingId: string;
-  floorId: string;
-  floorName: string;
-  /** Removed in the Wing editor (or its Floor or Wing was). */
-  deleted: boolean;
-};
-
-export type SalesFloorFacts = {
-  id: string;
-  name: string;
-  kind: string;
-  level: number;
-  units: { id: string; name: string; position: number }[];
-};
-
-export type SalesWingFacts = {
-  id: string;
-  name: string;
-  /** `construction_projects.wing_type`. */
-  type: string;
-  phaseId: string;
-  phaseName: string;
-};
-
-/** A live Wing with its live Floors (top first) and Units. */
-export type SalesWingTree = SalesWingFacts & { floors: SalesFloorFacts[] };
 
 export type SalesDirectory = {
   /** A live Project of the Company, or null (404 `PROJECT_NOT_FOUND`). */
@@ -90,26 +57,6 @@ export type SalesDirectory = {
     userId: string,
     projectId: string,
   ): Promise<SalesMemberFacts | null>;
-  /** The Project's live Wings in phase and wing order, with Floors and Units. */
-  wings(
-    db: SalesTx,
-    workspaceId: string,
-    projectId: string,
-  ): Promise<SalesWingTree[]>;
-  /** Wings by id on the Project; removed ones included (for names). */
-  wingsById(
-    db: SalesTx,
-    workspaceId: string,
-    projectId: string,
-    wingIds: readonly string[],
-  ): Promise<ReadonlyMap<string, SalesWingFacts & { deleted: boolean }>>;
-  /** Units by id on the Project; removed ones included, marked `deleted`. */
-  units(
-    db: SalesTx,
-    workspaceId: string,
-    projectId: string,
-    unitIds: readonly string[],
-  ): Promise<ReadonlyMap<string, SalesUnitFacts>>;
   /** Names for "who did this" by User id ("Deleted user" included). */
   userNames(
     db: SalesTx,

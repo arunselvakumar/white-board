@@ -248,7 +248,7 @@ describe("Locations HTTP (CM-405)", () => {
         data: projectIds.map((projectId) => ({ memberId, projectId })),
       });
 
-    const outsider = await memberWith(owner, { "projects.wings": ["read"] });
+    const outsider = await memberWith(owner, { "projects.drawings": ["read"] });
     await assign(outsider.memberId, [road]);
     for (const response of [
       await list(outsider.cookie, road),

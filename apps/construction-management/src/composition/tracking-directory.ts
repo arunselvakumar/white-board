@@ -1,4 +1,3 @@
-import { projectStructure } from "@/src/projects/domain/project-type";
 import type {
   TrackingContractorFacts,
   TrackingDirectory,
@@ -125,14 +124,9 @@ async function project(
 ): Promise<TrackingProjectFacts | null> {
   const row = await db.constructionProjectsProject.findFirst({
     where: { id: projectId, workspaceId, deletedAt: null },
-    select: { id: true, name: true, projectType: true },
+    select: { id: true, name: true },
   });
-  if (row == null) return null;
-  return {
-    id: row.id,
-    name: row.name,
-    structure: projectStructure(row.projectType),
-  };
+  return row;
 }
 
 /**

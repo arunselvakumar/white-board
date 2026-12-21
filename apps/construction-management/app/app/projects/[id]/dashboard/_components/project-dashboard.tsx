@@ -2,7 +2,6 @@
 
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import {
-  Building2,
   ChevronsDownUp,
   ChevronsUpDown,
   ClipboardCheck,
@@ -11,7 +10,6 @@ import {
   DraftingCompass,
   HardHat,
   Handshake,
-  Layers,
   MapPin,
   Package,
   SlidersHorizontal,
@@ -58,7 +56,7 @@ import {
   SectionCollapseProvider,
   useSectionCollapse,
 } from "./section-collapse";
-import { BookingSection, InquirySection } from "./sales-sections";
+import { InquirySection } from "./sales-sections";
 import { DailyWorkSection, EquipmentUsageSection } from "./site-work-sections";
 import { SummaryDetails } from "./summary-details";
 import {
@@ -135,25 +133,9 @@ function SummarySection({ projectId }: { projectId: string }) {
               )}
             </Fact>
           ) : null}
-          {data.project.structure === "wings" || data.counts.wings > 0 ? (
-            <>
-              <Fact label="Wings" icon={Building2}>
-                {data.counts.wings}
-              </Fact>
-              <Fact label="Floors" icon={Layers}>
-                {data.counts.floors}
-              </Fact>
-              <Fact label="Units" icon={Building2}>
-                {data.counts.units}
-              </Fact>
-            </>
-          ) : null}
-          {data.project.structure === "locations" ||
-          data.counts.locations > 0 ? (
-            <Fact label="Locations" icon={MapPin}>
-              {data.counts.locations}
-            </Fact>
-          ) : null}
+          <Fact label="Locations" icon={MapPin}>
+            {data.counts.locations}
+          </Fact>
           <Fact label="Drawings" icon={DraftingCompass}>
             {data.counts.drawings}
           </Fact>
@@ -439,7 +421,7 @@ function MaterialsSection({
 
 /**
  * Sections that read the duration: an invalid one leaves them out. Project
- * summary and Booking (a snapshot as on today) always show.
+ * summary always shows.
  */
 const DURATION_SECTIONS: ReadonlySet<string> = new Set([
   "attendance",
@@ -570,8 +552,6 @@ function DashboardSections({
               duration={duration}
             />
           );
-        if (section.key === "booking")
-          return <BookingSection key={section.key} projectId={projectId} />;
         return <StubSection key={section.key} section={section} />;
       })}
     </>

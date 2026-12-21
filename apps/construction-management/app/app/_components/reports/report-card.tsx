@@ -366,18 +366,6 @@ function requestFor(
           }),
         },
       };
-    case "booking_report":
-      return {
-        kind: definition.kind,
-        projectId,
-        params: {
-          ...range,
-          ...(onlySet({ status: picks.status, wingId: picks.wing }) as {
-            status?: "on_hold" | "hold_expired" | "booked" | "cancelled";
-            wingId?: string;
-          }),
-        },
-      };
     // Marketing reports: Company-level, no Project.
     case "marketing_visit_register":
       return {

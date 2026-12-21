@@ -210,7 +210,6 @@ export const BACKDATED_MODULES = [
     "followUpDate",
     "sales.inquiries",
   ),
-  m("booking", "Booking", "sales", "bookingDate", "sales.bookings"),
   m(
     "hrms_attendance",
     "Attendance",

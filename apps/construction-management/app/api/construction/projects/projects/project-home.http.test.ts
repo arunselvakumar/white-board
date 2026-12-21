@@ -92,44 +92,6 @@ async function putOn(memberId: string, projectIds: string[]): Promise<void> {
   });
 }
 
-/** A live Wing (with its Phase) or Location, as their routes write them. */
-async function addStructure(
-  workspaceId: string,
-  projectId: string,
-  kind: "wing" | "location",
-): Promise<string> {
-  const base = {
-    workspaceId,
-    projectId,
-    position: 0,
-    createdBy: "test",
-    updatedBy: "test",
-  };
-  if (kind === "location") {
-    const id = randomUUID();
-    await prisma.constructionProjectsLocation.create({
-      data: { ...base, id, name: "Chainage 0+000 – 2+500" },
-    });
-    return id;
-  }
-  const phaseId = randomUUID();
-  await prisma.constructionProjectsPhase.create({
-    data: { ...base, id: phaseId, name: "Phase 1" },
-  });
-  const id = randomUUID();
-  await prisma.constructionProjectsWing.create({
-    data: {
-      ...base,
-      id,
-      phaseId,
-      wingType: "residential",
-      name: "A Wing",
-      config: {},
-    },
-  });
-  return id;
-}
-
 describe("Project home HTTP (CM-411)", () => {
   it("is 401 without a Session", async () => {
     const id = randomUUID();
@@ -145,7 +107,7 @@ describe("Project home HTTP (CM-411)", () => {
     ).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("shows the Owner every module of the Project's structure, in the default order", async () => {
+  it("shows the Owner every module, Locations on every Project Type, in the default order", async () => {
     const owner = await ownerWithCompany();
     const tower = await create(owner.cookie, { name: "Kumari Heights" });
     const road = await create(owner.cookie, {
@@ -154,9 +116,7 @@ describe("Project home HTTP (CM-411)", () => {
     });
 
     const towerHome = await home(owner.cookie, tower);
-    expect(keys(towerHome)).toEqual(
-      PROJECT_MODULE_KEYS.filter((key) => key !== "locations"),
-    );
+    expect(keys(towerHome)).toEqual(PROJECT_MODULE_KEYS);
     expect(towerHome).toMatchObject({ pinned: false, canHideModules: true });
     expect(towerHome.modules[0]).toEqual({
       key: "dashboard",
@@ -165,15 +125,7 @@ describe("Project home HTTP (CM-411)", () => {
       segment: "dashboard",
       hidden: false,
     });
-    const roadKeys = keys(await home(owner.cookie, road));
-    expect(roadKeys).toContain("locations");
-    expect(roadKeys).not.toContain("wings");
-
-    // Rows of the other structure bring its module back.
-    await addStructure(owner.workspaceId, road, "wing");
-    expect(keys(await home(owner.cookie, road))).toContain("wings");
-    await addStructure(owner.workspaceId, tower, "location");
-    expect(keys(await home(owner.cookie, tower))).toContain("locations");
+    expect(keys(await home(owner.cookie, road))).toEqual(PROJECT_MODULE_KEYS);
   });
 
   it("shows a Member the modules they may read on Projects they are on", async () => {
@@ -190,7 +142,6 @@ describe("Project home HTTP (CM-411)", () => {
     const seen = await home(member.cookie, kumari);
     expect(keys(seen)).toEqual([
       "activity",
-      "amenities",
       "drawings",
       "documents",
       "resources",
@@ -339,7 +290,6 @@ describe("Project home HTTP (CM-411)", () => {
         "documents",
         "drawings",
         "activity",
-        "amenities",
         "resources",
       ]);
     // Not the Owner's.
@@ -350,6 +300,9 @@ describe("Project home HTTP (CM-411)", () => {
     expect(await json(unknown)).toMatchObject({
       code: "PROJECT_MODULE_UNKNOWN",
     });
+    // Retired by ADR CM-0061 §7: unknown like any other key.
+    const retired = await tileOrder(member.cookie, ["wings", "amenities"]);
+    expect(retired.status).toBe(StatusCodes.BAD_REQUEST);
     expect(
       (await updateTileOrder(jsonRequest(TILE_ORDER, member.cookie, {})))
         .status,

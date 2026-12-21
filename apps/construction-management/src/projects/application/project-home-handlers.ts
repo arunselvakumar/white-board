@@ -40,7 +40,7 @@ export type ProjectSummaryReadModel = {
 
 /**
  * The Project home and the member's preferences (ADR CM-0013 §11–12):
- * modules by permission, structure and hidden state, hidden modules per
+ * modules by permission and hidden state, hidden modules per
  * Project, tile order and dashboard layout per member for every Project,
  * and pins per member per Project. Routes check the Permission Matrix
  * first; these apply project visibility (another Project is "not found").
@@ -71,16 +71,13 @@ export class ProjectHomeHandlers {
       input.projectId,
     );
     const { workspaceId, userId } = input.viewer;
-    const [hidden, rows, member, pins] = await Promise.all([
+    const [hidden, member, pins] = await Promise.all([
       this.preferences.hiddenModules(workspaceId, project.id),
-      this.preferences.structureRows(workspaceId, project.id),
       this.preferences.memberPreferences(workspaceId, userId),
       this.preferences.pinnedIds(workspaceId, userId),
     ]);
     return {
       modules: homeModules({
-        structure: project.structure,
-        rows,
         canRead: input.canRead,
         hidden: new Set(hidden),
         showHidden: input.canUpdate,

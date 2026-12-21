@@ -6,7 +6,7 @@ import type {
   ProjectCustomField,
 } from "../domain/project-contract";
 import type { ProjectColor } from "../domain/project-color";
-import type { ProjectStructure, ProjectType } from "../domain/project-type";
+import type { ProjectType } from "../domain/project-type";
 
 /**
  * A Project as the routes show it. `orderValue` and `budgetValue` (paise)
@@ -19,7 +19,6 @@ export type ProjectReadModel = {
   name: string;
   status: ProjectStatus;
   projectType: ProjectType | null;
-  structure: ProjectStructure;
   address: string | null;
   startDate: CalendarDate | null;
   endDate: CalendarDate | null;
@@ -41,7 +40,6 @@ export function toProjectReadModel(project: Project): ProjectReadModel {
     name: project.name,
     status: project.status,
     projectType: project.projectType,
-    structure: project.structure,
     address: project.address,
     startDate: project.startDate,
     endDate: project.endDate,

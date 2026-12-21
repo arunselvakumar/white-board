@@ -1,14 +1,15 @@
 /**
  * The modules of a Project's home and sidebar (ADR CM-0013 §11, CM-0020), in
  * the default order. A module is shown when it exists, the member may read
- * its menu, and nobody hid it on the Project; Wings and Locations also
- * follow the Project's structure. Later milestones add their modules here.
+ * its menu, and nobody hid it on the Project. Later milestones add their
+ * modules here.
  *
  * `menu` is the Permission Matrix menu whose Read flag shows the module; a
  * hub of tabs shows with Read on any tab's menu (`alsoMenus`), so it is
  * never in the menu empty, nor missing while a tab opens (ADR CM-0059);
  * `segment` is the path under `/app/projects/<id>/`. Keys are stored (hidden
- * modules, tile order): never rename one.
+ * modules, tile order): never rename one. `wings`, `amenities` and
+ * `bookings` are retired keys (ADR CM-0061 §7): never reuse them.
  */
 export const PROJECT_MODULES = [
   {
@@ -26,27 +27,11 @@ export const PROJECT_MODULES = [
     menu: "projects.project",
   },
   {
-    key: "wings",
-    label: "Wings",
-    description: "Phases, Wings, Floors and Units of the building.",
-    segment: "wings",
-    menu: "projects.wings",
-    structure: "wings",
-  },
-  {
     key: "locations",
     label: "Locations",
-    description: "Named places on a site that has no Wings.",
+    description: "Named places on the site where work happens.",
     segment: "locations",
     menu: "projects.locations",
-    structure: "locations",
-  },
-  {
-    key: "amenities",
-    label: "Amenities",
-    description: "Amenities and Common Developments this Project has.",
-    segment: "amenities",
-    menu: "projects.project",
   },
   {
     key: "drawings",
@@ -172,22 +157,13 @@ export const PROJECT_MODULES = [
     segment: "inspections",
     menu: "tracking.inspection_requests",
   },
-  // Sales (M10, ADR CM-0022 §1). A Project without Wings has no units to
-  // book, so Bookings follows the Wings structure.
+  // Sales (M10, ADR CM-0022 §1).
   {
     key: "inquiries",
     label: "Inquiries",
-    description: "Leads followed up through the funnel to a booking.",
+    description: "Leads followed up through the funnel.",
     segment: "inquiries",
     menu: "sales.inquiries",
-  },
-  {
-    key: "bookings",
-    label: "Bookings",
-    description: "Units on hold, booked and available.",
-    segment: "bookings",
-    menu: "sales.bookings",
-    structure: "wings",
   },
   {
     key: "progress_reports",
@@ -212,7 +188,6 @@ export const PROJECT_MODULES = [
   menu: string;
   /** Other menus whose Read also shows the module (a hub of tabs). */
   alsoMenus?: readonly string[];
-  structure?: "wings" | "locations";
 }[];
 
 export type ProjectModuleKey = (typeof PROJECT_MODULES)[number]["key"];

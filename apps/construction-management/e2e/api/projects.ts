@@ -6,7 +6,7 @@ const PROJECTS = "/api/construction/projects/projects";
 export type ProjectType =
   "residential" | "commercial" | "infrastructure" | "interiors" | "other";
 
-/** A Project of the Active Company (Residential, so it has Wings). */
+/** A Project of the Active Company (Residential unless asked). */
 export async function createProject(
   api: ApiClient,
   input: { name?: string; projectType?: ProjectType; status?: string } = {},
@@ -21,7 +21,7 @@ export async function createProject(
   return { id: created.id, name };
 }
 
-/** A Location of a non-building Project (CM-405). */
+/** A Location of a Project (CM-405). */
 export async function createLocation(
   api: ApiClient,
   projectId: string,

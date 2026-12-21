@@ -61,59 +61,6 @@ export const FOLLOW_UP_ACTIVITY_LABELS: Record<FollowUpActivity, string> = {
 export const INQUIRY_TASK_STATUSES = ["open", "done"] as const;
 export type InquiryTaskStatus = (typeof INQUIRY_TASK_STATUSES)[number];
 
-export const UNAVAILABLE_REASONS = [
-  "landowner_share",
-  "reserved",
-  "not_for_sale",
-  "other",
-] as const;
-export type UnavailableReason = (typeof UNAVAILABLE_REASONS)[number];
-export const UNAVAILABLE_REASON_LABELS: Record<UnavailableReason, string> = {
-  landowner_share: "Landowner share",
-  reserved: "Reserved",
-  not_for_sale: "Not for sale",
-  other: "Other",
-};
-
-export const AREA_UNITS = ["sq_ft", "sq_m"] as const;
-export type AreaUnit = (typeof AREA_UNITS)[number];
-export const AREA_UNIT_LABELS: Record<AreaUnit, string> = {
-  sq_ft: "sq ft",
-  sq_m: "sq m",
-};
-
-/** Stored booking states (CM-0022 §7). */
-export const BOOKING_STATUSES = ["on_hold", "booked", "cancelled"] as const;
-export type BookingStatus = (typeof BOOKING_STATUSES)[number];
-export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
-  on_hold: "On Hold",
-  booked: "Booked",
-  cancelled: "Cancelled",
-};
-/** The statuses that hold a unit: at most one live booking per unit. */
-export const ACTIVE_BOOKING_STATUSES = ["on_hold", "booked"] as const;
-
-/**
- * A unit's sales status, derived (CM-0022 §7, §8): Unavailable when its
- * profile says so, else its active booking's status, else Available. A hold
- * past its hold-until date counts as Available.
- */
-export const UNIT_SALES_STATUSES = [
-  "available",
-  "on_hold",
-  "booked",
-  "unavailable",
-] as const;
-export type UnitSalesStatus = (typeof UNIT_SALES_STATUSES)[number];
-export const UNIT_SALES_STATUS_LABELS: Record<UnitSalesStatus, string> = {
-  available: "Available",
-  on_hold: "On Hold",
-  booked: "Booked",
-  unavailable: "Unavailable",
-};
-
-/** The reason recorded when rebooking cancels an expired hold. */
-export const HOLD_EXPIRED_REASON = "Hold expired";
 /** `actor_user_id` of history rows the system wrote. */
 export const SYSTEM_ACTOR = "system";
 
@@ -125,11 +72,8 @@ export const SALES_LIMITS = {
   occupation: 120,
   address: 500,
   remarks: 2_000,
-  cancelReason: 500,
   taskTitle: 200,
-  referredBy: 120,
   inquiryImportRows: 1_000,
-  unitImportRows: 2_000,
 } as const;
 
 /**

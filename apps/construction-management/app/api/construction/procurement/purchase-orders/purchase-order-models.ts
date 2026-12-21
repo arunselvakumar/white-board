@@ -450,12 +450,7 @@ export function toPurchaseOrderResponse(
       gstin: po.supplierGstin,
       stateCode: po.supplierStateCode,
     },
-    siteLocation:
-      po.siteLocation == null
-        ? null
-        : (po.siteLocation as z.infer<
-            typeof ConstructionProcurementSiteLocationResponseModel
-          >),
+    siteLocation: po.siteLocation ?? null,
     supplyType: po.supplyType,
     placeOfSupplyStateCode: po.placeOfSupplyStateCode,
     billing: {

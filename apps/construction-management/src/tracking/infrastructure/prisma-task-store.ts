@@ -190,9 +190,7 @@ function filterSql(filter: TaskFilter): Prisma.Sql {
   if (filter.locationId != null) {
     const id = filter.locationId;
     const names = (column: Prisma.Sql) =>
-      Prisma.sql`(${column}->>'wingId' = ${id}
-        OR ${column}->>'developmentId' = ${id}
-        OR ${column}->>'locationId' = ${id})`;
+      Prisma.sql`(${column}->>'locationId' = ${id})`;
     parts.push(Prisma.sql`(${names(Prisma.sql`t.site_location`)}
       OR EXISTS (
         SELECT 1 FROM jsonb_array_elements(

@@ -49,7 +49,6 @@ export type PurchaseRequestFilter = {
   categoryId?: string;
   materialId?: string;
   createdBy?: string;
-  locationType?: string;
   cursor?: { after: string } | { before: string } | null;
 };
 
@@ -63,7 +62,6 @@ export function purchaseRequestsQuery(filter: PurchaseRequestFilter) {
     "categoryId",
     "materialId",
     "createdBy",
-    "locationType",
   ] as const) {
     const value = filter[key];
     if (value != null && value !== "") query.set(key, value);

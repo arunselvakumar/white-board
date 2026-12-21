@@ -12,7 +12,6 @@
       "description": "Runs Projects end to end: site work, materials, approvals, tasks and reports, with amounts.",
       "permissions": {
         "projects.project": ["read", "update", "financial"],
-        "projects.wings": ["create", "read", "update", "delete"],
         "projects.locations": ["create", "read", "update", "delete"],
         "site_work.daily_worksheet": [
           "create",

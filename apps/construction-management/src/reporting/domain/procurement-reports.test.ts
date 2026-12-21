@@ -46,7 +46,7 @@ function request(
     orderedQty: 40.5,
     uom: "Bag",
     requiredBy: "2026-10-10",
-    location: "Wing A / Floor 2",
+    location: "Location · Culvert C2",
     status: "Approved",
     orderStatus: "Partially ordered",
     createdBy: "Prabhu Saravanan",

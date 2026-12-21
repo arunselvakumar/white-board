@@ -14,7 +14,6 @@ import {
 import { loadBackdatedCheck } from "@/src/site-work/infrastructure/site-work-guards";
 
 import { messagingEvents } from "./messaging";
-import { bookUnitInTx } from "./sales-bookings";
 import { salesDirectory } from "./sales-directory";
 import { salesListStore } from "./sales-settings";
 
@@ -36,8 +35,6 @@ export function createInquiryHandlers(): InquiryHandlers {
     today: (workspaceId) => companyToday(prisma, workspaceId),
     timeZone: (workspaceId) => companyTimezone(prisma, workspaceId),
     events: messagingEvents(),
-    // Converting books the unit through the bookings' own rules (CM-1007).
-    bookings: { bookUnit: (tx, input) => bookUnitInTx(tx, input) },
   });
 }
 

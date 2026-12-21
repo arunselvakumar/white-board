@@ -25,8 +25,6 @@ const SEEDED = [
   ["measurement-units", "masters.units", "Bag"],
   ["material-categories", "masters.material_categories", /./],
   ["work-types", "masters.work_types", "RCC"],
-  ["amenities", "masters.amenities", /./],
-  ["common-developments", "masters.common_developments", /./],
 ] as const;
 
 const ALL_LISTS = [
@@ -120,7 +118,6 @@ accessTest.describe("Masters, as the Role allows", () => {
           "masters.suppliers": ["read", "delete"],
           "masters.other_parties": ["read", "update", "delete"],
           "masters.units": ["read", "create"],
-          "masters.amenities": ["read", "create", "update", "delete"],
         },
       });
       const page = await member.page();
@@ -164,27 +161,6 @@ accessTest.describe("Masters, as the Role allows", () => {
       // Create alone: Add, and nothing on the rows.
       await page.goto("/app/masters/measurement-units");
       await expect(writeControls(page)).toHaveText(["Add Measurement Unit"]);
-
-      const amenity = unique("Yoga Deck");
-      const amenities = new MasterListPage(
-        page,
-        "/app/masters/amenities",
-        "Amenities",
-      );
-      await amenities.goto();
-      await amenities.button("Add Amenity").click();
-      await amenities.dialog.getByRole("textbox").first().fill(amenity);
-      await amenities.dialog
-        .getByRole("button", { name: /^(Add|Save)/ })
-        .last()
-        .click();
-      await amenities.button(`Actions for ${amenity}`).click();
-      await expect(menuItems).toHaveText([
-        "Rename",
-        "Assign Projects",
-        "Disable",
-        "Delete",
-      ]);
     },
   );
 

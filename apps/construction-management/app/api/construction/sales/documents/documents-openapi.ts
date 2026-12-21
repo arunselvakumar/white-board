@@ -46,7 +46,7 @@ export const salesDocumentOpenApiComponents: OpenApiComponents = {
 };
 
 /**
- * Files of inquiries and bookings (ADR CM-0022 §3, §7): Read on
+ * Files of inquiries (ADR CM-0022 §3): Read on
  * the document's menu sees them (an inquiry outside View all is 404);
  * Create or Update uploads; Update removes any file, an uploader their
  * own. They never join the Project Gallery.
@@ -55,7 +55,7 @@ export const salesDocumentOpenApiOperations: OpenApiOperation[] = [
   {
     method: "get",
     path: FILES,
-    summary: "An inquiry's or booking's live files with their roles",
+    summary: "An inquiry's live files with their roles",
     tags: TAGS,
     params: ConstructionSalesDocumentParamsModel,
     successStatus: StatusCodes.OK,
@@ -67,7 +67,7 @@ export const salesDocumentOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${FILES}/uploads`,
     summary:
-      "Start an upload of a role (visiting_card, photo, booking_form): checks the role, name, size (≤ 25 MB), the role's count and plan storage",
+      "Start an upload of a role (visiting_card, photo): checks the role, name, size (≤ 25 MB), the role's count and plan storage",
     tags: TAGS,
     params: ConstructionSalesDocumentParamsModel,
     body: StartConstructionSalesDocumentFileUploadRequestModel,

@@ -19,11 +19,6 @@ export type ProjectPreferenceStore = {
     before: readonly string[];
     change: PreferenceChange;
   }): Promise<void>;
-  /** Whether the Project has live Wings and live Locations. */
-  structureRows(
-    workspaceId: string,
-    projectId: string,
-  ): Promise<{ wings: boolean; locations: boolean }>;
   /** The member's tile order and stored dashboard layout (null: default). */
   memberPreferences(
     workspaceId: string,
@@ -55,9 +50,6 @@ export type ProjectPreferenceStore = {
 
 /** What a Project holds, for the dashboard's Project summary (CM-412). */
 export type ProjectStructureCounts = {
-  wings: number;
-  floors: number;
-  units: number;
   locations: number;
   drawings: number;
   testingReports: number;

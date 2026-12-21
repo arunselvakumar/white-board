@@ -66,10 +66,6 @@ export const NOTIFICATION_KINDS = {
   // HRMS.
   "salary.approved": { menu: "hrms.salaries", flag: "read" },
   "salary.paid": { menu: "hrms.salaries", flag: "read" },
-  // Sales (CM-1006): Booking Read + Notification holders on the Project.
-  "booking.created": { menu: "sales.bookings", flag: "read" },
-  "booking.confirmed": { menu: "sales.bookings", flag: "read" },
-  "booking.cancelled": { menu: "sales.bookings", flag: "read" },
   // Sales (CM-1004, ADR CM-0022 §10).
   "inquiry.assigned": { menu: "sales.inquiries", flag: "read" },
   "inquiry.follow_ups_due": { menu: "sales.inquiries", flag: "read" },
@@ -304,12 +300,6 @@ export const LINKS = {
       ? pageHref("/app/projects/[id]/materials/inventory", { id: location.id })
       : pageHref("/app/workspace/central-store/[id]", { id: location.id }),
   mySalary: "/app/hrms/salary/my",
-  // Sales (CM-1006)
-  booking: (projectId: string, id: string) =>
-    pageHref("/app/projects/[id]/bookings/list/[bookingId]", {
-      id: projectId,
-      bookingId: id,
-    }),
   // Sales (CM-1004)
   inquiry: (projectId: string, id: string) =>
     pageHref("/app/projects/[id]/inquiries/list/[inquiryId]", {

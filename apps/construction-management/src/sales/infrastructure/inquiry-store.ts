@@ -14,7 +14,6 @@ import type {
   StoredInquiry,
 } from "../application/inquiry-handlers";
 import type { SalesTx } from "../application/ports";
-import { ACTIVE_BOOKING_STATUSES } from "../domain/sales-terms";
 
 type Row = Prisma.ConstructionSalesInquiryGetPayload<object>;
 type Where = Prisma.ConstructionSalesInquiryWhereInput;
@@ -31,7 +30,6 @@ export function toStoredInquiry(row: Row): StoredInquiry {
     address: row.address,
     occupation: row.occupation,
     interestType: row.interestType,
-    interestedWingId: row.interestedWingId,
     interestedUnitType: row.interestedUnitType,
     leadSourceId: row.leadSourceId,
     funnelStageId: row.funnelStageId,
@@ -41,8 +39,6 @@ export function toStoredInquiry(row: Row): StoredInquiry {
     assigneeMemberId: row.assigneeMemberId,
     leadOwnerMemberId: row.leadOwnerMemberId,
     remarks: row.remarks,
-    convertedUnitId: row.convertedUnitId,
-    convertedBookingId: row.convertedBookingId,
     lostReasonId: row.lostReasonId,
     lostRemarks: row.lostRemarks,
     closedAt: row.closedAt,
@@ -63,7 +59,6 @@ function columns(content: InquiryContent) {
     address: content.address,
     occupation: content.occupation,
     interestType: content.interestType,
-    interestedWingId: content.interestedWingId,
     interestedUnitType: content.interestedUnitType,
     leadSourceId: content.leadSourceId,
     funnelStageId: content.funnelStageId,
@@ -411,8 +406,6 @@ export class PrismaInquiryStore implements InquiryStore {
       where: { id },
       data: {
         status: change.status,
-        convertedUnitId: change.convertedUnitId,
-        convertedBookingId: change.convertedBookingId,
         lostReasonId: change.lostReasonId,
         lostRemarks: change.lostRemarks,
         closedAt: change.closedAt,
@@ -449,18 +442,5 @@ export class PrismaInquiryStore implements InquiryStore {
       if (email != null && wanted.has(email)) found.emails.add(email);
     }
     return found;
-  }
-
-  async bookingActive(db: SalesTx, workspaceId: string, bookingId: string) {
-    const row = await db.constructionSalesBooking.findFirst({
-      where: {
-        id: bookingId,
-        workspaceId,
-        deletedAt: null,
-        status: { in: [...ACTIVE_BOOKING_STATUSES] },
-      },
-      select: { id: true },
-    });
-    return row != null;
   }
 }

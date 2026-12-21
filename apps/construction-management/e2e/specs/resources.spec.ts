@@ -2,7 +2,6 @@ import { expect } from "@playwright/test";
 
 import { createEmployee } from "../api/labour";
 import { resourcesPageTest } from "../helpers/resourcesPageTest";
-import { AmenitiesPage } from "../pages/AmenitiesPage";
 import { EmployeePage } from "../pages/EmployeePage";
 import { ProjectActivityPage } from "../pages/ProjectActivityPage";
 import { ProjectsPage } from "../pages/ProjectsPage";
@@ -29,23 +28,6 @@ resourcesPageTest.describe("Project Teams", () => {
 
       await memberProjects.goto();
       await expect(memberProjects.projectCard(project.name)).toBeVisible();
-    },
-  );
-
-  resourcesPageTest(
-    "should keep the ticked Amenities, when the Owner saves them",
-    async ({ project, page }) => {
-      const amenitiesPage = new AmenitiesPage(page, project.id);
-      await amenitiesPage.goto();
-      await amenitiesPage.option("Club House").check();
-      await amenitiesPage.option("Compound Wall").check();
-      await amenitiesPage.saveButton.click();
-      await expect(amenitiesPage.saveButton).toBeDisabled();
-
-      await page.reload();
-      await expect(amenitiesPage.option("Club House")).toBeChecked();
-      await expect(amenitiesPage.option("Compound Wall")).toBeChecked();
-      await expect(amenitiesPage.option("Gymnasium")).not.toBeChecked();
     },
   );
 

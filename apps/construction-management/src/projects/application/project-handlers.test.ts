@@ -355,7 +355,6 @@ describe("ProjectHandlers", () => {
     });
     expect(created).toMatchObject({
       projectType: "infrastructure",
-      structure: "locations",
       budgetValue: null,
       useLogoInReports: false,
       logoKey: null,

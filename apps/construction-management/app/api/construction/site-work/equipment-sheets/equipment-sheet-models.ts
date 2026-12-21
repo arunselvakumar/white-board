@@ -459,12 +459,7 @@ export function toEquipmentSheetResponse(
         ? null
         : { id: sheet.contractorId, name: sheet.contractorName },
     workItem: sheet.workItem,
-    siteLocation:
-      sheet.siteLocation == null
-        ? null
-        : (sheet.siteLocation as z.infer<
-            typeof ConstructionSiteWorkWorksheetLocationResponseModel
-          >),
+    siteLocation: sheet.siteLocation ?? null,
     timeShifts: sheet.timeShifts.map(({ startTime, endTime, minutes }) => ({
       startTime,
       endTime,

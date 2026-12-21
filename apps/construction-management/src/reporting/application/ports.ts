@@ -57,12 +57,8 @@ import type {
   TaskReportRow,
 } from "../domain/tracking-reports";
 
+import type { InquiryReportRow } from "../domain/sales-reports";
 import type {
-  BookingReportRow,
-  InquiryReportRow,
-} from "../domain/sales-reports";
-import type {
-  BookingStatusFilter,
   InquiryStatusFilter,
   InterestTypeFilter,
   MarketingReportScopes,
@@ -529,18 +525,6 @@ export type ProcurementReportSource = {
  * `src/composition/sales-report-source.ts`.
  */
 export type SalesReportSource = {
-  /** Live bookings of the Project with a Booking Date in the range. */
-  bookings(
-    workspaceId: string,
-    projectId: string,
-    filter: {
-      range: DateRange;
-      status: BookingStatusFilter | null;
-      wingId: string | null;
-      /** The Company's today: Hold expired is derived from it. */
-      today: CalendarDate;
-    },
-  ): Promise<{ rows: BookingReportRow[]; wingName: string | null }>;
   /**
    * Live inquiries of the Project with an Inquiry Date in the range; with
    * `own`, only those the requester created, is assigned to or owns as

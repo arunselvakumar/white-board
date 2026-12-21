@@ -430,19 +430,5 @@ export function toPurchaseOrderInput(
 }
 
 function siteLocationBody(ref: LocationRef | null) {
-  if (ref == null) return null;
-  switch (ref.type) {
-    case "wing":
-      return {
-        type: ref.type,
-        wingId: ref.wingId,
-        floorIds: [...ref.floorIds],
-        unitIds: [...ref.unitIds],
-      };
-    case "amenity":
-    case "common_development":
-      return { type: ref.type, developmentId: ref.developmentId };
-    case "location":
-      return { type: ref.type, locationId: ref.locationId };
-  }
+  return ref == null ? null : { type: ref.type, locationId: ref.locationId };
 }

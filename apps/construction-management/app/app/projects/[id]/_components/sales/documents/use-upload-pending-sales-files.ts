@@ -22,7 +22,7 @@ export type PendingSalesUploadResult = {
 };
 
 /**
- * Uploads files picked on a **new** inquiry (or booking) form once the
+ * Uploads files picked on a **new** inquiry form once the
  * document exists, each with its role, one at a time:
  *
  * ```ts

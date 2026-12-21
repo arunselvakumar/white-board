@@ -68,18 +68,18 @@ describe("LookupEntry", () => {
     expect(seed.skill).toBe("unskilled");
     expect(seed.updatedAt).toEqual(LATER);
     expect(seed.setSkill("unskilled", "user_2", LATER)).toBe(false);
-    const amenity = LookupEntry.create({
+    const unit = LookupEntry.create({
       id: "0199a1b2-0000-7000-8000-000000000002",
-      kind: "amenity",
+      kind: "measurement_unit",
       workspaceId: "ws_1",
-      name: "Gym",
+      name: "Bag",
       skill: "unskilled",
       by: "user_1",
       now: NOW,
     });
-    expect(amenity.skill).toBeNull();
-    expect(amenity.snapshot()).toEqual({
-      name: "Gym",
+    expect(unit.skill).toBeNull();
+    expect(unit.snapshot()).toEqual({
+      name: "Bag",
       isSeed: false,
       disabled: false,
     });

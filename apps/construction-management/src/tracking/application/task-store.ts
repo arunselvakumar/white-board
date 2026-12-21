@@ -158,7 +158,7 @@ export type TaskFilter = {
   priority?: TrackingPriority;
   tagId?: string;
   contractorId?: string;
-  /** A Wing, Amenity, Common Development or Location id, in the main or another location. */
+  /** A Location id, in the main or another location. */
   locationId?: string;
   /** Planned span (rolled up for summary tasks) overlapping `from`–`to`. */
   from?: CalendarDate;

@@ -1,8 +1,9 @@
 /// Construction Management — masters context (ADR CM-0001, `modules/02`):
 /// the Company's lookup lists other contexts pick from. M2 adds the labour
-/// subset: Labour Categories (Departments went, CM-0048; Supervisors became Employees, CM-0055); M4 adds Amenities
-/// and Common Developments and minimal Contractors and Suppliers with their
-/// Projects (ADR CM-0013 §5–6). Each Company gets
+/// subset: Labour Categories (Departments went, CM-0048; Supervisors became
+/// Employees, CM-0055); M4 adds minimal Contractors and Suppliers with their
+/// Projects (ADR CM-0013 §6; its Amenities and Common Developments went,
+/// CM-0061). Each Company gets
 /// its own copy of the seed sets when it is created (CM-203). Names are
 /// unique among live rows of a list (partial indexes in the migration).
 
@@ -35,54 +36,6 @@ model ConstructionMastersLabourCategory {
 
   @@index([workspaceId])
   @@map("labour_categories")
-  @@schema("construction_masters")
-}
-
-/// Amenity (Swimming Pool …) or Common Development (Compound Wall …): the
-/// legacy "Development Type" (ADR CM-0013 §5).
-enum ConstructionMastersDevelopmentKind {
-  amenity
-  common_development
-
-  @@map("development_kind")
-  @@schema("construction_masters")
-}
-
-/// An Amenity or Common Development a Project can be assigned and site
-/// entries can be located at (CM-404). Names are unique per kind among
-/// live rows (index in the migration). Seed rows can be disabled, not
-/// renamed or deleted.
-model ConstructionMastersDevelopmentType {
-  id          String                             @id @db.Uuid
-  workspaceId String                             @map("workspace_id")
-  kind        ConstructionMastersDevelopmentKind
-  name        String
-  isSeed      Boolean                            @default(false) @map("is_seed")
-  disabledAt  DateTime?                          @map("disabled_at") @db.Timestamptz(3)
-  createdAt   DateTime                           @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime                           @default(now()) @map("updated_at") @db.Timestamptz(3)
-  createdBy   String                             @map("created_by")
-  updatedBy   String                             @map("updated_by")
-  deletedAt   DateTime?                          @map("deleted_at") @db.Timestamptz(3)
-  deletedBy   String?                            @map("deleted_by")
-
-  projects ConstructionMastersDevelopmentProject[]
-
-  @@index([workspaceId, kind])
-  @@map("development_types")
-  @@schema("construction_masters")
-}
-
-/// Projects an Amenity or Common Development is assigned to.
-model ConstructionMastersDevelopmentProject {
-  developmentId String @map("development_id") @db.Uuid
-  projectId     String @map("project_id") @db.Uuid
-
-  development ConstructionMastersDevelopmentType @relation(fields: [developmentId], references: [id], onDelete: Cascade)
-
-  @@id([developmentId, projectId])
-  @@index([projectId])
-  @@map("development_projects")
   @@schema("construction_masters")
 }
 

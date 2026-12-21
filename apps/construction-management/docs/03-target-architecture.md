@@ -45,13 +45,13 @@ apps/construction-management/
     identity-bridge/        thin adapters over @repo/auth (session, membership)
     organization/           company, team members, designations, permission matrix, subscription
     masters/                parties, materials, categories, units, work types, accounts
-    projects/               project, phases, wings, floors, units, locations, drawings, gallery, testing
+    projects/               project, locations, drawings, gallery, testing
     site-work/              worksheets, equipment register + sheets, site diary, hindrances, progress reports
     tracking/               tasks, issues, inspections
     procurement/            PR, PO, GRN, inventory, transfers, stores, MR, DN
     finance/                accounts, transactions, petty cash, invoices, payments, TDS, GST
     labour/                 labour & vendor registers, attendance, ledger, wage payments
-    sales/                  inquiries, follow-ups, bookings
+    sales/                  inquiries, follow-ups
     hrms/                   attendance, leaves, shifts, holidays, salary
     reporting/              dashboards, reports, backups (read models + jobs)
     messaging/              chat, notifications, support tickets

@@ -29,8 +29,6 @@ const FILTER_KEYS = [
   "material_category",
   "created_by",
   "transfer_type",
-  // The Booking Report's Wing.
-  "wing",
   // The Inquiry Report's filters.
   "interest_type",
   "lead_source",

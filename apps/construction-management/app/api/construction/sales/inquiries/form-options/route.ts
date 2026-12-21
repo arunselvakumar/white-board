@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 /**
  * The inquiry form's and filters' pickers on a Project: active
- * Team Members on it, its live Wings, Funnel Stages in order and the
+ * Team Members on it, Funnel Stages in order and the
  * enabled Lead Sources and Lost Reasons. Needs Inquiry read.
  */
 export async function GET(request: Request): Promise<Response> {

@@ -36,11 +36,12 @@ function errorOf(run: () => void): DomainError {
 }
 
 describe("module catalogue", () => {
-  it("lists the 24 modules of modules/12, M6's two, M7's five and Marketing's one in eight groups", () => {
+  it("lists the 24 modules of modules/12, M6's two, M7's five and Marketing's one, less Booking, in eight groups", () => {
     // Site Diary and Hindrance joined the Site group in M6 (ADR CM-0016);
     // party payments, party invoices, Other Expenses and the two wage
-    // payment modules in M7 (ADR CM-0017 §15).
-    expect(BACKDATED_MODULES).toHaveLength(32);
+    // payment modules in M7 (ADR CM-0017 §15). Booking went with Bookings
+    // (ADR CM-0061).
+    expect(BACKDATED_MODULES).toHaveLength(31);
     const counts = Object.fromEntries(
       BACKDATED_MODULE_GROUPS.map((group) => [
         group.label,
@@ -53,11 +54,11 @@ describe("module catalogue", () => {
       Inventory: 3,
       Accounts: 5,
       "Labour & Vendor": 4,
-      Sales: 3,
+      Sales: 2,
       HRMS: 3,
       Marketing: 1,
     });
-    expect(new Set(BACKDATED_MODULES.map((item) => item.key)).size).toBe(32);
+    expect(new Set(BACKDATED_MODULES.map((item) => item.key)).size).toBe(31);
   });
 });
 
@@ -293,7 +294,7 @@ describe("createBackdatedPolicy", () => {
       edit: { days: 0 },
       modules: [
         {
-          key: "booking",
+          key: "inquiry_follow_up",
           mode: "custom",
           create: { days: 1, overrideRoleIds: [ACCOUNTANT] },
         },
