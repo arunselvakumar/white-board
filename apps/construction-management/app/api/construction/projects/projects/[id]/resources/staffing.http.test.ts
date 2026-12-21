@@ -27,8 +27,6 @@ import { POST as removeEmployee } from "./employees/[employeeId]/remove/route";
 import { GET as employeeOptions } from "./employees/options/route";
 import { GET as listEmployees, POST as addEmployees } from "./employees/route";
 import { GET as getResources } from "./route";
-import { GET as teamMemberOptions } from "./team-members/options/route";
-import { POST as setTeamMembers } from "./team-members/route";
 
 const API = `${TEST_ORIGIN}/api/construction`;
 
@@ -54,7 +52,6 @@ type EmployeePage = {
 type Resources = {
   today: string;
   employees: { total: number };
-  teamMembers: { id: string; isOwner: boolean }[];
 };
 
 type ErrorBody = { code: string; message: string; details?: unknown };
@@ -118,18 +115,6 @@ function remove(
       body,
     ),
     { params: Promise.resolve({ id: projectId, employeeId }) },
-  );
-}
-
-function setTeam(
-  cookie: string,
-  projectId: string,
-  ids: string[],
-  expectedIds: string[],
-) {
-  return setTeamMembers(
-    jsonRequest(url(projectId, "/team-members"), cookie, { ids, expectedIds }),
-    params(projectId),
   );
 }
 
@@ -366,8 +351,12 @@ describe("Employees on a Project's Teams (ADR CM-0038 §2, CM-0055 §5)", () => 
       items: { id: string; name: string; joiningDate: string }[];
       hasMore: boolean;
     }>(await options(company.cookie, project));
-    expect(choices.items.map((item) => item.name)).toEqual(["Devi"]);
-    expect(choices.items[0]).toMatchObject({
+    // The Owner's Employee is offered like anyone (ADR CM-0061 §4).
+    expect(choices.items.map((item) => item.name)).toEqual([
+      "Arun Selva Kumar",
+      "Devi",
+    ]);
+    expect(choices.items[1]).toMatchObject({
       id: devi,
       joiningDate: "2026-01-01",
     });
@@ -665,7 +654,7 @@ describe("Employees on a Project's Teams (ADR CM-0038 §2, CM-0055 §5)", () => 
 });
 
 describe("Employees who sign in, on a Project's Teams (ADR CM-0055 §4, §5)", () => {
-  it("moves their sign-in with them and keeps it out of Team Members", async () => {
+  it("moves their sign-in with them (ADR CM-0061: no Team Members section)", async () => {
     const company = await ownerWithCompany();
     const project = await addProject(company.workspaceId, company.userId);
     const engineerRole = await seededRoleId(
@@ -689,13 +678,6 @@ describe("Employees who sign in, on a Project's Teams (ADR CM-0055 §4, §5)", (
       response,
     );
     const memberId = anand.signIn.memberId;
-    const staff = await memberWith(company, {});
-    await createTeamMemberHandlers().assignProjects({
-      workspaceId: company.workspaceId,
-      id: staff.memberId,
-      by: company.userId,
-      projectIds: [project],
-    });
 
     // Added from the Teams: on the Project as an Employee, with their Role.
     expect(
@@ -711,34 +693,7 @@ describe("Employees who sign in, on a Project's Teams (ADR CM-0055 §4, §5)", (
     ]);
     const summary = await resources(company.cookie, project);
     expect(summary.employees).toEqual({ total: 1 });
-    const teamIds = summary.teamMembers.map((line) => line.id);
-    expect(teamIds).toContain(staff.memberId);
-    expect(teamIds).not.toContain(memberId);
-
-    // Team Members neither offer nor take nor drop an Employee's sign-in.
-    const teamChoices = await json<{ items: { id: string }[] }>(
-      await teamMemberOptions(
-        jsonRequest(url(project, "/team-members/options"), company.cookie),
-        params(project),
-      ),
-    );
-    expect(teamChoices.items.map((item) => item.id)).not.toContain(memberId);
-    const teamSaved = await setTeam(
-      company.cookie,
-      project,
-      [],
-      [staff.memberId, memberId],
-    );
-    expect(teamSaved.status).toBe(StatusCodes.OK);
-    expect(await projectsOf(staff.memberId)).toEqual([]);
-    expect(await projectsOf(memberId)).toEqual([project]);
-    const other = await addProject(company.workspaceId, company.userId);
-    const refused = await refusal(
-      await setTeam(company.cookie, other, [memberId], []),
-      StatusCodes.BAD_REQUEST,
-    );
-    expect(refused.code).toBe("TEAM_MEMBER_NOT_FOUND");
-    expect(await projectsOf(memberId)).toEqual([project]);
+    expect(summary).not.toHaveProperty("teamMembers");
 
     // Removed from the Teams: off the sign-in's Projects too.
     expect(
@@ -760,7 +715,7 @@ describe("Employees who sign in, on a Project's Teams (ADR CM-0055 §4, §5)", (
       [`${base}/employees/{employeeId}/remove`, "post"],
     ] as const)
       expect(document.paths[path]?.[method], path).toBeDefined();
-    for (const gone of ["site-engineers", "labours"])
+    for (const gone of ["site-engineers", "labours", "team-members"])
       expect(document.paths[`${base}/${gone}`]).toBeUndefined();
   });
 });

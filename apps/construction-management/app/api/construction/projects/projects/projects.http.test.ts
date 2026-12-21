@@ -2,8 +2,6 @@ import { prisma } from "@repo/construction-db";
 import { StatusCodes } from "http-status-codes";
 import { describe, expect, it } from "vitest";
 
-import { POST as assignProjects } from "@/app/api/construction/organization/team-members/[id]/projects/route";
-import { POST as createTeamMember } from "@/app/api/construction/organization/team-members/route";
 import { GET as getSubscription } from "@/app/api/construction/organization/subscription/route";
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
 import { newId } from "@/src/shared-kernel/ids";
@@ -499,46 +497,6 @@ describe("Projects HTTP (CM-204)", () => {
       await listOptions(jsonRequest(`${BASE}/options`, sakthi.cookie)),
     );
     expect(options.items.map((item) => item.id)).not.toContain(kumari.id);
-  });
-
-  it("checks Team Member Project assignments against live Projects", async () => {
-    const owner = await ownerWithCompany();
-    const other = await ownerWithCompany("Sakthi Constructions");
-    const kumari = await create(owner.cookie, { name: "Kumari Heights" });
-    const foreign = await create(other.cookie, { name: "Asaripallam Tower" });
-    const members = `${TEST_ORIGIN}/api/construction/organization/team-members`;
-    const add = (projectIds: string[]) =>
-      createTeamMember(
-        jsonRequest(members, owner.cookie, {
-          name: "Prabhu Saravanan",
-          email: `prabhu-${newId()}@example.test`,
-          memberType: "normal",
-          projectIds,
-          roleId: owner.roleId("Site Engineer"),
-        }),
-      );
-    const refused = await add([foreign.id]);
-    expect(refused.status).toBe(StatusCodes.BAD_REQUEST);
-    expect(await json(refused)).toMatchObject({
-      code: "PROJECT_NOT_FOUND",
-      details: { projectIds: [foreign.id] },
-    });
-    const added = await add([kumari.id]);
-    expect(added.status).toBe(StatusCodes.CREATED);
-    const member = await json<{ id: string; projectIds: string[] }>(added);
-    expect(member.projectIds).toEqual([kumari.id]);
-
-    const reassign = (projectIds: string[]) =>
-      assignProjects(
-        jsonRequest(`${members}/${member.id}/projects`, owner.cookie, {
-          projectIds,
-        }),
-        params(member.id),
-      );
-    expect((await reassign(["not-a-project"])).status).toBe(
-      StatusCodes.BAD_REQUEST,
-    );
-    expect((await reassign([])).status).toBe(StatusCodes.OK);
   });
 
   it("lists every projects route on /api/docs", async () => {

@@ -953,14 +953,24 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       email: ownerEmployee.email,
       mobile: ownerEmployee.mobile,
     };
+    // The form sends the unchanged Owner Role back, and may send the
+    // sign-in with its Member Type; the ₹0 wage stays (only theirs may).
     const edited = await update(company.cookie, mine, {
       ...contact,
       projectIds: [tower],
-      wageType: "monthly",
-      wagePerMonth: 5_000_000,
+      wagePerMonth: 0,
+      signIn: { canSignIn: true, memberType: "normal" },
     });
     expect(edited.status).toBe(StatusCodes.OK);
     const after = await json<Employee>(edited);
+    expect(after).toMatchObject({
+      wageType: "monthly",
+      wagePerMonth: 0,
+      role: { id: ownerRole },
+      signIn: { status: "active", memberType: "normal" },
+    });
+    const zero = await update(company.cookie, someone, { wagePerDay: 0 });
+    expect(await codeOf(zero)).toBe("WAGE_REQUIRED");
     expect(after.projects.map((item) => item.id)).toEqual([tower]);
     for (const [body, code] of [
       [{ roleId: ROLES.get(company.cookie) }, "OWNER_EMPLOYEE"],

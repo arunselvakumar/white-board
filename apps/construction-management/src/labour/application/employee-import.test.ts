@@ -70,6 +70,13 @@ const LOOKUPS: EmployeeLookups = {
           isSeed: false,
           isOwner: false,
         },
+        {
+          id: "r-owner",
+          name: "Owner",
+          department: { id: "d-mg", name: "Management" },
+          isSeed: true,
+          isOwner: true,
+        },
       ],
     }),
 };
@@ -234,6 +241,8 @@ describe("EmployeeImport", () => {
       row(6, { role: "Foreman" }),
       row(7, { department: "Nowhere" }),
       row(8, { department: "Site" }),
+      // Held only by the Owner's Employee (ADR CM-0061 §3).
+      row(9, { role: "owner" }),
     ]);
     expect(preview.rows.map((item) => item.errors.map((e) => e.code))).toEqual([
       [],
@@ -243,6 +252,7 @@ describe("EmployeeImport", () => {
       ["EMPLOYEE_ROLE_NOT_FOUND"],
       ["DEPARTMENT_NOT_FOUND"],
       ["EMPLOYEE_ROLE_REQUIRED"],
+      ["OWNER_ROLE"],
     ]);
     await importer.commit({
       workspaceId: "w1",

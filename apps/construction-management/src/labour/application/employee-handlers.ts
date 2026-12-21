@@ -501,7 +501,9 @@ export class EmployeeHandlers {
     beforeWrite?: BeforeEmployeeWrite;
   }): Promise<EmployeeReadModel> {
     const employee = await this.load(input.workspaceId, input.id);
-    await this.assertMayChange(employee, input.actor);
+    const ownersEmployee = await this.isOwnersEmployee(employee);
+    if (ownersEmployee && !actsAsOwner(input.actor))
+      throw ownerEmployeeRefused();
     const patch = input.employee;
     if (employee.updatedAt.getTime() !== patch.expectedUpdatedAt.getTime())
       throw employeeChanged();
@@ -545,6 +547,8 @@ export class EmployeeHandlers {
         reportsToId: kept("reportsToId", patch.reportsToId),
       },
       today,
+      // The Owner's Employee starts on ₹0 and may stay there (ADR CM-0061 §4).
+      { zeroWage: ownersEmployee },
     );
     // Only Projects newly ticked must be live; a deleted one can be unticked.
     const wantedProjects =
