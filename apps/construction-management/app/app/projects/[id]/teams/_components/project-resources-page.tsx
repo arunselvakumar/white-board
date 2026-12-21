@@ -30,7 +30,7 @@ import {
 import { TeamRow } from "./team-row";
 import type { AppHref } from "@/lib/page-href";
 
-type Line = ProjectResources["teamMembers"][number];
+type Line = ProjectResources["contractors"][number];
 
 function StepBanner({
   projectId,
@@ -44,8 +44,8 @@ function StepBanner({
       <ListChecks aria-hidden="true" />
       <AlertTitle>Step 2 of 2 · Teams</AlertTitle>
       <AlertDescription>
-        Choose the Employees, Team Members, Contractors, Suppliers and Vendors
-        on this Project. You can change them any time from Teams.
+        Choose the Employees, Contractors, Suppliers and Vendors on this
+        Project. You can change them any time from Teams.
       </AlertDescription>
       <AlertAction className="static col-span-full mt-2 sm:absolute sm:top-2.5 sm:right-3 sm:mt-0">
         <Link
@@ -62,26 +62,13 @@ function StepBanner({
   );
 }
 
-function ResourceLine({
-  line,
-  href,
-}: {
-  line: Line | ProjectResources["contractors"][number];
-  href: AppHref | null;
-}) {
-  const owner = "isOwner" in line && line.isOwner;
+function ResourceLine({ line, href }: { line: Line; href: AppHref | null }) {
   return (
     <TeamRow
       name={line.name}
-      // The Owner has no Office Staff page (ADR CM-0044 §1).
-      href={owner ? null : href}
+      href={href}
       detail={line.detail}
-      badges={
-        <>
-          {owner && <Badge variant="secondary">Owner</Badge>}
-          {!line.isActive && <Badge variant="outline">Inactive</Badge>}
-        </>
-      }
+      badges={line.isActive ? null : <Badge variant="outline">Inactive</Badge>}
     />
   );
 }
@@ -96,7 +83,7 @@ function ResourceCard({
 }: {
   projectId: string;
   section: ResourceSectionInfo;
-  lines: readonly (Line | ProjectResources["contractors"][number])[];
+  lines: readonly Line[];
   canEdit: boolean;
   /** The viewer may read the menu the section's pages belong to. */
   canOpen: boolean;
@@ -104,7 +91,6 @@ function ResourceCard({
   canAdd: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const assigned = lines.filter((line) => !("isOwner" in line && line.isOwner));
   const headingId = `resources-${section.key}`;
   return (
     <section
@@ -115,8 +101,6 @@ function ResourceCard({
         <div className="min-w-0 space-y-1">
           <h2 id={headingId} className="font-semibold">
             {section.title}{" "}
-            {/* Everyone listed, the Owner included: a heading that says 0
-                above the Owner's row reads wrong. */}
             <span className="text-muted-foreground font-normal">
               {lines.length}
             </span>
@@ -181,7 +165,7 @@ function ResourceCard({
         <ResourcePickerDialog
           projectId={projectId}
           section={section}
-          assigned={assigned}
+          assigned={lines}
           canAdd={canAdd}
           open={editing}
           onOpenChange={setEditing}
@@ -198,8 +182,8 @@ export type ResourcesAccess = {
   /** Employees Read: the Add Employees picker and the Employee pages. */
   canReadEmployees?: boolean;
   /**
-   * Read on the menu of each section's pages (Team Members, Contractors,
-   * Suppliers, Vendors): their rows open those pages.
+   * Read on the menu of each section's pages (Contractors, Suppliers,
+   * Vendors): their rows open those pages.
    */
   canOpenSections?: Partial<Record<ResourceSection, boolean>>;
   /** Create on the same menus: the empty states offer to add a new one. */
@@ -210,8 +194,9 @@ export type ResourcesAccess = {
 
 /**
  * A Project's Teams: who works on it. Employees come first (ADR CM-0038,
- * CM-0055 §5), then four sections each edited in its own dialog
- * and saved on its own. Opened with `?step=resources` right after Add
+ * CM-0055 §5), then Contractors, Suppliers and Vendors, each edited in its
+ * own dialog and saved on its own (ADR CM-0061 §1 took the Team Members
+ * section away). Opened with `?step=resources` right after Add
  * Project, as the wizard's second step; the Project is saved by then, so
  * every section works there too.
  */
@@ -231,7 +216,6 @@ export function ProjectResourcesPage({
   const { data } = useSuspenseQuery(projectResourcesQuery(projectId));
   const assignedAny =
     data.employees.total > 0 ||
-    data.teamMembers.some((line) => !line.isOwner) ||
     data.contractors.length > 0 ||
     data.suppliers.length > 0 ||
     data.vendors.length > 0;

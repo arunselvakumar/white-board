@@ -38,7 +38,7 @@ import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
 import { MasterListPageSkeleton } from "@/app/app/_components/masters/masters-skeletons";
 import { fieldForCode } from "@/lib/server-errors";
-import { ROLES_PATH, roleMembersLabel, rolePath } from "@/lib/staff-nav";
+import { ROLES_PATH, employeeCount, rolePath } from "@/lib/staff-nav";
 import { QueryHttpError } from "@/src/queries/http";
 import {
   rolesQuery,
@@ -50,34 +50,25 @@ import {
 import type { RoleActions } from "./role-actions";
 
 export const ROLES_META =
-  "A Role is what its staff may do. Editing a Role changes access for everyone on it.";
+  "A Role is what its Employees may do when they sign in. Editing a Role changes access for everyone on it.";
 
 const byName = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
 /** Why a Role cannot be deleted yet, or null when it can. */
 function deleteBlockedReason(role: Role): string | null {
   if (role.isSeed) return "Default Roles cannot be deleted.";
-  if (role.userCount === 0 && role.employeeCount === 0) return null;
-  return `${roleMembersLabel(role, " and ")} on it. Move them to another Role first.`;
+  if (role.employeeCount === 0) return null;
+  return `${employeeCount(role.employeeCount)} on it. Move them to another Role first.`;
 }
 
-/** Who a ROLE_IN_USE refusal says is on the Role, when it says. */
-function inUseOf(
-  error: unknown,
-): { userCount: number; employeeCount: number } | null {
+/** How many Employees a ROLE_IN_USE refusal says are on the Role, if it says. */
+function inUseOf(error: unknown): number | null {
   if (!(error instanceof QueryHttpError) || error.code !== "ROLE_IN_USE")
     return null;
   const details = error.details;
   if (typeof details !== "object" || details == null) return null;
-  const record = details as Record<string, unknown>;
-  const count = (key: string) => {
-    const value = record[key];
-    return typeof value === "number" ? value : 0;
-  };
-  return {
-    userCount: count("userCount"),
-    employeeCount: count("employeeCount"),
-  };
+  const value = (details as Record<string, unknown>)["employeeCount"];
+  return typeof value === "number" ? value : null;
 }
 
 function AddRoleLink() {
@@ -114,7 +105,11 @@ function RoleRow({
           >
             {role.name}
           </Link>
-          {role.isSeed ? <Badge variant="secondary">Default</Badge> : null}
+          {role.isOwner ? (
+            <Badge variant="secondary">Owner</Badge>
+          ) : role.isSeed ? (
+            <Badge variant="secondary">Default</Badge>
+          ) : null}
           {role.department != null ? (
             <Badge variant="outline">
               <Building2 aria-hidden="true" />
@@ -130,11 +125,11 @@ function RoleRow({
         ) : null}
         {/* On a phone the count sits under the name. */}
         <p className="text-muted-foreground text-xs sm:hidden">
-          {roleMembersLabel(role)}
+          {employeeCount(role.employeeCount)}
         </p>
       </div>
       <p className="text-muted-foreground hidden w-40 shrink-0 text-right text-sm tabular-nums sm:block">
-        {roleMembersLabel(role)}
+        {employeeCount(role.employeeCount)}
       </p>
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -156,12 +151,13 @@ function RoleRow({
               router.push(rolePath(role.id));
             }}
           >
-            {actions.update ? "Edit" : "View"}
+            {actions.update && !role.isOwner ? "Edit" : "View"}
           </DropdownMenuItem>
-          {actions.create ? (
+          {/* The Owner Role is fixed and has no matrix to copy (ADR CM-0061 §3). */}
+          {actions.create && !role.isOwner ? (
             <DropdownMenuItem onClick={onDuplicate}>Duplicate</DropdownMenuItem>
           ) : null}
-          {actions.delete ? (
+          {actions.delete && !role.isOwner ? (
             <>
               <DropdownMenuSeparator />
               <DropdownMenuItem
@@ -312,7 +308,8 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
               Delete {pendingDelete?.name ?? "this Role"}?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              It will no longer be offered on Add Staff. This cannot be undone.
+              It will no longer be offered on Add Employee. This cannot be
+              undone.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <FormAlert message={deleteError} />
@@ -334,7 +331,7 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
                     setDeleteError(
                       inUse == null
                         ? fieldForCode(error, {}).message
-                        : `${roleMembersLabel(inUse, " and ")} on this Role now. Move them to another Role first.`,
+                        : `${employeeCount(inUse)} on this Role now. Move them to another Role first.`,
                     );
                   },
                 });

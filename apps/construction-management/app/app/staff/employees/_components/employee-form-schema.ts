@@ -15,7 +15,7 @@ import {
   wagePayload,
   wageValuesSchema,
 } from "@/app/app/staff/_components/wage-schema";
-import { temporaryPassword } from "@/app/app/staff/office-staff/_components/sign-in-options";
+import { temporaryPassword } from "@/app/app/staff/_components/temporary-password";
 import type {
   EmployeeInput,
   EmployeeResponse,
@@ -58,11 +58,21 @@ export function tidyAccountNumber(value: string): string {
   return value.replace(/[\s-]/g, "").toUpperCase();
 }
 
-export const MOBILE_REQUIRED_MESSAGE =
-  "Enter the mobile number: they sign in with it";
+/** How a new sign-in starts (ADR CM-0061 §2). */
+export const SIGN_IN_METHODS = ["password", "invite"] as const;
+export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
+
+/** Normal, or HRMS only (ADR CM-0061 §2). */
+export const MEMBER_TYPES = ["normal", "hrms"] as const;
+
+export const CONTACT_REQUIRED_MESSAGE =
+  "Enter a mobile or an email: they sign in with it";
+
+export const EMAIL_REQUIRED_MESSAGE =
+  "Enter their email: the invitation goes there";
 
 export const PASSWORD_REQUIRED_MESSAGE =
-  "Set a password: they sign in with their mobile number and it";
+  "Set a password: they sign in with their mobile or email and it";
 
 const employeeObject = z.object({
   name: z
@@ -143,7 +153,7 @@ const employeeObject = z.object({
   /** Another Employee's id, or "" for none (ADR CM-0035). */
   reportsToId: z.string(),
 
-  /** The wage set-up shared with Office Staff (`wage-schema.ts`). */
+  /** The wage set-up (`wage-schema.ts`). */
   wage: wageValuesSchema,
   openingBalance: z.string(),
 
@@ -164,10 +174,14 @@ const employeeObject = z.object({
     }),
   bankName: upto(100),
 
-  /** "Can sign in" (ADR CM-0055 §4). */
+  /** "Can sign in" (ADR CM-0055 §4, CM-0061 §2). */
   canSignIn: z.boolean(),
+  /** How a new sign-in starts: Set a password or Invite them. */
+  signInMethod: z.enum(SIGN_IN_METHODS),
   /** A first password; blank when none is typed. */
   password: z.union([z.literal(""), temporaryPassword]),
+  /** Normal, or HRMS only. */
+  memberType: z.enum(MEMBER_TYPES),
 });
 
 export type EmployeeFormValues = z.infer<typeof employeeObject>;
@@ -183,11 +197,14 @@ export type EmployeeFormValues = z.infer<typeof employeeObject>;
  * - `hasSignIn`: Edit of an Employee who already signs in. Their password
  *   is changed with Set password, not here; turning "Can sign in" off
  *   removes the sign-in.
+ * - `isOwner`: the Owner's Employee: its Role and sign-in stay as they are
+ *   (ADR CM-0061 §4), so neither is sent.
  */
 export type EmployeeFormMode = {
   showAmounts: boolean;
   showBank: boolean;
   hasSignIn: boolean;
+  isOwner?: boolean;
 };
 
 function todayIso(): string {
@@ -227,10 +244,16 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
         ["joiningDate"],
         "The joining date must be after the date of birth",
       );
-    if (values.canSignIn && values.mobile === "")
-      issue(["mobile"], MOBILE_REQUIRED_MESSAGE);
-    if (values.canSignIn && !mode.hasSignIn && values.password === "")
+    if (!values.canSignIn) return;
+    // The server's MEMBER_CONTACT_REQUIRED, MEMBER_EMAIL_REQUIRED and
+    // PASSWORD_REQUIRED (ADR CM-0061 §2).
+    if (values.mobile.trim() === "" && values.email.trim() === "")
+      issue(["mobile"], CONTACT_REQUIRED_MESSAGE);
+    if (mode.hasSignIn) return;
+    if (values.signInMethod === "password" && values.password === "")
       issue(["password"], PASSWORD_REQUIRED_MESSAGE);
+    if (values.signInMethod === "invite" && values.email.trim() === "")
+      issue(["email"], EMAIL_REQUIRED_MESSAGE);
   });
 }
 
@@ -298,7 +321,9 @@ export function employeeFormDefaults(
     ifsc: text(employee?.bank?.ifsc),
     bankName: text(employee?.bank?.bankName),
     canSignIn: employee?.canSignIn ?? false,
+    signInMethod: "password",
     password: "",
+    memberType: employee?.signIn?.memberType ?? "normal",
   };
 }
 
@@ -377,6 +402,22 @@ function bank(values: EmployeeFormValues, keepWhenBlank: boolean) {
   };
 }
 
+/**
+ * "Can sign in" for someone without a sign-in: a password, or an
+ * invitation (ADR CM-0061 §2); off is no sign-in.
+ */
+function newSignIn(values: EmployeeFormValues): EmployeeInput["signIn"] {
+  if (!values.canSignIn) return { canSignIn: false };
+  return values.signInMethod === "invite"
+    ? { canSignIn: true, method: "invite", memberType: values.memberType }
+    : {
+        canSignIn: true,
+        method: "password",
+        password: orNull(values.password),
+        memberType: values.memberType,
+      };
+}
+
 /** The Add Employee request body (rupees to paise). */
 export function createEmployeePayload(
   values: EmployeeFormValues,
@@ -388,9 +429,7 @@ export function createEmployeePayload(
     ...(mode.showBank ? bank(values, false) : {}),
     aadhaar: secret(values.aadhaar, false),
     pan: secret(values.pan, false),
-    signIn: values.canSignIn
-      ? { canSignIn: true, password: orNull(values.password) }
-      : { canSignIn: false },
+    signIn: newSignIn(values),
   };
 }
 
@@ -410,10 +449,15 @@ export function updateEmployeePayload(
     ...(options.showBank ? bank(values, true) : {}),
     aadhaar: secret(values.aadhaar, true),
     pan: secret(values.pan, true),
-    signIn:
-      values.canSignIn && !options.hasSignIn
-        ? { canSignIn: true, password: orNull(values.password) }
-        : { canSignIn: values.canSignIn },
+    // The Owner's sign-in is left out, so it stays (ADR CM-0061 §4).
+    ...(options.isOwner === true
+      ? {}
+      : {
+          signIn:
+            values.canSignIn && options.hasSignIn
+              ? { canSignIn: true, memberType: values.memberType }
+              : newSignIn(values),
+        }),
     expectedUpdatedAt: options.expectedUpdatedAt,
   };
 }
@@ -443,8 +487,11 @@ const EMPLOYEE_ERROR_FIELDS: Record<string, EmployeeField> = {
   MOBILE_IN_USE: "mobile",
   MOBILE_LOCKED: "mobile",
   MEMBER_MOBILE_IN_USE: "mobile",
+  MEMBER_CONTACT_REQUIRED: "mobile",
   EMAIL_INVALID: "email",
   MEMBER_EMAIL_IN_USE: "email",
+  MEMBER_EMAIL_REQUIRED: "email",
+  OWNER_ROLE: "roleId",
   ADDRESS_TOO_LONG: "address",
   EMERGENCY_CONTACT_TOO_LONG: "emergencyContact",
   AADHAAR_INVALID: "aadhaar",

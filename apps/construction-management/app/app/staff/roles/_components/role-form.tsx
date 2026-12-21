@@ -31,7 +31,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PermissionMatrix } from "@/app/app/staff/_components/permission-matrix";
 import { fieldForCode } from "@/lib/server-errors";
-import { ROLES_PATH, roleMembersLabel } from "@/lib/staff-nav";
+import { ROLES_PATH, employeeCount } from "@/lib/staff-nav";
 import { departmentsQuery } from "@/src/queries/departments";
 import { QueryHttpError } from "@/src/queries/http";
 import {
@@ -272,21 +272,29 @@ function RoleForm({
           </h2>
           <p className="text-muted-foreground text-sm">
             {readOnly
-              ? "What staff on this Role may do."
-              : "Tick what staff on this Role may do. You can only give what you can do yourself."}
+              ? "What Employees on this Role may do when they sign in."
+              : "Tick what Employees on this Role may do when they sign in. You can only give what you can do yourself."}
           </p>
         </div>
-        <Controller
-          name="permissions"
-          control={form.control}
-          render={({ field }) => (
-            <PermissionMatrix
-              value={field.value}
-              onChange={field.onChange}
-              readOnly={readOnly}
-            />
-          )}
-        />
+        {role?.isOwner === true ? (
+          // The Owner's access is their own rule, not cells (ADR CM-0061 §3).
+          <p className="bg-card rounded-lg border px-4 py-3 text-sm">
+            The Owner can do everything. This Role cannot be changed, and only
+            Transfer ownership gives it to someone else.
+          </p>
+        ) : (
+          <Controller
+            name="permissions"
+            control={form.control}
+            render={({ field }) => (
+              <PermissionMatrix
+                value={field.value}
+                onChange={field.onChange}
+                readOnly={readOnly}
+              />
+            )}
+          />
+        )}
       </section>
       {banner}
       <FormAlert message={errors.root?.message} />
@@ -343,7 +351,7 @@ export function NewRoleScreen() {
   return (
     <FormPage
       title="Add Role"
-      meta="Give it to staff on Add Staff or Edit Staff."
+      meta="Give it to Employees on Add Employee or an Employee's page."
     >
       <RoleForm
         form={form}
@@ -369,6 +377,8 @@ export function EditRoleScreen({
 }) {
   const { data, refetch, isRefetching } = useSuspenseQuery(roleQuery(id));
   const update = useUpdateRole(id);
+  // The Owner Role cannot be edited (409 ROLE_OWNER_LOCKED).
+  const canEdit = canUpdate && !data.isOwner;
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: valuesOf(data),
@@ -384,23 +394,23 @@ export function EditRoleScreen({
 
   return (
     <FormPage
-      title={canUpdate ? `Edit ${data.name}` : data.name}
+      title={canEdit ? `Edit ${data.name}` : data.name}
       watermark="Role Management"
       meta={
         <span className="inline-flex items-center gap-1.5">
           <Users aria-hidden="true" className="size-4" />
-          {data.userCount === 0 && data.employeeCount === 0
-            ? "No staff or Employees are on this Role yet."
-            : canUpdate
-              ? `Changes apply to the ${roleMembersLabel(data, " and ")} on this Role.`
-              : `${roleMembersLabel(data, " and ")} on this Role.`}
+          {data.employeeCount === 0
+            ? "No Employees are on this Role yet."
+            : canEdit
+              ? `Changes apply to the ${employeeCount(data.employeeCount)} on this Role.`
+              : `${employeeCount(data.employeeCount)} on this Role.`}
         </span>
       }
     >
       <RoleForm
         form={form}
         role={data}
-        readOnly={!canUpdate}
+        readOnly={!canEdit}
         saving={update.isPending}
         onSave={async (input) => {
           try {

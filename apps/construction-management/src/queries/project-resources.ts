@@ -18,7 +18,6 @@ import { LABOUR_ATTENDANCE_KEY } from "./labour-attendance";
 import { EMPLOYEES_KEY } from "./employees";
 import { PARTIES_KEY } from "./parties";
 import { PROJECT_ACTIVITY_KEY } from "./projects";
-import { TEAM_MEMBERS_KEY } from "./team-members";
 import { VENDORS_KEY } from "./vendors";
 
 export type ProjectResources =
@@ -32,12 +31,11 @@ export type ProjectResource =
  */
 export type ResourceSection = Extract<
   keyof ProjectResources,
-  "teamMembers" | "contractors" | "suppliers" | "vendors"
+  "contractors" | "suppliers" | "vendors"
 >;
 
 /** The path segment of each section's routes. */
 export const RESOURCE_PATHS: Record<ResourceSection, string> = {
-  teamMembers: "team-members",
   contractors: "contractors",
   suppliers: "suppliers",
   vendors: "vendors",
@@ -66,8 +64,8 @@ function projectResourcesKey(projectId: string) {
 }
 
 /**
- * A Project's Employee count, Team Members, Contractors, Suppliers and
- * Vendors (ADR CM-0038, CM-0055), and the Company's today.
+ * A Project's Employee count, Contractors, Suppliers and Vendors (ADR
+ * CM-0038, CM-0055, CM-0061), and the Company's today.
  */
 export function projectResourcesQuery(projectId: string) {
   return queryOptions({
@@ -174,7 +172,7 @@ export function useSetProjectResources(projectId: string) {
         updated,
       );
       await Promise.all(
-        [PARTIES_KEY, VENDORS_KEY, TEAM_MEMBERS_KEY].map((queryKey) =>
+        [PARTIES_KEY, VENDORS_KEY].map((queryKey) =>
           queryClient.invalidateQueries({ queryKey }),
         ),
       );
@@ -184,9 +182,9 @@ export function useSetProjectResources(projectId: string) {
 
 /**
  * After an Employee joins or leaves the Project: this Project's Resources,
- * the Employees (their Projects and their Activity), Office Staff (an
- * Employee's sign-in follows), attendance (who is on a Project on a date)
- * and the Projects' Activity are refreshed.
+ * the Employees (their Projects and their Activity; an Employee's sign-in
+ * follows), attendance (who is on a Project on a date) and the Projects'
+ * Activity are refreshed.
  */
 function useEmployeeMoved(projectId: string) {
   const queryClient = useQueryClient();
@@ -195,7 +193,6 @@ function useEmployeeMoved(projectId: string) {
       [
         projectResourcesKey(projectId),
         EMPLOYEES_KEY,
-        TEAM_MEMBERS_KEY,
         LABOUR_ATTENDANCE_KEY,
         PROJECT_ACTIVITY_KEY,
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),

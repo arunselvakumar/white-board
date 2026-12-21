@@ -26,7 +26,11 @@ export type EmployeeTransfer =
 export type EmployeeImportPreview =
   ImportConstructionLabourEmployeesResponseModel;
 export type EmployeeDocument = ConstructionLabourPartyDocumentResponseModel;
-/** Add Employee's answer: whether the first password was set (ADR CM-0055 §4). */
+/**
+ * Add Employee's answer: whether the first password was set (ADR CM-0055
+ * §4); an invited Employee comes back Joining Pending, with `invitePath`
+ * (ADR CM-0061 §2).
+ */
 export type EmployeeCreated = EmployeeResponse & {
   passwordIgnored: "existing_account" | null;
   passwordSet: boolean;
@@ -255,6 +259,21 @@ export function employeeExportUrl(
 ): string {
   const params = employeeFilterParams(filter).toString();
   return `${EMPLOYEES_API}/export${params.length > 0 ? `?${params}` : ""}`;
+}
+
+/**
+ * Sends a Joining Pending Employee's invitation again (ADR CM-0061 §2); 409
+ * `EMPLOYEE_NOT_INVITED` when their sign-in is not Joining Pending.
+ */
+export function useResendEmployeeInvite(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => postJson<EmployeeResponse>(itemUrl(id, "/resend-invite")),
+    onSuccess: async (updated) => {
+      queryClient.setQueryData(employeeQuery(id).queryKey, updated);
+      await queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY });
+    },
+  });
 }
 
 /** A new temporary password for the Employee's sign-in (ADR CM-0055 §4). */

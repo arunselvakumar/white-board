@@ -153,7 +153,7 @@ const COLUMNS = [
  * Marketing People (PRD §3.2): this month's completed Visits against
  * target, Follow-ups overdue and the last Visit, each row linking to that
  * person's Visits and Follow-ups. With Team update a target is set per
- * person; with Add Staff a Marketing Person is added there.
+ * person; with Add Employee a Marketing Person is added there.
  */
 export function TeamPage({ timeZone }: { timeZone: string }) {
   const section = marketingSection("team");
@@ -184,7 +184,7 @@ export function TeamPage({ timeZone }: { timeZone: string }) {
             icon={UsersThreeIcon}
             tone="violet"
             title="No Marketing People yet"
-            description="Office Staff on a Role that adds Visits show here, with their Visits this month and Follow-ups overdue."
+            description="Employees who sign in on a Role that adds Visits show here, with their Visits this month and Follow-ups overdue."
             className="bg-card border"
             actions={add}
           />

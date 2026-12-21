@@ -7,11 +7,17 @@ import {
 import type { ConstructionOrganizationRoleResponseModel } from "@/app/api/construction/organization/roles/role-models";
 import type { PermissionGrants } from "@/src/shared-kernel/access";
 
+import { EMPLOYEES_KEY } from "./employees";
 import { apiJson } from "./http";
-import { TEAM_MEMBERS_KEY } from "./team-members";
 
-/** A Role: a named Permission Matrix given to Team Members (ADR CM-0030 §1). */
-export type Role = ConstructionOrganizationRoleResponseModel;
+/**
+ * A Role: a named Permission Matrix given to Employees (ADR CM-0030 §1).
+ * `isOwner` marks the Owner Role, which is never offered and cannot be
+ * changed (ADR CM-0061 §3).
+ */
+export type Role = ConstructionOrganizationRoleResponseModel & {
+  isOwner: boolean;
+};
 
 export type RoleInput = {
   name: string;
@@ -67,13 +73,13 @@ export function deleteRole(id: string): Promise<void> {
   return postJson(`${BASE}/${encodeURIComponent(id)}/delete`);
 }
 
-/** A Role change also changes what its Team Members' responses carry. */
+/** A Role change also changes what its Employees' responses carry. */
 function useInvalidateRoles() {
   const queryClient = useQueryClient();
   return () =>
     Promise.all([
       queryClient.invalidateQueries({ queryKey: ROLES_KEY }),
-      queryClient.invalidateQueries({ queryKey: TEAM_MEMBERS_KEY }),
+      queryClient.invalidateQueries({ queryKey: EMPLOYEES_KEY }),
     ]);
 }
 

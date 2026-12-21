@@ -3,7 +3,6 @@ import {
   HardHat,
   Layers,
   ShieldCheck,
-  Users,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -31,14 +30,14 @@ export const STAFF_AREA_PATH = "/app/staff";
 export const EMPLOYEES_PATH = `${STAFF_AREA_PATH}/employees`;
 export const VENDORS_PATH = `${STAFF_AREA_PATH}/vendors`;
 export const GRADES_PATH = `${STAFF_AREA_PATH}/grades`;
-export const STAFF_PATH = `${STAFF_AREA_PATH}/office-staff`;
 export const ROLES_PATH = `${STAFF_AREA_PATH}/roles`;
 
 /**
- * The Staff group of Human Resources (ADR CM-0034, CM-0055), in menu order:
- * your own Employees, the Vendors you hire gangs from, the Grades an
- * Employee may be on (ADR CM-0056), the Office Staff who work in the
- * Company, and the Roles that decide what they may do (ADR CM-0030 §2).
+ * The Staff group of Human Resources (ADR CM-0034, CM-0055, CM-0061), in
+ * menu order: your Employees (everyone the Company employs, the Owner and
+ * whoever signs in included), the Vendors you hire gangs from, the Grades
+ * an Employee may be on (ADR CM-0056), and the Roles that decide what they
+ * may do (ADR CM-0030 §2).
  */
 export const STAFF_SECTIONS: readonly StaffSection[] = [
   {
@@ -47,7 +46,7 @@ export const STAFF_SECTIONS: readonly StaffSection[] = [
     label: "Employees",
     title: "Employees",
     description:
-      "Your own people on site, by Department and Role: wage, Projects, transfers, sign-in and Excel import.",
+      "Everyone you employ, on site and in the office, by Department and Role: wage, Projects, transfers, sign-in and Excel import.",
     icon: HardHat,
   },
   {
@@ -69,17 +68,8 @@ export const STAFF_SECTIONS: readonly StaffSection[] = [
     icon: Layers,
   },
   {
-    href: STAFF_PATH,
-    needs: read("organization.team_members"),
-    label: "Office Staff",
-    title: "Office Staff",
-    description:
-      "Your office staff: their details, Projects, Role and how they sign in.",
-    icon: Users,
-  },
-  {
     href: ROLES_PATH,
-    // The page opens for whoever gives Staff their Roles too (ADR CM-0030).
+    // The Permission Matrix's "Role Management" key opens it too (ADR CM-0061 §1).
     needs: {
       any: [read("organization.roles"), read("organization.team_members")],
     },
@@ -104,10 +94,6 @@ export function activeStaffSection(pathname: string): StaffSection | undefined {
   );
 }
 
-export function staffPath(id: string): AppHref {
-  return pageHref("/app/staff/office-staff/[id]", { id });
-}
-
 export function employeePagePath(id: string): AppHref {
   return pageHref("/app/staff/employees/[id]", { id });
 }
@@ -120,26 +106,7 @@ export function rolePath(id: string): AppHref {
   return pageHref("/app/staff/roles/[id]", { id });
 }
 
-/** "1 Staff member", "3 Staff": list totals and Role counts. */
-export function staffCount(count: number): string {
-  return count === 1 ? "1 Staff member" : `${String(count)} Staff`;
-}
-
-/** "1 Employee", "3 Employees". */
+/** "1 Employee", "3 Employees": list totals and Role counts (ADR CM-0061 §1). */
 export function employeeCount(count: number): string {
   return count === 1 ? "1 Employee" : `${String(count)} Employees`;
-}
-
-/**
- * Who is on a Role (ADR CM-0055 §2): "3 Staff", "3 Staff · 12 Employees",
- * "12 Employees"; "0 Staff" for nobody. `joiner` puts " and " in a
- * sentence.
- */
-export function roleMembersLabel(
-  counts: { userCount: number; employeeCount: number },
-  joiner = " · ",
-): string {
-  if (counts.employeeCount === 0) return staffCount(counts.userCount);
-  if (counts.userCount === 0) return employeeCount(counts.employeeCount);
-  return `${staffCount(counts.userCount)}${joiner}${employeeCount(counts.employeeCount)}`;
 }

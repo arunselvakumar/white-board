@@ -140,6 +140,7 @@ export function ChoiceSelect({
  * Department, then a Role under it, both required and saved as the Role
  * (the Department is the Role's). Picking another Department clears the
  * Role. `children` follow in the same grid: Grade and Level (ADR CM-0056).
+ * `locked` shows the Owner's Role, which cannot change (ADR CM-0061 §4).
  */
 export function EmployeeRoleAssignment({
   departmentId,
@@ -150,6 +151,7 @@ export function EmployeeRoleAssignment({
   onRoleChange,
   departmentError,
   roleError,
+  locked = false,
   children,
 }: {
   departmentId: string;
@@ -161,12 +163,17 @@ export function EmployeeRoleAssignment({
   onRoleChange: (roleId: string) => void;
   departmentError?: string;
   roleError?: string;
+  locked?: boolean;
   children?: ReactNode;
 }) {
   return (
     <FormSection
       title="Role assignment"
-      hint="Their Department and Role. When they sign in, the Role decides what they may do."
+      hint={
+        locked
+          ? "The Owner's Role. The Owner can do everything; only Transfer ownership moves it."
+          : "Their Department and Role. When they sign in, the Role decides what they may do."
+      }
     >
       <div className="grid gap-4 sm:grid-cols-2">
         <ChoiceSelect
@@ -175,6 +182,7 @@ export function EmployeeRoleAssignment({
           value={departmentId}
           choices={departments}
           placeholder="Choose a Department"
+          disabled={locked}
           onChange={(next) => {
             if (next !== departmentId) onDepartmentChange(next);
           }}
@@ -192,7 +200,7 @@ export function EmployeeRoleAssignment({
                 ? "No Roles under this Department"
                 : "Choose a Role"
           }
-          disabled={departmentId === "" || roles.length === 0}
+          disabled={locked || departmentId === "" || roles.length === 0}
           onChange={onRoleChange}
           error={roleError}
         />

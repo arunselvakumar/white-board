@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  useActiveCompany,
+  useCompanyAuth,
+} from "@repo/auth/construction/react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useState } from "react";
@@ -24,11 +28,15 @@ import {
 } from "@/app/app/staff/employees/_components/employee-form-schema";
 import { projectsLabel } from "@/app/app/staff/employees/_components/employee-projects";
 import { SignInBadge } from "@/app/app/staff/employees/_components/employee-sign-in";
+import { ShareInviteDialog } from "@/app/app/staff/_components/share-invite-dialog";
 import { PersonAttendance } from "@/app/app/_components/person-attendance/person-attendance";
+import { FormAlert } from "@/components/auth/form-alert";
 import { RoleFieldset } from "@/components/view-only";
+import { fieldForCode } from "@/lib/server-errors";
 import { EMPLOYEES_PATH } from "@/lib/staff-nav";
 import {
   employeeQuery,
+  useResendEmployeeInvite,
   useUpdateEmployee,
   type EmployeeResponse,
 } from "@/src/queries/employees";
@@ -64,7 +72,8 @@ function Meta({ employee }: { employee: EmployeeResponse }) {
  * form, with Photo & documents), Attendance and Activity, the tab kept in
  * the address (`?tab=activity`). Details stays mounted while another tab
  * shows, so typed changes survive a tab switch. Without `canUpdate` the
- * Details can only be read.
+ * Details can only be read; the Owner's Employee is edited by the Owner
+ * alone (ADR CM-0061 §4).
  */
 export function EmployeePage({
   id,
@@ -80,13 +89,15 @@ export function EmployeePage({
   now?: Date;
 }) {
   const { data } = useSuspenseQuery(employeeQuery(id));
+  const { role } = useCompanyAuth();
+  const canEdit = canUpdate && (!data.isOwner || role === "owner");
   const [tab, setTab] = useQueryState(
     "tab",
     parseAsStringLiteral(TABS).withDefault("details"),
   );
   return (
     <FormPage
-      title={canUpdate ? `Edit ${data.name}` : data.name}
+      title={canEdit ? `Edit ${data.name}` : data.name}
       watermark="Employees"
       meta={<Meta employee={data} />}
     >
@@ -113,7 +124,7 @@ export function EmployeePage({
         <TabsContent value="details" keepMounted className="pt-4">
           <EditEmployeeDetails
             employee={data}
-            canUpdate={canUpdate}
+            canUpdate={canEdit}
             canAddCategory={canAddCategory}
           />
         </TabsContent>
@@ -135,7 +146,7 @@ export function EmployeePage({
 function PasswordNotice({ outcome }: { outcome: PasswordOutcome }) {
   return outcome.passwordIgnored === "existing_account" ? (
     <p role="alert" className="bg-card rounded-lg border px-4 py-3 text-sm">
-      Someone already signs in with this mobile number, so we did not set the
+      Someone already signs in with this mobile or email, so we did not set the
       password. {outcome.name} got a Join Request instead.
     </p>
   ) : (
@@ -143,7 +154,7 @@ function PasswordNotice({ outcome }: { outcome: PasswordOutcome }) {
       role="status"
       className="bg-card text-muted-foreground rounded-lg border px-4 py-3 text-sm"
     >
-      Password set. {outcome.name} signs in with their mobile number and that
+      Password set. {outcome.name} signs in with their mobile or email and that
       password, and must change it the next time they sign in.
     </p>
   );
@@ -160,14 +171,34 @@ export function EditEmployeeDetails({
   canAddCategory: boolean;
 }) {
   const update = useUpdateEmployee(employee.id);
+  const resend = useResendEmployeeInvite(employee.id);
+  const { company } = useActiveCompany();
   const [settingPassword, setSettingPassword] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const [outcome, setOutcome] = useState<PasswordOutcome | null>(null);
   // Amounts and bank come back null without Financial on Employees.
   const mode: EmployeeFormMode = {
     showAmounts: employee.overtimeWagePerHour != null,
     showBank: employee.bank != null,
     hasSignIn: employee.canSignIn,
+    isOwner: employee.isOwner,
   };
+  const invitePath = employee.signIn?.invitePath ?? null;
+  // The invitation goes to their email, or their mobile by SMS.
+  const contact = employee.email ?? employee.mobile;
+  const notice =
+    outcome != null ? (
+      <PasswordNotice outcome={outcome} />
+    ) : resend.isSuccess ? (
+      <p
+        role="status"
+        className="bg-card text-muted-foreground rounded-lg border px-4 py-3 text-sm"
+      >
+        Invitation sent again to {employee.name}.
+      </p>
+    ) : resend.error != null ? (
+      <FormAlert message={fieldForCode(resend.error, {}).message} />
+    ) : null;
   return (
     <div className="space-y-6">
       <EmployeeFiles employee={employee} canUpdate={canUpdate} />
@@ -184,13 +215,29 @@ export function EditEmployeeDetails({
             canUpdate
               ? () => {
                   setOutcome(null);
+                  resend.reset();
                   setSettingPassword(true);
                 }
               : undefined
           }
-          signInNotice={
-            outcome == null ? null : <PasswordNotice outcome={outcome} />
+          invite={
+            canUpdate
+              ? {
+                  onResend: () => {
+                    setOutcome(null);
+                    resend.mutate();
+                  },
+                  resending: resend.isPending,
+                  onShare:
+                    invitePath == null || contact == null
+                      ? undefined
+                      : () => {
+                          setSharing(true);
+                        },
+                }
+              : undefined
           }
+          signInNotice={notice}
           onSave={async (values) => {
             await update.mutateAsync(
               updateEmployeePayload(values, {
@@ -202,17 +249,29 @@ export function EditEmployeeDetails({
           }}
         />
       </RoleFieldset>
-      {canUpdate && employee.signIn?.canSetPassword === true && (
-        <SetPasswordDialog
-          employee={employee}
-          open={settingPassword}
-          onOpenChange={setSettingPassword}
-          onDone={(next) => {
-            setSettingPassword(false);
-            setOutcome(next);
-          }}
+      {invitePath != null && contact != null && (
+        <ShareInviteDialog
+          open={sharing}
+          onOpenChange={setSharing}
+          memberName={employee.name}
+          companyName={company?.name ?? "our Company"}
+          contact={contact}
+          invitePath={invitePath}
         />
       )}
+      {canUpdate &&
+        !employee.isOwner &&
+        employee.signIn?.canSetPassword === true && (
+          <SetPasswordDialog
+            employee={employee}
+            open={settingPassword}
+            onOpenChange={setSettingPassword}
+            onDone={(next) => {
+              setSettingPassword(false);
+              setOutcome(next);
+            }}
+          />
+        )}
     </div>
   );
 }

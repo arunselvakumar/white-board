@@ -1,8 +1,9 @@
 "use client";
 
+import { useActiveCompany } from "@repo/auth/construction/react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { CheckCircle2, Info, type LucideIcon } from "lucide-react";
+import { CheckCircle2, Info, Send, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -38,6 +39,8 @@ import {
   PendingPhoto,
   type PendingPhotoValue,
 } from "@/app/app/staff/_components/staff-files";
+import { ShareInviteDialog } from "@/app/app/staff/_components/share-invite-dialog";
+import { signInWays } from "@/app/app/staff/_components/temporary-password";
 import { WageFields } from "@/app/app/staff/_components/wage-fields";
 import { EMPLOYEE_WAGE } from "@/app/app/staff/_components/wage-schema";
 import type { AppHref } from "@/lib/page-href";
@@ -69,8 +72,10 @@ import {
 import { LabourCategorySheet } from "./labour-category-sheet";
 import { ReportsToPicker } from "./reports-to-picker";
 import {
+  NO_DEPARTMENT,
   defaultRoleAssignment,
   departmentChoices,
+  pickableRoles,
   rolesUnder,
   type Choice,
   type RoleOption,
@@ -243,18 +248,26 @@ function ChoiceField({
   );
 }
 
+/**
+ * Mobile, marked required while they can sign in and have no email: they
+ * sign in with either (ADR CM-0061 §2).
+ */
 function MobileInput({ form, locked }: { form: Form; locked: boolean }) {
-  const canSignIn = useWatch({ control: form.control, name: "canSignIn" });
+  const [canSignIn, email] = useWatch({
+    control: form.control,
+    name: ["canSignIn", "email"],
+  });
+  const required = canSignIn && email.trim() === "";
   const error = form.formState.errors.mobile?.message;
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="employee-mobile" required={canSignIn}>
+      <Label htmlFor="employee-mobile" required={required}>
         Mobile
       </Label>
       <MobileField
         id="employee-mobile"
         readOnly={locked}
-        aria-required={canSignIn || undefined}
+        aria-required={required || undefined}
         aria-invalid={error != null}
         aria-describedby="employee-mobile-hint"
         {...form.register("mobile")}
@@ -263,7 +276,7 @@ function MobileInput({ form, locked }: { form: Form; locked: boolean }) {
         {locked
           ? "They sign in with this number and also work with another Company, so only they can change it."
           : canSignIn
-            ? "They sign in with this number and their password."
+            ? "They can sign in with this number. A mobile or an email is needed."
             : "Shown on attendance and reports."}
       </p>
       <FieldError message={error} />
@@ -377,8 +390,9 @@ function GradeFields({
 }
 
 /**
- * Department and Role, from the Company's live Departments and Roles, then
- * Grade and Level.
+ * Department and Role, from the Company's live Departments and Roles (never
+ * the Owner Role, ADR CM-0061 §3), then Grade and Level. The Owner's
+ * Employee shows its Role, fixed.
  */
 function RoleAssignmentCard({
   form,
@@ -396,15 +410,30 @@ function RoleAssignmentCard({
     name: ["departmentId", "roleId"],
   });
   const errors = form.formState.errors;
+  const owner = employee?.isOwner === true ? employee : null;
   return (
     <EmployeeRoleAssignment
       departmentId={departmentId}
       roleId={roleId}
-      departments={departments}
-      roles={rolesUnder(roles, departmentId).map((role) => ({
-        value: role.id,
-        label: role.name,
-      }))}
+      departments={
+        owner == null
+          ? departments
+          : [
+              {
+                value: departmentId,
+                label: owner.department?.name ?? "No department",
+              },
+            ]
+      }
+      roles={
+        owner == null
+          ? rolesUnder(pickableRoles(roles), departmentId).map((role) => ({
+              value: role.id,
+              label: role.name,
+            }))
+          : [{ value: owner.role.id, label: owner.role.name }]
+      }
+      locked={owner != null}
       onDepartmentChange={(next) => {
         form.setValue("departmentId", next, {
           shouldDirty: true,
@@ -442,6 +471,7 @@ export function EmployeeForm({
   saving,
   photo,
   onSetPassword,
+  invite,
   signInNotice,
   canAddCategory,
   readOnly = false,
@@ -458,6 +488,12 @@ export function EmployeeForm({
     onChange: (photo: PendingPhotoValue | null) => void;
   };
   onSetPassword?: () => void;
+  /** Resend invite and Share invite link, while Joining Pending. */
+  invite?: {
+    onResend: () => void;
+    resending: boolean;
+    onShare: (() => void) | undefined;
+  };
   signInNotice?: ReactNode;
   /** Labour Categories Create: a new one can be added from the form. */
   canAddCategory: boolean;
@@ -465,6 +501,7 @@ export function EmployeeForm({
   readOnly?: boolean;
 }) {
   const router = useRouter();
+  const { company } = useActiveCompany();
   const form = useForm<EmployeeFormValues>({
     resolver: zodResolver(employeeFormSchema(mode)),
     defaultValues: defaults,
@@ -557,7 +594,7 @@ export function EmployeeForm({
             name="email"
             type="email"
             placeholder="dhuresh@example.com"
-            hint="A contact only: they sign in with their mobile."
+            hint="They can sign in with it too, and an invitation goes here."
           />
           <ChoiceField
             form={form}
@@ -851,8 +888,16 @@ export function EmployeeForm({
         form={form}
         roleName={roleName}
         signIn={employee?.signIn ?? null}
-        mobile={employee?.mobile ?? null}
+        contact={{
+          mobile: employee?.mobile ?? null,
+          email: employee?.email ?? null,
+        }}
+        companyName={company?.name ?? "your Company"}
+        isOwner={employee?.isOwner === true}
         onSetPassword={onSetPassword}
+        onResendInvite={invite?.onResend}
+        resending={invite?.resending}
+        onShareInvite={invite?.onShare}
         notice={signInNotice}
         readOnly={readOnly}
       />
@@ -914,8 +959,15 @@ export function FormPage({
   );
 }
 
-/** What Add did when they can sign in: they can now, or got a Join Request. */
+/**
+ * What Add did when they can sign in: they can now, they are invited, or
+ * they got a Join Request (ADR CM-0061 §2).
+ */
 function AddedEmployee({ created }: { created: EmployeeCreated }) {
+  const { company } = useActiveCompany();
+  const [sharing, setSharing] = useState(false);
+  const invitePath = created.signIn?.invitePath ?? null;
+  const contact = created.email ?? created.mobile;
   let icon: LucideIcon = CheckCircle2;
   let title: string;
   let text: string;
@@ -923,10 +975,14 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
     icon = Info;
     title = `${created.name} already has an account`;
     text =
-      "Someone already signs in with this mobile number, so we did not set the password. They got a Join Request instead: they sign in with their own password and accept it.";
-  } else {
+      "Someone already signs in with this mobile or email, so we did not set the password. They got a Join Request instead: they sign in with their own password and accept it.";
+  } else if (created.passwordSet) {
     title = `${created.name} can sign in now`;
-    text = `They sign in with their mobile number and the password you set, on the ${created.role.name} Role, and must change it the first time they sign in.`;
+    text = `They sign in with ${signInWays(created)} and the password you set, on the ${created.role.name} Role, and must change it the first time they sign in.`;
+  } else {
+    icon = Send;
+    title = `${created.name} is invited`;
+    text = `They show as Joining Pending until they sign in with ${signInWays(created)} and accept. They join on the ${created.role.name} Role.`;
   }
   const Icon = icon;
   return (
@@ -937,6 +993,16 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
         {text}
       </p>
       <div className="flex flex-wrap justify-center gap-2">
+        {invitePath != null && contact != null && (
+          <Button
+            type="button"
+            onClick={() => {
+              setSharing(true);
+            }}
+          >
+            Share invite link
+          </Button>
+        )}
         <Link
           href={EMPLOYEES_PATH}
           className={buttonVariants({ variant: "outline" })}
@@ -950,20 +1016,34 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
           Open {created.name}
         </Link>
       </div>
+      {invitePath != null && contact != null && (
+        <ShareInviteDialog
+          open={sharing}
+          onOpenChange={setSharing}
+          memberName={created.name}
+          companyName={company?.name ?? "our Company"}
+          contact={contact}
+          invitePath={invitePath}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * Add Employee: starts on Human Resources → Labour (ADR CM-0055 §2), with
- * the Bank card only for Financial on Employees.
+ * Add Employee: starts on Human Resources → Labour (ADR CM-0055 §2), or on
+ * `roleId` with Can sign in on (the Marketing team's Add Marketing Person,
+ * ADR CM-0061 §1), with the Bank card only for Financial on Employees.
  */
 export function NewEmployeeScreen({
   canSeeBank,
   canAddCategory,
+  roleId,
 }: {
   canSeeBank: boolean;
   canAddCategory: boolean;
+  /** A Role to start on, when it is one that can be given. */
+  roleId?: string;
 }) {
   const create = useCreateEmployee();
   const { data: roles } = useSuspenseQuery(rolesQuery);
@@ -974,6 +1054,17 @@ export function NewEmployeeScreen({
     showBank: canSeeBank,
     hasSignIn: false,
   };
+  const suggested = pickableRoles(roles).find((role) => role.id === roleId);
+  const defaults =
+    suggested == null
+      ? employeeFormDefaults(null, defaultRoleAssignment(roles))
+      : {
+          ...employeeFormDefaults(null, {
+            departmentId: suggested.department?.id ?? NO_DEPARTMENT,
+            roleId: suggested.id,
+          }),
+          canSignIn: true,
+        };
   return (
     <FormPage title="Add Employee">
       {created == null ? (
@@ -981,7 +1072,7 @@ export function NewEmployeeScreen({
           employee={null}
           mode={mode}
           canAddCategory={canAddCategory}
-          defaults={employeeFormDefaults(null, defaultRoleAssignment(roles))}
+          defaults={defaults}
           saving={create.isPending}
           photo={{ value: photo, onChange: setPhoto }}
           onSave={async (values) => {

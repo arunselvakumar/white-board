@@ -24,7 +24,7 @@ import {
   type EmployeeResponse,
 } from "@/src/queries/employees";
 
-import { temporaryPassword } from "@/app/app/staff/office-staff/_components/sign-in-options";
+import { temporaryPassword } from "@/app/app/staff/_components/temporary-password";
 
 const schema = z.object({ password: temporaryPassword });
 
@@ -38,7 +38,8 @@ type Values = z.infer<typeof schema>;
 /**
  * Set password on Edit Employee (ADR CM-0030 §7, CM-0055 §4): a Temporary Password
  * they replace the next time they sign in. Offered only while their account
- * belongs to this Company alone (`canSetPassword`).
+ * belongs to this Company alone (`canSetPassword`), and never for the
+ * Owner, who changes their own (ADR CM-0061 §4).
  */
 export function SetPasswordDialog({
   employee,
@@ -93,7 +94,7 @@ export function SetPasswordDialog({
           <DialogHeader>
             <DialogTitle>Set password</DialogTitle>
             <DialogDescription>
-              {employee.name} signs in with their mobile number and this
+              {employee.name} signs in with their mobile or email and this
               password, and must change it the next time they sign in.
             </DialogDescription>
           </DialogHeader>

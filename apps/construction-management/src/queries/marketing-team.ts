@@ -61,9 +61,12 @@ export const needsReassigningQuery = queryOptions({
     apiJson<NeedsReassigning>(NEEDS_REASSIGNING_API, undefined, meta),
 });
 
-/** Add Staff, with the Marketing Role picked when there is one. */
+/**
+ * Add Employee, with the Marketing Role picked and Can sign in on when
+ * there is one (ADR CM-0061 §1).
+ */
 export function addMarketingPersonPath(roleId: string | null): AppHref {
-  const base = "/app/staff/office-staff/new";
+  const base = "/app/staff/employees/new";
   return roleId == null ? base : `${base}?roleId=${encodeURIComponent(roleId)}`;
 }
 

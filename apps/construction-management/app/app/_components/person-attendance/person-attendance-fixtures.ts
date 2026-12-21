@@ -349,11 +349,11 @@ export const NO_FENCE_MATCHED = {
 };
 
 /**
- * An Office Staff member (HRMS): Sundays off, Head Office most days, Sky
+ * An office Employee who checks in (HRMS): Sundays off, Head Office most days, Sky
  * Towers' site on Thursdays, a back-dated day awaiting approval, an
  * absence, paid and unpaid leave, and today checked in with no check-out.
  */
-export function officeStaffDay(date: string): PersonAttendanceDay {
+export function officeEmployeeDay(date: string): PersonAttendanceDay {
   const dow = weekday(date);
   const n = noise(date);
   if (dow === 0) return day(date, "week_off", []);
@@ -404,7 +404,7 @@ export function officeStaffDay(date: string): PersonAttendanceDay {
   ]);
 }
 
-export const OFFICE_STAFF_ATTENDANCE: AttendanceFixture = {
+export const OFFICE_EMPLOYEE_ATTENDANCE: AttendanceFixture = {
   firstMonth: "2026-06",
-  dayFor: officeStaffDay,
+  dayFor: officeEmployeeDay,
 };

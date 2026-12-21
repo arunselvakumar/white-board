@@ -60,7 +60,7 @@ const LEAVE_APPROVALS = `${HRMS_PATH}/leave/approvals`;
 const TEAM_LEAVES = `${HRMS_PATH}/leave/team`;
 const HOLIDAYS = `${HRMS_PATH}/configuration/holidays`;
 const CONFIGURATION = `${HRMS_PATH}/configuration`;
-const USERS = "/app/staff/office-staff";
+const ADD_EMPLOYEE = "/app/staff/employees/new";
 
 /**
  * The breakdown's rows and the trend's series, in stacking order (bottom
@@ -810,11 +810,11 @@ function NoTeamYet() {
       icon={UsersThreeIcon}
       tone="violet"
       title="No Team Members yet"
-      description="Invite your staff from Team Members. Then set working hours, holidays, shifts and leave in Configuration, and their attendance shows here."
+      description="Add your Employees with Can sign in on. Then set working hours, holidays, shifts and leave in Configuration, and their attendance shows here."
       action={
         <div className="flex flex-wrap justify-center gap-2">
-          <Link href={USERS} className={buttonVariants()}>
-            Add Users
+          <Link href={ADD_EMPLOYEE} className={buttonVariants()}>
+            Add Employee
           </Link>
           <Link
             href={CONFIGURATION}

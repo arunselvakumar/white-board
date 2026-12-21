@@ -48,13 +48,5 @@ export function vendorAttendanceQuery(id: string) {
   return personAttendanceQuery(VENDORS_KEY, VENDORS_API, id);
 }
 
-export function teamMemberAttendanceQuery(id: string) {
-  return personAttendanceQuery(
-    ["organization", "team-members"],
-    "/api/construction/organization/team-members",
-    id,
-  );
-}
-
-/** Any of the three: what the tab's component takes. */
+/** Either: what the tab's component takes. */
 export type PersonAttendanceQuery = ReturnType<typeof employeeAttendanceQuery>;

@@ -53,7 +53,7 @@ export const HUMAN_RESOURCES: Department = {
   href: "/app/departments/human-resources",
   label: "Human Resources",
   description:
-    "Your Employees and Vendors, your Office Staff and their Roles, and HRMS for attendance, leave and salary.",
+    "Your Employees and their Roles, your Vendors, and HRMS for attendance, leave and salary.",
   icon: UsersRound,
   areas: [STAFF_AREA_PATH, HRMS_PATH],
 };
