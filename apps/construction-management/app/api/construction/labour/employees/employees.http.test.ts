@@ -4,7 +4,6 @@ import { StatusCodes } from "http-status-codes";
 import { describe, expect, it } from "vitest";
 
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
-import { GET as listStaff } from "@/app/api/construction/organization/team-members/route";
 import { calendarDateToDb } from "@/src/shared-kernel/calendar-date";
 import type { Flag } from "@/src/shared-kernel/access";
 import { newId } from "@/src/shared-kernel/ids";
@@ -27,6 +26,7 @@ import { GET as getPhoto, POST as setPhoto } from "./[id]/photo/route";
 import { GET as getLabour } from "./[id]/route";
 import { GET as listTransfers } from "./[id]/transfers/route";
 import { POST as setPassword } from "./[id]/password/route";
+import { POST as resendInvite } from "./[id]/resend-invite/route";
 import { POST as updateLabour } from "./[id]/update/route";
 import { GET as exportLabours } from "./export/route";
 import { GET as importTemplate } from "./import-template/route";
@@ -60,7 +60,14 @@ type Employee = {
   projects: { id: string; name: string }[];
   labourCategory: { id: string; name: string } | null;
   canSignIn: boolean;
-  signIn: { memberId: string; status: string } | null;
+  isOwner: boolean;
+  signIn: {
+    memberId: string;
+    status: string;
+    memberType: "normal" | "hrms";
+    invitePath: string | null;
+    canSetPassword: boolean;
+  } | null;
   reportsTo: { id: string; name: string } | null;
   isActive: boolean;
   photoUrl: string | null;
@@ -628,7 +635,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect((await json<Employee>(moved)).role.id).toBe(engineerRole);
   });
 
-  it("signs in with the mobile and a password when Can sign in is on (ADR CM-0055 §4)", async () => {
+  it("signs in with the mobile and a password when Can sign in is on (ADR CM-0055 §4, CM-0061 §2)", async () => {
     const company = await ownerWithCompany();
     const { tower, villa } = await fixtures(company);
     const engineerRole = await seededRoleId(
@@ -638,13 +645,18 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     const signIn = { canSignIn: true, password: "first-pass-1" };
     const first = freshMobile();
     const second = freshMobile();
+    // The account is made with the email too: one nobody signs in with.
+    const meenaEmail = `meena-${newId().slice(-8)}@site.test`;
 
     const noMobile = await create(
       company.cookie,
       labourBody(tower, { signIn }),
     );
     expect(noMobile.status).toBe(StatusCodes.BAD_REQUEST);
-    expect(await codeOf(noMobile)).toBe("MOBILE_REQUIRED");
+    expect(await json(noMobile)).toMatchObject({
+      code: "MEMBER_CONTACT_REQUIRED",
+      details: { field: "mobile" },
+    });
     const noPassword = await create(
       company.cookie,
       labourBody(tower, {
@@ -652,11 +664,14 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         signIn: { canSignIn: true },
       }),
     );
-    expect(await codeOf(noPassword)).toBe("PASSWORD_REQUIRED");
+    expect(await json(noPassword)).toMatchObject({
+      code: "PASSWORD_REQUIRED",
+      details: { field: "password" },
+    });
     // Nothing was written by the refusals.
     expect(
       await prisma.constructionOrganizationTeamMember.count({
-        where: { workspaceId: company.workspaceId, employee: true },
+        where: { workspaceId: company.workspaceId, isOwner: false },
       }),
     ).toBe(0);
 
@@ -665,7 +680,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       labourBody(tower, {
         name: "Meena Kumari",
         mobile: first.typed,
-        email: "meena@site.test",
+        email: meenaEmail,
         roleId: engineerRole,
         signIn,
       }),
@@ -689,9 +704,9 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(await member()).toMatchObject({
       name: "Meena Kumari",
       mobile: first.e164,
-      email: "meena@site.test",
+      email: meenaEmail,
       roleId: engineerRole,
-      employee: true,
+      memberType: "normal",
       deletedAt: null,
     });
     expect((await member()).projects.map((row) => row.projectId)).toEqual([
@@ -701,17 +716,6 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       where: { id: meena.id },
     });
     expect(row.teamMemberId).toBe(memberId);
-
-    // Not on Office Staff.
-    const staff = await json<{ items: { id: string }[] }>(
-      await listStaff(
-        jsonRequest(
-          `${TEST_ORIGIN}/api/construction/organization/team-members`,
-          company.cookie,
-        ),
-      ),
-    );
-    expect(staff.items.map((item) => item.id)).not.toContain(memberId);
 
     // Name, mobile, email, Role and Projects follow the Employee.
     const labourRole = ROLES.get(company.cookie) ?? "";
@@ -802,6 +806,225 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     ).not.toBeNull();
   });
 
+  it("signs in with an email alone, set a password or invited, with a Member Type (ADR CM-0061 §2)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const engineerRole = await seededRoleId(
+      company.workspaceId,
+      "Site Engineer",
+    );
+    const suffix = newId().slice(-8);
+
+    // Email only, with a password: the account is made with the email.
+    const byEmail = await created(
+      company.cookie,
+      labourBody(tower, {
+        name: "Kavya R",
+        email: `kavya-${suffix}@site.test`,
+        roleId: engineerRole,
+        signIn: { canSignIn: true, password: "first-pass-1" },
+      }),
+    );
+    expect(byEmail).toMatchObject({
+      canSignIn: true,
+      isOwner: false,
+      signIn: { status: "active", memberType: "normal", invitePath: null },
+    });
+    const account = await prisma.identityUser.findFirstOrThrow({
+      where: { email: `kavya-${suffix}@site.test` },
+    });
+    expect(account.phoneNumber).toBeNull();
+
+    // Invited: Joining Pending with a link to share, and no account yet.
+    const noCarrier = await create(
+      company.cookie,
+      labourBody(tower, {
+        name: "No Way",
+        signIn: { canSignIn: true, method: "invite" },
+      }),
+    );
+    expect(await json(noCarrier)).toMatchObject({
+      code: "MEMBER_CONTACT_REQUIRED",
+    });
+    const invited = await json<Employee & { passwordSet: boolean }>(
+      await create(
+        company.cookie,
+        labourBody(tower, {
+          name: "Ravi Shankar",
+          email: `ravi-${suffix}@site.test`,
+          roleId: engineerRole,
+          signIn: { canSignIn: true, method: "invite", memberType: "hrms" },
+        }),
+      ),
+    );
+    expect(invited).toMatchObject({
+      canSignIn: true,
+      passwordSet: false,
+      signIn: { status: "joining_pending", memberType: "hrms" },
+    });
+    expect(invited.signIn?.invitePath).toMatch(/^\/join\//);
+    // An HRMS member is on no Project, whatever the Employee is on.
+    const hrmsMember =
+      await prisma.constructionOrganizationTeamMember.findUniqueOrThrow({
+        where: { id: invited.signIn?.memberId ?? "" },
+        include: { projects: true },
+      });
+    expect(hrmsMember).toMatchObject({ memberType: "hrms", userId: null });
+    expect(hrmsMember.projects).toEqual([]);
+
+    // Resend invite: a fresh link while Joining Pending.
+    const resent = await resendInvite(
+      jsonRequest(`${BASE}/${invited.id}/resend-invite`, company.cookie, {}),
+      params(invited.id),
+    );
+    expect(resent.status).toBe(StatusCodes.OK);
+    const fresh = await json<Employee>(resent);
+    expect(fresh.signIn?.invitePath).toMatch(/^\/join\//);
+    expect(fresh.signIn?.invitePath).not.toBe(invited.signIn?.invitePath);
+    for (const id of [
+      byEmail.id,
+      (await created(company.cookie, labourBody(tower))).id,
+    ]) {
+      const refused = await resendInvite(
+        jsonRequest(`${BASE}/${id}/resend-invite`, company.cookie, {}),
+        params(id),
+      );
+      expect(refused.status).toBe(StatusCodes.CONFLICT);
+      expect(await codeOf(refused)).toBe("EMPLOYEE_NOT_INVITED");
+    }
+
+    // Member Type changes on Edit; the sign-in then follows the Projects.
+    const normal = await update(
+      company.cookie,
+      await get(company.cookie, invited.id),
+      {
+        email: `ravi-${suffix}@site.test`,
+        signIn: { canSignIn: true, memberType: "normal" },
+      },
+    );
+    expect(normal.status).toBe(StatusCodes.OK);
+    expect(await json(normal)).toMatchObject({
+      signIn: { memberType: "normal" },
+    });
+
+    // Invited on Edit, without anything to carry it.
+    const plain = await created(company.cookie, labourBody(tower));
+    const unreachable = await update(company.cookie, plain, {
+      signIn: { canSignIn: true, method: "invite" },
+    });
+    expect(unreachable.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await codeOf(unreachable)).toBe("MEMBER_CONTACT_REQUIRED");
+  });
+
+  it("guards the Owner's Employee and the Owner Role (ADR CM-0061 §3, §4)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const ownerEmployee =
+      await prisma.constructionLabourEmployee.findFirstOrThrow({
+        where: { workspaceId: company.workspaceId, deletedAt: null },
+      });
+    const mine = await get(company.cookie, ownerEmployee.id);
+    expect(mine).toMatchObject({
+      isOwner: true,
+      canSignIn: true,
+      signIn: { status: "active", canSetPassword: false },
+      role: { name: "Owner" },
+      department: { name: "Management" },
+    });
+    const ownerRole = mine.role.id;
+
+    // Nobody else picks the Owner Role.
+    const picked = await create(
+      company.cookie,
+      labourBody(tower, { roleId: ownerRole }),
+    );
+    expect(picked.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await json(picked)).toMatchObject({
+      code: "OWNER_ROLE",
+      details: { field: "roleId" },
+    });
+    const someone = await created(company.cookie, labourBody(tower));
+    const moved = await update(company.cookie, someone, { roleId: ownerRole });
+    expect(await codeOf(moved)).toBe("OWNER_ROLE");
+
+    // The Owner edits their own Employee, but keeps the Role and sign-in.
+    // Edit replaces the contact details: the form sends them back.
+    const contact = {
+      email: ownerEmployee.email,
+      mobile: ownerEmployee.mobile,
+    };
+    const edited = await update(company.cookie, mine, {
+      ...contact,
+      projectIds: [tower],
+      wageType: "monthly",
+      wagePerMonth: 5_000_000,
+    });
+    expect(edited.status).toBe(StatusCodes.OK);
+    const after = await json<Employee>(edited);
+    expect(after.projects.map((item) => item.id)).toEqual([tower]);
+    for (const [body, code] of [
+      [{ roleId: ROLES.get(company.cookie) }, "OWNER_EMPLOYEE"],
+      [{ signIn: { canSignIn: false } }, "OWNER_EMPLOYEE"],
+    ] as const) {
+      const refused = await update(company.cookie, after, {
+        ...contact,
+        ...body,
+      });
+      expect(refused.status, JSON.stringify(body)).toBe(StatusCodes.FORBIDDEN);
+      expect(await codeOf(refused)).toBe(code);
+    }
+    const ownerCalls = [
+      deactivateLabour(
+        jsonRequest(`${BASE}/${mine.id}/deactivate`, company.cookie, {}),
+        params(mine.id),
+      ),
+      deleteLabour(
+        jsonRequest(`${BASE}/${mine.id}/delete`, company.cookie, {}),
+        params(mine.id),
+      ),
+      setPassword(
+        jsonRequest(`${BASE}/${mine.id}/password`, company.cookie, {
+          password: "another-pass-1",
+        }),
+        params(mine.id),
+      ),
+    ];
+    for (const refused of await Promise.all(ownerCalls)) {
+      expect(refused.status).toBe(StatusCodes.FORBIDDEN);
+      expect(await codeOf(refused)).toBe("OWNER_EMPLOYEE");
+    }
+
+    // An admin with every Employees cell still cannot touch it.
+    const admin = await memberOn(company, {
+      "masters.labours": ["create", "read", "update", "delete"],
+    });
+    const current = await get(company.cookie, mine.id);
+    const adminCalls = [
+      update(admin.cookie, current, { ...contact, name: "Someone Else" }),
+      activateLabour(
+        jsonRequest(`${BASE}/${mine.id}/activate`, admin.cookie, {}),
+        params(mine.id),
+      ),
+      deactivateLabour(
+        jsonRequest(`${BASE}/${mine.id}/deactivate`, admin.cookie, {}),
+        params(mine.id),
+      ),
+      deleteLabour(
+        jsonRequest(`${BASE}/${mine.id}/delete`, admin.cookie, {}),
+        params(mine.id),
+      ),
+    ];
+    for (const refused of await Promise.all(adminCalls)) {
+      expect(refused.status).toBe(StatusCodes.FORBIDDEN);
+      expect(await codeOf(refused)).toBe("OWNER_EMPLOYEE");
+    }
+    await expect(get(company.cookie, mine.id)).resolves.toMatchObject({
+      name: current.name,
+      isActive: true,
+      canSignIn: true,
+    });
+  });
+
   it("needs every cell of the Role to give a sign-in (403 CANNOT_GRANT)", async () => {
     const company = await ownerWithCompany();
     const { tower } = await fixtures(company);
@@ -822,11 +1045,12 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     );
     expect(refused.status).toBe(StatusCodes.FORBIDDEN);
     expect(await codeOf(refused)).toBe("CANNOT_GRANT");
+    // Only the Owner's and the clerk's own Employees.
     expect(
       await prisma.constructionLabourEmployee.count({
         where: { workspaceId: company.workspaceId },
       }),
-    ).toBe(0);
+    ).toBe(2);
     // Without a sign-in the Role gives no access, so anyone may add them.
     const plain = await create(
       clerk.cookie,
@@ -863,7 +1087,8 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         await listLabours(jsonRequest(`${BASE}?${query}`, company.cookie)),
       );
 
-    expect((await page("")).total).toBe(3);
+    // The Owner's Employee is listed too (ADR CM-0061 §4).
+    expect((await page("")).total).toBe(4);
     expect(
       (await page(`projectId=${tower}`)).items.map((item) => item.name),
     ).toEqual(["Chetan", "Anbu"]);
@@ -879,7 +1104,10 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(first.items).toHaveLength(2);
     expect(first.prevCursor).toBeNull();
     const second = await page(`limit=2&after=${first.nextCursor ?? ""}`);
-    expect(second.items.map((item) => item.name)).toEqual(["Anbu"]);
+    expect(second.items.map((item) => [item.name, item.isOwner])).toEqual([
+      ["Anbu", false],
+      [expect.any(String), true],
+    ]);
     expect(second.nextCursor).toBeNull();
     const back = await page(`limit=2&before=${second.prevCursor ?? ""}`);
     expect(back.items.map((item) => item.id)).toEqual(
@@ -1320,7 +1548,8 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     const list = await json<{ total: number }>(
       await listLabours(jsonRequest(BASE, second.cookie)),
     );
-    expect(list.total).toBe(0);
+    // Only its own Owner's Employee.
+    expect(list.total).toBe(1);
     // Another Company's Project is not found.
     const foreign = await create(second.cookie, labourBody(tower));
     expect(await codeOf(foreign)).toBe("PROJECT_NOT_FOUND");
@@ -1444,7 +1673,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       await prisma.constructionLabourEmployee.count({
         where: { workspaceId: company.workspaceId },
       }),
-    ).toBe(1);
+    ).toBe(2);
 
     sheet.spliceRows(3, 2);
     // Blank working hours are 8.
@@ -1573,7 +1802,8 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         await exportLabours(jsonRequest(`${BASE}/export`, clerk.cookie)),
       )
     ).getWorksheet("Employees");
-    expect(hidden?.rowCount).toBe(3);
+    // Theirs, the Owner's and the clerk's own Employee, under the header.
+    expect(hidden?.rowCount).toBe(5);
     expect(
       hidden?.getRow(2).getCell(headers.indexOf("Wage per Day (₹)") + 1).value,
     ).toBeNull();

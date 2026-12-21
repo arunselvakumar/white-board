@@ -265,9 +265,14 @@ describe("GET /api/construction/labour/employees/{id}/attendance (ADR CM-0051)",
     for (const path of [
       "/api/construction/labour/employees/{id}/attendance",
       "/api/construction/labour/vendors/{id}/attendance",
-      "/api/construction/organization/team-members/{id}/attendance",
     ])
       expect(document.paths[path]).toBeDefined();
+    // Office Staff went with ADR CM-0061.
+    expect(
+      document.paths[
+        "/api/construction/organization/team-members/{id}/attendance"
+      ],
+    ).toBeUndefined();
     expect(
       document.components.schemas["ConstructionPersonAttendanceResponse"],
     ).toBeDefined();
