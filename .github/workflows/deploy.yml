@@ -167,7 +167,7 @@ jobs:
         if: matrix.app != 'marketing'
         run: |
           case "${{ matrix.app }}" in
-            construction-management) origin=https://web.white-board.io ;;
+            construction-management) origin=https://construction-management-peach.vercel.app ;;
             whiteboard) origin=https://app.white-board.io ;;
           esac
           for attempt in 1 2 3 4 5 6; do

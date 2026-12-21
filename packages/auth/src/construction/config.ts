@@ -8,11 +8,8 @@ import { emailOTP, organization } from "better-auth/plugins";
 
 import { allowedPaths } from "../allowed-paths";
 import { createEmailSender, type EmailSender } from "../email/sender";
-import { AUTH_BASE_PATH, appOrigin, trustedOrigins } from "../urls";
-import {
-  CONSTRUCTION_COOKIE_PREFIX,
-  CONSTRUCTION_LOCAL_ORIGIN,
-} from "./constants";
+import { AUTH_BASE_PATH } from "../urls";
+import { CONSTRUCTION_COOKIE_PREFIX } from "./constants";
 import { isConstructionSmsEnabled } from "./features";
 import {
   IMPERSONATION_SEND_CODE_PATH,
@@ -20,6 +17,7 @@ import {
   impersonation,
 } from "./impersonation";
 import { mobileOtp, perMobileOtpLimit } from "./mobile-otp";
+import { constructionOrigin, constructionTrustedOrigins } from "./origin";
 import { clearMustChangePassword, firstPassword } from "./first-password";
 import { createSmsSender, type SmsSender } from "./sms";
 import {
@@ -75,23 +73,6 @@ export function constructionAuthPaths(): readonly string[] {
     : CONSTRUCTION_AUTH_PATHS;
 }
 
-/**
- * The origin links (invites, sign-in callbacks) point at. A preview uses its
- * own branch URL rather than the production domain.
- */
-export function constructionOrigin(): string {
-  const configured = process.env["BETTER_AUTH_URL"];
-  const branch = process.env["VERCEL_BRANCH_URL"];
-  if (
-    (configured == null || configured.length === 0) &&
-    process.env["VERCEL_ENV"] === "preview" &&
-    branch != null &&
-    branch.length > 0
-  )
-    return `https://${branch}`;
-  return appOrigin(CONSTRUCTION_LOCAL_ORIGIN);
-}
-
 function requiredSecret(): string | undefined {
   const secret = process.env["BETTER_AUTH_SECRET"];
   if (secret != null && secret.length > 0) return secret;
@@ -114,7 +95,7 @@ export function createConstructionAuthOptions(
     baseURL: constructionOrigin(),
     basePath: AUTH_BASE_PATH,
     secret: requiredSecret(),
-    trustedOrigins: trustedOrigins(CONSTRUCTION_LOCAL_ORIGIN),
+    trustedOrigins: constructionTrustedOrigins(),
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     telemetry: { enabled: false },
     advanced: { cookiePrefix: CONSTRUCTION_COOKIE_PREFIX },
