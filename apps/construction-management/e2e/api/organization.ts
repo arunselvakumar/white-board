@@ -1,4 +1,5 @@
 import type { ApiClient } from "./ApiClient";
+import { todayInIndia } from "./dates";
 import { PASSWORD, TEMPORARY_PASSWORD, newEmail, unique } from "./session";
 
 const ORGANIZATION = "/api/construction/organization";
@@ -58,7 +59,10 @@ export async function createRole(
 }
 
 export type Member = {
+  /** Their sign-in (Team Member) id: what HRMS, Tasks and the like take. */
   id: string;
+  /** The Employee they are (ADR CM-0061 §1). */
+  employeeId: string;
   name: string;
   email: string | null;
   mobile: string | null;
@@ -69,9 +73,44 @@ export type Member = {
   roleId: string;
 };
 
+const EMPLOYEES = "/api/construction/labour/employees";
+
+type CreatedEmployee = { id: string; signIn: { memberId: string } | null };
+
 /**
- * Adds a User with a password (ADR CM-0030 §6), so they can sign in at once
- * as an active member on `roleId`, on the given Projects.
+ * The Employee fields Add Employee requires, on a monthly wage from a year
+ * ago (ADR CM-0055 §1), so attendance and leave dates are after joining.
+ */
+function employeeBody(input: {
+  name: string;
+  roleId: string;
+  email: string | null;
+  mobile: string | null;
+  projectIds?: string[];
+}) {
+  return {
+    name: input.name,
+    roleId: input.roleId,
+    email: input.email,
+    mobile: input.mobile,
+    joiningDate: todayInIndia(-365),
+    wageType: "monthly",
+    wagePerMonth: 20_000 * 100,
+    overtimeWagePerHour: 0,
+    projectIds: input.projectIds ?? [],
+  };
+}
+
+function memberIdOf(created: CreatedEmployee): string {
+  if (created.signIn == null)
+    throw new Error(`Employee ${created.id} has no sign-in`);
+  return created.signIn.memberId;
+}
+
+/**
+ * Adds an Employee who can sign in with a password (ADR CM-0061 §2), so
+ * they can sign in at once as an active member on `roleId`, on the given
+ * Projects.
  */
 export async function addMember(
   api: ApiClient,
@@ -87,47 +126,49 @@ export async function addMember(
 ): Promise<Member> {
   const name = input.name ?? unique("Member");
   const email = input.email === undefined ? newEmail("member") : input.email;
-  const created = await api.post<{ id: string }>(
-    `${ORGANIZATION}/team-members`,
-    {
+  const mobile = input.mobile ?? null;
+  const created = await api.post<CreatedEmployee>(EMPLOYEES, {
+    ...employeeBody({
       name,
-      email,
-      mobile: input.mobile ?? null,
-      memberType: input.memberType ?? "normal",
       roleId: input.roleId,
-      projectIds: input.projectIds ?? [],
+      email,
+      mobile,
+      projectIds: input.projectIds,
+    }),
+    signIn: {
+      canSignIn: true,
+      method: "password",
       password: TEMPORARY_PASSWORD,
+      memberType: input.memberType ?? "normal",
     },
-  );
+  });
   return {
-    id: created.id,
+    id: memberIdOf(created),
+    employeeId: created.id,
     name,
     email,
-    mobile: input.mobile ?? null,
+    mobile,
     temporaryPassword: TEMPORARY_PASSWORD,
     password: PASSWORD,
     roleId: input.roleId,
   };
 }
 
-/** Invites by email without a password: they join through the emailed link. */
+/**
+ * Adds an Employee invited by email without a password: they join through
+ * the emailed link (ADR CM-0061 §2).
+ */
 export async function inviteMember(
   api: ApiClient,
   input: { roleId: string; name?: string; email?: string },
-): Promise<{ id: string; name: string; email: string }> {
+): Promise<{ id: string; employeeId: string; name: string; email: string }> {
   const name = input.name ?? unique("Invitee");
   const email = input.email ?? newEmail("invitee");
-  const created = await api.post<{ id: string }>(
-    `${ORGANIZATION}/team-members`,
-    {
-      name,
-      email,
-      memberType: "normal",
-      roleId: input.roleId,
-      invite: true,
-    },
-  );
-  return { id: created.id, name, email };
+  const created = await api.post<CreatedEmployee>(EMPLOYEES, {
+    ...employeeBody({ name, roleId: input.roleId, email, mobile: null }),
+    signIn: { canSignIn: true, method: "invite", memberType: "normal" },
+  });
+  return { id: memberIdOf(created), employeeId: created.id, name, email };
 }
 
 /** A Tamil Nadu billing address; the first one becomes the default. */

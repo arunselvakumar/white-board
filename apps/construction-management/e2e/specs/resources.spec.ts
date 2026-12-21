@@ -9,7 +9,7 @@ import { ProjectsPage } from "../pages/ProjectsPage";
 
 resourcesPageTest.describe("Project Teams", () => {
   resourcesPageTest(
-    "should let a member see the Project, when the Owner puts them on its Team Members",
+    "should let an Employee who signs in see the Project, when the Owner adds them on its Teams",
     async ({ resourcesPage, project, newMember }) => {
       const member = await newMember({ roleName: "Site Engineer" });
       const memberPage = await member.page();
@@ -17,13 +17,16 @@ resourcesPageTest.describe("Project Teams", () => {
       await memberProjects.goto();
       await expect(memberProjects.projectCard(project.name)).toHaveCount(0);
 
+      // Their Projects are their sign-in's (ADR CM-0055 §4, CM-0061 §1).
       await resourcesPage.goto();
-      await resourcesPage.editButton("Team Members").click();
-      await resourcesPage.dialog
-        .getByRole("checkbox", { name: new RegExp(member.name) })
-        .check();
-      await resourcesPage.dialog.getByRole("button", { name: /Save/ }).click();
-      await expect(resourcesPage.section("Team Members")).toContainText(
+      await expect(resourcesPage.section("Employees")).toBeVisible();
+      await expect(
+        resourcesPage.currentPage.getByRole("region", {
+          name: /^Team Members/,
+        }),
+      ).toHaveCount(0);
+      await resourcesPage.addEmployees([member.name]);
+      await expect(resourcesPage.section("Employees")).toContainText(
         member.name,
       );
 

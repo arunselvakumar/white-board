@@ -50,8 +50,9 @@ const SERVER_FIELDS: Record<string, keyof Values> = {
 };
 
 /**
- * Transfer ownership: the Owner chooses an active Team Member and enters a
- * code. They become the Owner; you stay as an Admin. Afterwards the app
+ * Transfer ownership: the Owner chooses an active Employee who signs in and
+ * enters a code. They become the Owner, and their Employee takes the Owner
+ * Role; you stay as an Admin (ADR CM-0061 §4). Afterwards the app
  * reloads, since what you may do has changed.
  */
 export function TransferOwnershipDialog({
@@ -102,9 +103,9 @@ export function TransferOwnershipDialog({
           <DialogHeader>
             <DialogTitle>Transfer ownership</DialogTitle>
             <DialogDescription>
-              The Team Member you choose becomes the Owner of {companyName},
-              with every right. You stay in the Company as an Admin. There is
-              one Owner at a time.
+              The Employee you choose becomes the Owner of {companyName}, with
+              every right, and takes the Owner Role. You stay in the Company as
+              an Admin. There is one Owner at a time.
             </DialogDescription>
           </DialogHeader>
 
@@ -116,8 +117,8 @@ export function TransferOwnershipDialog({
               <CandidateSelectSkeleton />
             ) : items.length === 0 ? (
               <p className="text-muted-foreground text-sm">
-                No one can take over yet. The new Owner must be an active Team
-                Member who has joined, not an HRMS Team Member.
+                No one can take over yet. The new Owner must be an active
+                Employee who signs in and has joined, not an HRMS member.
               </p>
             ) : (
               <Controller
@@ -137,7 +138,7 @@ export function TransferOwnershipDialog({
                       aria-required
                       aria-invalid={errors.memberId != null}
                     >
-                      <SelectValue placeholder="Choose a Team Member" />
+                      <SelectValue placeholder="Choose an Employee" />
                     </SelectTrigger>
                     <SelectContent align="start" alignItemWithTrigger={false}>
                       {items.map((item) => (

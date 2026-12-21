@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 
 import { FIXTURES } from "../fixtures";
 import { profilePageTest } from "../helpers/profilePageTest";
-import { StaffPage } from "../pages/StaffPage";
+import { EmployeesPage } from "../pages/EmployeesPage";
 import { emailCodeFor } from "../api/mailpit";
 import { ProfilePage } from "../pages/ProfilePage";
 
@@ -26,9 +26,10 @@ profilePageTest.describe("My Profile", () => {
       );
       await expect(profilePage.photoRegion.getByRole("img")).toBeVisible();
 
-      const staffPage = new StaffPage(page);
-      await staffPage.goto();
-      await expect(staffPage.user("Kavya Raman")).toBeVisible();
+      // My Profile writes to their Employee too (ADR CM-0061 §2).
+      const employeesPage = new EmployeesPage(page);
+      await employeesPage.goto();
+      await expect(employeesPage.row("Kavya Raman")).toBeVisible();
     },
   );
 

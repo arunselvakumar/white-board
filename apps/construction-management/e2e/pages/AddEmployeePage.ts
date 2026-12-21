@@ -2,7 +2,8 @@ import { AppShellPage } from "./AppShellPage";
 
 /**
  * Add Employee: one page of cards, starting on Human Resources → Labour;
- * "Can sign in" is off until turned on (ADR CM-0055).
+ * "Can sign in" is off until turned on, then Set a password or Invite them
+ * (ADR CM-0055, CM-0061).
  */
 export class AddEmployeePage extends AppShellPage {
   public get url() {
@@ -29,10 +30,17 @@ export class AddEmployeePage extends AppShellPage {
     return this.page.getByRole("switch", { name: "Can sign in" });
   }
 
-  public get mobileLoginCheckbox() {
-    return this.page.getByRole("checkbox", {
-      name: /Use mobile number as login/,
-    });
+  public get emailField() {
+    return this.page.getByRole("textbox", { name: "Email" });
+  }
+
+  /** How a new sign-in starts: "Set a password" or "Invite them". */
+  public signInMethod(name: "Set a password" | "Invite them") {
+    return this.page.getByRole("radio", { name });
+  }
+
+  public memberType(name: "Normal" | "HRMS only") {
+    return this.page.getByRole("radio", { name });
   }
 
   public get passwordField() {
@@ -49,9 +57,11 @@ export class AddEmployeePage extends AppShellPage {
     role?: string;
     /** Without +91, as typed. */
     mobile?: string;
+    email?: string;
   }) {
     await this.field("Employee name").fill(input.name);
     if (input.mobile != null) await this.mobileField.fill(input.mobile);
+    if (input.email != null) await this.emailField.fill(input.email);
     if (input.joiningDate != null)
       await this.field("Joining date").fill(input.joiningDate);
     if (input.department != null)
@@ -65,7 +75,14 @@ export class AddEmployeePage extends AppShellPage {
   /** Turns "Can sign in" on and types their first password. */
   public async signIn(password: string) {
     await this.canSignInSwitch.click();
+    await this.signInMethod("Set a password").click();
     await this.passwordField.fill(password);
+  }
+
+  /** Turns "Can sign in" on and invites them by their email. */
+  public async invite() {
+    await this.canSignInSwitch.click();
+    await this.signInMethod("Invite them").click();
   }
 
   public get saveButton() {

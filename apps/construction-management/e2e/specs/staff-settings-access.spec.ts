@@ -14,17 +14,15 @@ import {
   writeControls,
 } from "../helpers/accessTest";
 import { AddEmployeePage } from "../pages/AddEmployeePage";
-import { EditStaffPage } from "../pages/EditStaffPage";
 import { EmployeePage } from "../pages/EmployeePage";
 import { EmployeesPage } from "../pages/EmployeesPage";
-import { StaffPage } from "../pages/StaffPage";
 
 const VENDORS = "/app/staff/vendors";
 const VIEW_ONLY = "Your Role can view this but not change it.";
 
 accessTest.describe("Staff, as the Role allows", () => {
   accessTest(
-    "should show Employees, Vendors and Office Staff without a way to change them, when the Role only grants View",
+    "should show Employees and Vendors without a way to change them, when the Role only grants View",
     async ({ owner, project, newMember, page: ownerPage }) => {
       const employee = await createEmployee(owner.api, {
         projectId: project.id,
@@ -35,7 +33,6 @@ accessTest.describe("Staff, as the Role allows", () => {
         grants: {
           "masters.labours": ["read"],
           "masters.vendors": ["read"],
-          "organization.team_members": ["read"],
         },
       });
       const page = await member.page();
@@ -81,16 +78,12 @@ accessTest.describe("Staff, as the Role allows", () => {
       await expect(writeControls(page)).toHaveCount(0);
       await expectNoAccess(page, `${VENDORS}/new`, "adding Vendors");
 
-      await expectViewOnly(page, new StaffPage(page).url, colleague.name);
-      const staff = new EditStaffPage(page, colleague.id);
-      await staff.goto();
-      await expect(staff.field("Name")).toBeDisabled();
-      await expect(
-        page.getByRole("radio", { name: "Normal staff member" }),
-      ).toBeDisabled();
-      await expect(writeControls(page)).toHaveCount(0);
-      await staff.tab("Role").click();
-      await expect(page.getByRole("combobox", { name: "Role" })).toBeDisabled();
+      // An Employee who signs in reads the same, sign-in and all (ADR CM-0061).
+      const colleaguePage = new EmployeePage(page, colleague.employeeId);
+      await colleaguePage.goto();
+      await expect(colleaguePage.field("Employee name")).toBeDisabled();
+      await expect(colleaguePage.roleSelect).toBeDisabled();
+      await expect(colleaguePage.memberType("Normal")).toBeDisabled();
       await expect(writeControls(page)).toHaveCount(0);
 
       // The same locators find the controls for the Owner.
@@ -111,7 +104,7 @@ accessTest.describe("Staff, as the Role allows", () => {
   );
 
   accessTest(
-    "should offer just the actions granted, when the Role may change Staff records",
+    "should offer just the actions granted, when the Role may change Employees and Vendors",
     async ({ owner, project, newMember }) => {
       const employee = await createEmployee(owner.api, {
         projectId: project.id,
@@ -124,7 +117,6 @@ accessTest.describe("Staff, as the Role allows", () => {
         "masters.labours": ["read", "create", "update"],
         "labour.labour": ["read", "transfer"],
         "masters.vendors": ["read", "delete"],
-        "organization.team_members": ["read", "update"],
       };
       const member = await newMember({
         grants,
@@ -161,18 +153,20 @@ accessTest.describe("Staff, as the Role allows", () => {
       await expect(menuItems).toHaveText(["Delete"]);
       await page.keyboard.press("Escape");
 
-      const staff = new StaffPage(page);
-      await staff.goto();
-      await expect(staff.addUserLink).toHaveCount(0);
-      await staff.button(`Actions for ${colleague.name}`).click();
-      await expect(menuItems).toHaveText(["Edit"]);
-      await staff.menuItem("Edit").click();
-      const edit = new EditStaffPage(page, colleague.id);
-      await expect(edit.saveDetailsButton).toBeVisible();
+      // Only the Owner edits the Owner's Employee, which is never made
+      // Inactive or deleted (ADR CM-0061 §4).
+      await employees.goto();
+      await employees.button(`Actions for ${owner.name}`).click();
+      await expect(menuItems).toHaveText(["Transfer", "Transfer history"]);
+      await page.keyboard.press("Escape");
+
+      // An Employee who signs in gets Set password with Edit.
+      const edit = new EmployeePage(page, colleague.employeeId);
+      await edit.goto();
       await expect(edit.setPasswordButton).toBeVisible();
       await edit.field("Address").fill("Flat 4, Chennai");
-      await edit.saveDetailsButton.click();
-      await expect(edit.status("Saved.")).toBeVisible();
+      await edit.button("Save").click();
+      await expect(page).toHaveURL(/\/app\/staff\/employees$/);
     },
   );
 });

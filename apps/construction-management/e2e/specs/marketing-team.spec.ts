@@ -16,7 +16,7 @@ companyTest.describe("Marketing Team", () => {
       await page.goto("/app/marketing/team");
       await expect(
         page.getByRole("link", { name: "Add Marketing Person" }),
-      ).toHaveAttribute("href", /\/app\/staff\/office-staff\/new\?roleId=/);
+      ).toHaveAttribute("href", /\/app\/staff\/employees\/new\?roleId=/);
       await page
         .getByRole("button", { name: `Set target for ${ravi.name}` })
         .first()

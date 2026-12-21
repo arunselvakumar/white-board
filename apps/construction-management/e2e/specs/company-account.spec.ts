@@ -2,7 +2,7 @@ import { expect } from "@playwright/test";
 
 import { emailCodeFor } from "../api/mailpit";
 import { companyTest } from "../helpers/companyTest";
-import { StaffPage } from "../pages/StaffPage";
+import { EmployeesPage } from "../pages/EmployeesPage";
 import { latestEmailTo } from "../api/mailpit";
 
 companyTest.describe("Company ownership and deletion", () => {
@@ -48,12 +48,13 @@ companyTest.describe("Company ownership and deletion", () => {
       await dialog.getByRole("button", { name: "Transfer ownership" }).click();
       await expect(dialog).toHaveCount(0);
 
-      const users = new StaffPage(page);
-      await users.goto();
-      await expect(users.user(member.name)).toContainText("Owner");
-      await expect(users.user(owner.name)).not.toContainText(
-        /·\s*Owner|Owner ·/,
-      );
+      // The Owner Role moves with ownership; the old Owner's Employee
+      // takes their sign-in's Role (ADR CM-0061 §4).
+      const employees = new EmployeesPage(page);
+      await employees.goto();
+      await expect(employees.row(member.name)).toContainText("Owner");
+      await expect(employees.row(owner.name)).toContainText("Admin");
+      await expect(employees.row(owner.name)).not.toContainText("Owner");
     },
   );
 

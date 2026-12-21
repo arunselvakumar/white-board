@@ -17,6 +17,35 @@ export class EmployeePage extends AppShellPage {
     return this.page.getByRole("tab", { name });
   }
 
+  /** The header line: Role, Projects, sign-in status and Inactive. */
+  public get summary() {
+    return this.page.getByRole("main").getByRole("paragraph").first();
+  }
+
+  public get roleSelect() {
+    return this.page.getByRole("combobox", { name: "Role" });
+  }
+
+  public memberType(name: "Normal" | "HRMS only") {
+    return this.page.getByRole("radio", { name });
+  }
+
+  public get canSignInSwitch() {
+    return this.page.getByRole("switch", { name: "Can sign in" });
+  }
+
+  public get setPasswordButton() {
+    return this.button("Set password");
+  }
+
+  public get shareInviteButton() {
+    return this.button("Share invite link");
+  }
+
+  public get resendInviteButton() {
+    return this.button("Resend invite");
+  }
+
   /** The entries of one day, by its heading ("Today", "Yesterday", a date). */
   public day(name: string) {
     return this.page.getByRole("region", { name });
