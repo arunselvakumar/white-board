@@ -89,6 +89,28 @@ describe("role seed set (ADR CM-0030 §5)", () => {
     expect(seeded.every((role) => role.departmentId == null)).toBe(true);
   });
 
+  it("adds the Owner Role under Management, with no cells (ADR CM-0061 §3)", () => {
+    const withManagement = seedRoles({
+      workspaceId: "company-1",
+      by: "user-1",
+      now: new Date("2026-10-24T00:00:00Z"),
+      departments: [
+        { id: "hr", name: "Human Resources" },
+        { id: "mg", name: "Management" },
+      ],
+    });
+    const owners = withManagement.filter((role) => role.isOwner);
+    expect(owners).toHaveLength(1);
+    expect(owners[0]).toMatchObject({
+      name: "Owner",
+      departmentId: "mg",
+      isSeed: true,
+    });
+    expect(owners[0]?.permissions.toGrants()).toEqual({});
+    // Without Management there is nowhere to put it.
+    expect(seeded.some((role) => role.isOwner)).toBe(false);
+  });
+
   it("gives HRMS Staff the HRMS default set", () => {
     const hrms = seeded.find((role) => role.name === "HRMS Staff");
     expect(hrms?.permissions.equals(hrmsDefaultPermissions())).toBe(true);

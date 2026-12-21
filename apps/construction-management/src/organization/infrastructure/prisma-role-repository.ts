@@ -25,6 +25,7 @@ function toRole(row: Row): Role {
     name: row.name,
     description: row.description,
     isSeed: row.isSeed,
+    isOwner: row.isOwner,
     departmentId: row.departmentId,
     permissions: PermissionSet.fromMasks(masks),
     createdAt: row.createdAt,
@@ -41,6 +42,7 @@ function columns(role: Role) {
     name: role.name,
     description: role.description,
     isSeed: role.isSeed,
+    isOwner: role.isOwner,
     departmentId: role.departmentId,
     updatedAt: role.updatedAt,
     updatedBy: role.updatedBy,
@@ -202,25 +204,5 @@ export class PrismaRoleRepository implements RoleRepository {
       select: { id: true, name: true },
     });
     return new Map(rows.map((row) => [row.id, row.name]));
-  }
-
-  async userCounts(workspaceId: string): Promise<Map<string, number>> {
-    const groups = await this.db.constructionOrganizationTeamMember.groupBy({
-      by: ["roleId"],
-      where: {
-        workspaceId,
-        deletedAt: null,
-        isOwner: false,
-        // An Employee's sign-in counts as the Employee (ADR CM-0055 §2).
-        employee: false,
-        roleId: { not: null },
-      },
-      _count: { _all: true },
-    });
-    return new Map(
-      groups.flatMap((group) =>
-        group.roleId == null ? [] : [[group.roleId, group._count._all]],
-      ),
-    );
   }
 }

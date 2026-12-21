@@ -37,18 +37,15 @@ export type TeamMemberReadModel = {
   /** 0 = Sunday … 6 = Saturday. */
   weeklyHolidays: number[];
   memberType: MemberType;
-  /** An Employee's sign-in (ADR CM-0055 §4), managed from their page. */
-  employee: boolean;
   isOwner: boolean;
   status: TeamMemberStatus;
   projectIds: string[];
   /** The Role's matrix, read-only here; the Owner's is everything. */
   permissions: PermissionGrants;
   /**
-   * Edit User may set a new password (ADR CM-0030 §7): not the Owner, and
-   * either no User yet or a User who belongs to no other Company. A Site
-   * Engineer's sign-in also needs a mobile, the only way they sign in (ADR
-   * CM-0053).
+   * Set password may be used (ADR CM-0030 §7): not the Owner, a mobile or
+   * an email to sign in with (ADR CM-0061 §2), and either no User yet or a
+   * User who belongs to no other Company.
    */
   canSetPassword: boolean;
   /** Their User also belongs to another Company. */
@@ -100,16 +97,13 @@ export function toTeamMemberReadModel(
     workingHoursPerDay: member.salary.workingHoursPerDay,
     weeklyHolidays: [...member.salary.weeklyHolidays],
     memberType: member.memberType,
-    employee: member.employee,
     isOwner: member.isOwner,
     status: member.status,
     projectIds: [...member.projectIds],
     permissions: permissions.toGrants(),
     canSetPassword:
       !member.isOwner &&
-      (member.employee
-        ? details.mobile != null
-        : details.mobile != null || details.email != null) &&
+      (details.mobile != null || details.email != null) &&
       !inOtherCompany,
     inOtherCompany,
     invitePath:

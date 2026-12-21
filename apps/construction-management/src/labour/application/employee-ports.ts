@@ -272,6 +272,8 @@ export type EmployeeRoleLookup = {
   department: { id: string; name: string } | null;
   /** The default Role (seeded), e.g. "Labour". */
   isSeed: boolean;
+  /** The Owner Role: never picked by the import (ADR CM-0061 §3). */
+  isOwner: boolean;
 };
 
 /** Names → ids for the Excel import; every live entry of the Company. */

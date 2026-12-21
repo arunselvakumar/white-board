@@ -350,6 +350,13 @@ export class EmployeeImport {
             "EMPLOYEE_ROLE_AMBIGUOUS",
             "Several Roles have this name. Fill in the Department too.",
           );
+        // Held only by the Owner's Employee (ADR CM-0061 §3).
+        else if (only.isOwner)
+          fail(
+            "role",
+            "OWNER_ROLE",
+            "The Owner Role is only for the Owner. Choose another Role.",
+          );
         else roleId = only.id;
       }
 

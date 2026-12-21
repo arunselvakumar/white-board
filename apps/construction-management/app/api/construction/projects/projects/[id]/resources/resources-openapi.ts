@@ -24,7 +24,6 @@ import {
 import {
   ConstructionProjectsProjectResourceResponseModel,
   ConstructionProjectsProjectResourcesResponseModel,
-  ConstructionProjectsProjectTeamMemberResourceResponseModel,
   ListConstructionProjectsResourceOptionsResponseModel,
   RESOURCE_SEGMENTS,
   SetConstructionProjectsProjectResourcesRequestModel,
@@ -42,7 +41,6 @@ const SESSION_ERRORS = [
 /** Project Resources' models. */
 export const projectResourcesOpenApiComponents: OpenApiComponents = {
   ConstructionProjectsProjectResourceResponseModel,
-  ConstructionProjectsProjectTeamMemberResourceResponseModel,
   ConstructionProjectsProjectResourcesResponseModel,
   ListConstructionProjectsResourceOptionsResponseModel,
   SetConstructionProjectsProjectResourcesRequestModel,
@@ -57,11 +55,6 @@ export const projectResourcesOpenApiComponents: OpenApiComponents = {
 };
 
 const KIND_NOTES: Record<ResourceKind, { label: string; rules: string }> = {
-  team_members: {
-    label: "Team Members",
-    rules:
-      "Written by the organization context: the Owner is on every Project (their id is ignored), and an Employee's sign-in is ignored in ids and expectedIds (it follows the Employee's Projects); 400 HRMS_MEMBER_HAS_NO_PROJECTS, TEAM_MEMBER_NOT_FOUND, TEAM_MEMBER_DECLINED",
-  },
   contractors: {
     label: "Contractors",
     rules:

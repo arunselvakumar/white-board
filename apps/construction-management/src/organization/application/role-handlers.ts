@@ -55,21 +55,17 @@ export class RoleHandlers {
         ? new Map<string, string>()
         : await this.roles.departmentNames(role.workspaceId);
     await this.roles.save(role, { audit });
-    return toRoleReadModel(role, { users: 0, employees: 0 }, departments);
+    return toRoleReadModel(role, { employees: 0 }, departments);
   }
 
   private async view(role: Role): Promise<RoleReadModel> {
-    const [counts, employees, departments] = await Promise.all([
-      this.roles.userCounts(role.workspaceId),
+    const [employees, departments] = await Promise.all([
       this.employees.counts(role.workspaceId),
       this.roles.departmentNames(role.workspaceId),
     ]);
     return toRoleReadModel(
       role,
-      {
-        users: counts.get(role.id) ?? 0,
-        employees: employees.get(role.id) ?? 0,
-      },
+      { employees: employees.get(role.id) ?? 0 },
       departments,
     );
   }
@@ -91,21 +87,17 @@ export class RoleHandlers {
     };
   }
 
-  /** Every live Role, by name, with how many Users and Employees are on each. */
+  /** Every live Role, by name, with how many Employees are on each. */
   async list(workspaceId: string): Promise<RoleReadModel[]> {
-    const [roles, counts, employees, departments] = await Promise.all([
+    const [roles, employees, departments] = await Promise.all([
       this.roles.listAll(workspaceId),
-      this.roles.userCounts(workspaceId),
       this.employees.counts(workspaceId),
       this.roles.departmentNames(workspaceId),
     ]);
     return roles.map((role) =>
       toRoleReadModel(
         role,
-        {
-          users: counts.get(role.id) ?? 0,
-          employees: employees.get(role.id) ?? 0,
-        },
+        { employees: employees.get(role.id) ?? 0 },
         departments,
       ),
     );
@@ -147,7 +139,8 @@ export class RoleHandlers {
   /**
    * Replaces name, description, Department and matrix. Everyone on the
    * Role has the new access from their next request. 409 `STALE_ROLE` when
-   * `updatedAt` is not the stored one; 403 `OWN_ROLE` for the grantor's own
+   * `updatedAt` is not the stored one; 409 `ROLE_OWNER_LOCKED` for the Owner
+   * Role's name, Department or cells; 403 `OWN_ROLE` for the grantor's own
    * Role and `CANNOT_GRANT` for a changed cell they do not hold; 400
    * `ROLE_DEPARTMENT_NOT_FOUND`.
    */
@@ -228,9 +221,9 @@ export class RoleHandlers {
   }
 
   /**
-   * 409 `ROLE_IS_DEFAULT` for a default Role; 409 `ROLE_IN_USE` (details
-   * `{ userCount, employeeCount }`) while Team Members or live Employees
-   * are on it (ADR CM-0055 §2).
+   * 409 `ROLE_IS_DEFAULT` for a default Role (the Owner Role too); 409
+   * `ROLE_IN_USE` (details `{ employeeCount }`) while live Employees are on
+   * it (ADR CM-0055 §2, CM-0061 §1).
    */
   async delete(input: {
     workspaceId: string;
@@ -239,19 +232,13 @@ export class RoleHandlers {
   }): Promise<void> {
     const role = await this.load(input.workspaceId, input.id);
     role.assertDeletable();
-    const [users, employees] = await Promise.all([
-      this.roles.userCounts(input.workspaceId),
-      this.employees.counts(input.workspaceId),
-    ]);
-    const userCount = users.get(role.id) ?? 0;
-    const employeeCount = employees.get(role.id) ?? 0;
-    if (userCount > 0 || employeeCount > 0)
+    const employeeCount =
+      (await this.employees.counts(input.workspaceId)).get(role.id) ?? 0;
+    if (employeeCount > 0)
       throw conflict(
         "ROLE_IN_USE",
-        employeeCount > 0
-          ? "Employees are on this Role. Give them another Role first."
-          : "Staff are on this Role. Give them another Role first.",
-        { userCount, employeeCount },
+        "Employees are on this Role. Give them another Role first.",
+        { employeeCount },
       );
     const before = snapshot(role);
     role.delete(input.by, this.clock());

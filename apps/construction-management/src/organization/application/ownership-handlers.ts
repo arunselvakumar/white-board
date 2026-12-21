@@ -20,9 +20,9 @@ export type ActionCodeCheck = (input: VerifyActionCodeInput) => Promise<void>;
 export const ADMIN_ROLE = "Admin";
 
 /**
- * Writes both Team Members (and a Role made for the old Owner), swaps the
- * `owner` and `member` roles in `@repo/auth`, and records the audit, in
- * one transaction.
+ * Writes both Team Members (and a Role made for the old Owner), moves
+ * their Employees' Roles, swaps the `owner` and `member` roles in
+ * `@repo/auth`, and records the audit, in one transaction.
  */
 export type OwnershipTransferStore = {
   commit(input: {
@@ -30,8 +30,28 @@ export type OwnershipTransferStore = {
     from: TeamMember;
     to: TeamMember;
     newRole: Role | null;
+    /** The Role each membership's Employee moves to (ADR CM-0061 §4). */
+    employeeRoles: readonly { memberId: string; roleId: string }[];
+    by: string;
+    now: Date;
     audits: readonly AuditEvent[];
   }): Promise<void>;
+};
+
+/** The Employee behind a sign-in membership (labour context, ADR CM-0061). */
+export type MembershipEmployee = {
+  id: string;
+  roleId: string;
+  isActive: boolean;
+  projectIds: readonly string[];
+};
+
+/** Reads the live Employees of memberships, by membership id. */
+export type MembershipEmployees = {
+  ofMembers(
+    workspaceId: string,
+    memberIds: readonly string[],
+  ): Promise<ReadonlyMap<string, MembershipEmployee>>;
 };
 
 /** Who the Owner may hand the Company to. */
@@ -62,10 +82,11 @@ function accessRoleName(name: string, taken: ReadonlySet<string>): string {
 }
 
 /**
- * Transfer ownership (CM-907, ADR CM-0021 §10): the Owner hands the
- * Company to an active, joined Normal Team Member after entering a code
- * sent to them. There is one Owner at a time (ADR CM-0002). Routes have
- * checked the caller is the Owner.
+ * Transfer ownership (CM-907, ADR CM-0021 §10, CM-0061 §4): the Owner
+ * hands the Company to an Employee who signs in, is active and has joined
+ * (a Normal member), after entering a code sent to them. There is one
+ * Owner at a time (ADR CM-0002). Routes have checked the caller is the
+ * Owner.
  */
 export class OwnershipHandlers {
   constructor(
@@ -73,10 +94,14 @@ export class OwnershipHandlers {
     private readonly roles: RoleRepository,
     private readonly store: OwnershipTransferStore,
     private readonly codes: ActionCodeCheck,
+    private readonly employees: MembershipEmployees,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
-  /** Active, joined Normal Team Members other than the Owner, by name. */
+  /**
+   * Active, joined Normal members other than the Owner whose Employee is
+   * active, by name.
+   */
   async candidates(workspaceId: string): Promise<OwnershipCandidate[]> {
     const [page, roles] = await Promise.all([
       this.members.list({
@@ -84,13 +109,19 @@ export class OwnershipHandlers {
         limit: 1000,
         status: "active",
         memberType: "normal",
-        includeEmployees: true,
       }),
       this.roles.listAll(workspaceId),
     ]);
+    const joined = page.items.filter(
+      (member) => !member.isOwner && member.userId != null,
+    );
+    const employees = await this.employees.ofMembers(
+      workspaceId,
+      joined.map((member) => member.id),
+    );
     const names = new Map(roles.map((role) => [role.id, role.name]));
-    return page.items
-      .filter((member) => !member.isOwner && member.userId != null)
+    return joined
+      .filter((member) => employees.get(member.id)?.isActive === true)
       .map((member) => ({
         id: member.id,
         name: member.details.name,
@@ -103,9 +134,13 @@ export class OwnershipHandlers {
    * Makes the Team Member `memberId` the Owner. The new Owner gets every
    * right and no Role; the old Owner becomes a member on the Admin Role —
    * or, when the Company has deleted that Role, a Role made for them with
-   * every right (ADR CM-0030). Refusals: 404
-   * `TEAM_MEMBER_NOT_FOUND`, 409 `NEW_OWNER_NOT_ACTIVE` / `OWNER_IS_NORMAL`
-   * / `ALREADY_OWNER`, and the code's own refusals.
+   * every right (ADR CM-0030). In the same transaction the new Owner's
+   * Employee takes the Owner Role and the old Owner's Employee the Role
+   * their membership gets; the old Owner's membership takes their
+   * Employee's Projects (ADR CM-0061 §4). Refusals: 404
+   * `TEAM_MEMBER_NOT_FOUND`, 409 `NEW_OWNER_NOT_ACTIVE` (their Employee is
+   * Inactive too) / `NEW_OWNER_NO_EMPLOYEE` / `OWNER_IS_NORMAL` /
+   * `ALREADY_OWNER`, and the code's own refusals.
    */
   async transfer(input: {
     workspaceId: string;
@@ -126,7 +161,25 @@ export class OwnershipHandlers {
       );
     if (to.id === from.id)
       throw conflict("ALREADY_OWNER", "You are already the Owner.");
+    const employees = await this.employees.ofMembers(input.workspaceId, [
+      from.id,
+      to.id,
+    ]);
+    const toEmployee = employees.get(to.id);
+    if (toEmployee == null)
+      throw conflict(
+        "NEW_OWNER_NO_EMPLOYEE",
+        "Choose an Employee who signs in. This sign-in has no Employee.",
+      );
+    if (!toEmployee.isActive)
+      throw conflict(
+        "NEW_OWNER_NOT_ACTIVE",
+        "Choose an active Employee who has joined the Company.",
+      );
     const roles = await this.roles.listAll(input.workspaceId);
+    const ownerRole = roles.find((role) => role.isOwner);
+    if (ownerRole == null)
+      throw new Error("Every Company has an Owner Role (ADR CM-0061 §3).");
     const adminRole = roles.find(byName(ADMIN_ROLE)) ?? null;
     const fromRole =
       adminRole ??
@@ -150,6 +203,10 @@ export class OwnershipHandlers {
     };
     to.becomeOwner(input.by, now);
     from.stepDownAsOwner(fromRole.id, input.by, now);
+    // No longer on every Project: on their Employee's (ADR CM-0055 §4).
+    const fromEmployee = employees.get(from.id);
+    if (fromEmployee != null)
+      from.assignToProjects(fromEmployee.projectIds, input.by, now);
     await this.codes({
       userId: input.by,
       purpose: "transfer_ownership",
@@ -162,6 +219,12 @@ export class OwnershipHandlers {
       from,
       to,
       newRole: fromRole === adminRole ? null : fromRole,
+      employeeRoles: [
+        { memberId: to.id, roleId: ownerRole.id },
+        { memberId: from.id, roleId: fromRole.id },
+      ],
+      by: input.by,
+      now,
       audits: [
         {
           workspaceId: input.workspaceId,

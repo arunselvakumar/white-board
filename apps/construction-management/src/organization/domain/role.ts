@@ -47,6 +47,13 @@ export type RoleProps = {
   description: string | null;
   /** Copied from `seeds/roles.json` when the Company was created. */
   isSeed: boolean;
+  /**
+   * The Owner Role (ADR CM-0061 §3): one per Company, under Management,
+   * held only by the Owner's Employee. Its name, Department and (empty)
+   * matrix never change and it is never deleted; the Owner's access comes
+   * from being the Owner, not from it.
+   */
+  isOwner: boolean;
   /** The Department the Role is under, or none (ADR CM-0050). */
   departmentId: string | null;
   permissions: PermissionSet;
@@ -77,6 +84,7 @@ export class Role {
     departmentId?: string | null;
     permissions: PermissionSet;
     isSeed?: boolean;
+    isOwner?: boolean;
     by: string;
     now: Date;
   }): Role {
@@ -85,7 +93,8 @@ export class Role {
       workspaceId: input.workspaceId,
       name: cleanName(input.name),
       description: cleanDescription(input.description),
-      isSeed: input.isSeed ?? false,
+      isSeed: input.isSeed ?? input.isOwner ?? false,
+      isOwner: input.isOwner ?? false,
       departmentId: input.departmentId ?? null,
       permissions: input.permissions,
       createdAt: input.now,
@@ -115,6 +124,9 @@ export class Role {
   get isSeed(): boolean {
     return this.props.isSeed;
   }
+  get isOwner(): boolean {
+    return this.props.isOwner;
+  }
   get departmentId(): string | null {
     return this.props.departmentId;
   }
@@ -140,7 +152,9 @@ export class Role {
   /**
    * Replaces the name, description, Department (kept when `departmentId`
    * is left out; `null` takes the Role out of it) and the whole matrix. 400
-   * `ROLE_DEFAULT_NAME_LOCKED` when the name of a default Role changes.
+   * `ROLE_DEFAULT_NAME_LOCKED` when the name of a default Role changes; 409
+   * `ROLE_OWNER_LOCKED` when the Owner Role's name, Department or matrix
+   * would change (only its description may, ADR CM-0061 §3).
    */
   update(input: {
     name: string;
@@ -151,6 +165,18 @@ export class Role {
     now: Date;
   }): void {
     const name = cleanName(input.name);
+    if (
+      this.props.isOwner &&
+      (name !== this.props.name ||
+        (input.departmentId !== undefined &&
+          input.departmentId !== this.props.departmentId) ||
+        !input.permissions.equals(this.props.permissions))
+    )
+      throw new DomainError(
+        "ROLE_OWNER_LOCKED",
+        "The Owner Role keeps its name and Department and has no cells: the Owner can do everything.",
+        { kind: "conflict" },
+      );
     if (this.props.isSeed && name !== this.props.name)
       throw new DomainError(
         "ROLE_DEFAULT_NAME_LOCKED",

@@ -3,8 +3,8 @@ import { DomainError } from "./domain-error";
 
 /**
  * A person's attendance as the Attendance tab shows it (ADR CM-0051): the
- * same shape for an Employee (ADR CM-0055), a Vendor and an Office Staff
- * member, read by each context's own source. Pure: no I/O, no money.
+ * same shape for an Employee (ADR CM-0055) and a Vendor, read by each
+ * context's own source. Pure: no I/O, no money.
  */
 
 /** Best first: a day at two places takes the better of the two. */

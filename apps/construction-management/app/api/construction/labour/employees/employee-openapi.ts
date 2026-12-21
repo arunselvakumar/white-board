@@ -85,7 +85,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: EMPLOYEES_PATH,
     summary:
-      "Add an Employee with a Role, on none, one or many Projects, and a sign-in when Can sign in is on; the opening balance is posted to the ledger. 400 EMPLOYEE_ROLE_NOT_FOUND, GRADE_NOT_FOUND, GRADE_LEVEL_NOT_FOUND, MOBILE_REQUIRED, PASSWORD_REQUIRED; 403 CANNOT_GRANT",
+      "Add an Employee with a Role, on none, one or many Projects, and a sign-in when Can sign in is on; the opening balance is posted to the ledger. 400 EMPLOYEE_ROLE_NOT_FOUND, GRADE_NOT_FOUND, GRADE_LEVEL_NOT_FOUND, MEMBER_CONTACT_REQUIRED, PASSWORD_REQUIRED, MEMBER_EMAIL_REQUIRED, OWNER_ROLE; 403 CANNOT_GRANT",
     tags: LABOUR,
     body: CreateConstructionLabourEmployeeRequestModel,
     successStatus: StatusCodes.CREATED,
@@ -182,7 +182,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/update`,
     summary:
-      "Edit an Employee; a changed opening balance reverses the old entry and posts the new one. Their sign-in follows the Role, name, mobile, email and Projects; Can sign in turns it on or off (409 EMPLOYEE_CHANGED, MOBILE_IN_USE, MOBILE_LOCKED)",
+      "Edit an Employee; a changed opening balance reverses the old entry and posts the new one. Their sign-in follows the Role, name, mobile, email and Projects; Can sign in turns it on or off (400 MEMBER_CONTACT_REQUIRED, PASSWORD_REQUIRED, MEMBER_EMAIL_REQUIRED, OWNER_ROLE; 403 OWNER_EMPLOYEE for the Owner's Employee unless the Owner edits it, and for anyone turning its sign-in off or changing its Role; 409 EMPLOYEE_CHANGED, MOBILE_IN_USE, MOBILE_LOCKED)",
     tags: LABOUR,
     params: EmployeeIdParamsModel,
     body: UpdateConstructionLabourEmployeeRequestModel,
@@ -198,7 +198,8 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
   {
     method: "post",
     path: `${ITEM}/activate`,
-    summary: "Mark an Employee Active",
+    summary:
+      "Mark an Employee Active (403 OWNER_EMPLOYEE for the Owner's Employee unless the Owner acts)",
     tags: LABOUR,
     params: EmployeeIdParamsModel,
     successStatus: StatusCodes.OK,
@@ -210,7 +211,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/deactivate`,
     summary:
-      "Mark an Employee Inactive (they leave attendance pickers; their sign-in stays)",
+      "Mark an Employee Inactive (they leave attendance pickers; their sign-in stays). 403 OWNER_EMPLOYEE for the Owner's Employee",
     tags: LABOUR,
     params: EmployeeIdParamsModel,
     successStatus: StatusCodes.OK,
@@ -222,7 +223,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/delete`,
     summary:
-      "Delete (hide) an Employee and remove their sign-in; 409 EMPLOYEE_HAS_RECORDS once they have attendance or payments",
+      "Delete (hide) an Employee and remove their sign-in; 409 EMPLOYEE_HAS_RECORDS once they have attendance or payments; 403 OWNER_EMPLOYEE for the Owner's Employee",
     tags: LABOUR,
     params: EmployeeIdParamsModel,
     successStatus: StatusCodes.NO_CONTENT,
@@ -248,13 +249,29 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/password`,
     summary:
-      "Set a new temporary password for the Employee's sign-in (409 EMPLOYEE_NO_SIGN_IN; 403 CANNOT_GRANT, OWN_ROLE)",
+      "Set a new temporary password for the Employee's sign-in (409 EMPLOYEE_NO_SIGN_IN; 403 CANNOT_GRANT, OWN_ROLE, OWNER_EMPLOYEE for the Owner's Employee)",
     tags: LABOUR,
     params: EmployeeIdParamsModel,
     body: SetConstructionLabourEmployeePasswordRequestModel,
     successStatus: StatusCodes.OK,
     successDescription: "The Employee",
     successSchema: ConstructionLabourEmployeePasswordResponseModel,
+    errors: [
+      ...ITEM_ERRORS,
+      StatusCodes.CONFLICT,
+      StatusCodes.PAYMENT_REQUIRED,
+    ],
+  },
+  {
+    method: "post",
+    path: `${ITEM}/resend-invite`,
+    summary:
+      "Send the Employee's invitation again with a fresh link (ADR CM-0061 §2); 409 EMPLOYEE_NOT_INVITED unless their sign-in is Joining Pending, MEMBER_EMAIL_REQUIRED when nothing can carry it",
+    tags: LABOUR,
+    params: EmployeeIdParamsModel,
+    successStatus: StatusCodes.OK,
+    successDescription: "The Employee with the new invite link",
+    successSchema: ConstructionLabourEmployeeResponseModel,
     errors: [
       ...ITEM_ERRORS,
       StatusCodes.CONFLICT,

@@ -39,19 +39,6 @@ import {
   GetConstructionOrganizationJoinLinkResponseModel,
   JoinLinkTokenParamsModel,
 } from "@/app/api/construction/organization/join-links/[token]/join-link-models";
-import { AssignConstructionOrganizationTeamMemberProjectsRequestModel } from "@/app/api/construction/organization/team-members/[id]/projects/assign-projects-request-model";
-import { SetConstructionOrganizationTeamMemberPasswordRequestModel } from "@/app/api/construction/organization/team-members/[id]/password/set-password-request-model";
-import { SetConstructionOrganizationTeamMemberRoleRequestModel } from "@/app/api/construction/organization/team-members/[id]/role/set-role-request-model";
-import { RevealConstructionOrganizationTeamMemberIdsResponseModel } from "@/app/api/construction/organization/team-members/[id]/reveal/reveal-response-model";
-import { UpdateConstructionOrganizationTeamMemberRequestModel } from "@/app/api/construction/organization/team-members/[id]/update/update-team-member-request-model";
-import { CreateConstructionOrganizationTeamMemberRequestModel } from "@/app/api/construction/organization/team-members/create-team-member-request-model";
-import { ListConstructionOrganizationTeamMembersRequestModel } from "@/app/api/construction/organization/team-members/list-team-members-request-model";
-import { ListConstructionOrganizationTeamMembersResponseModel } from "@/app/api/construction/organization/team-members/list-team-members-response-model";
-import {
-  ConstructionOrganizationTeamMemberResponseModel,
-  ConstructionOrganizationTeamMemberWithPasswordResponseModel,
-  TeamMemberIdParamsModel,
-} from "@/app/api/construction/organization/team-members/team-member-models";
 import {
   roleOpenApiComponents,
   roleOpenApiOperations,
@@ -269,15 +256,6 @@ export const openApiComponents: OpenApiComponents = {
   ListConstructionOrganizationJoinRequestsResponseModel,
   AcceptConstructionOrganizationJoinRequestResponseModel,
   GetConstructionOrganizationJoinLinkResponseModel,
-  ConstructionOrganizationTeamMemberResponseModel,
-  ConstructionOrganizationTeamMemberWithPasswordResponseModel,
-  ListConstructionOrganizationTeamMembersResponseModel,
-  CreateConstructionOrganizationTeamMemberRequestModel,
-  UpdateConstructionOrganizationTeamMemberRequestModel,
-  SetConstructionOrganizationTeamMemberRoleRequestModel,
-  SetConstructionOrganizationTeamMemberPasswordRequestModel,
-  AssignConstructionOrganizationTeamMemberProjectsRequestModel,
-  RevealConstructionOrganizationTeamMemberIdsResponseModel,
   GetConstructionOrganizationBackdatedEntryPolicyResponseModel,
   UpdateConstructionOrganizationBackdatedEntryPolicyRequestModel,
   UpdateConstructionOrganizationBackdatedEntryPolicyResponseModel,
@@ -406,135 +384,6 @@ openApiOperations.push(
     successDescription: "The Company and who the request is for, masked",
     successSchema: GetConstructionOrganizationJoinLinkResponseModel,
     errors: [StatusCodes.BAD_REQUEST, StatusCodes.NOT_FOUND],
-  },
-);
-
-const TEAM_MEMBERS = "/api/construction/organization/team-members";
-const MEMBER_ERRORS = [
-  ...SESSION_ERRORS,
-  StatusCodes.BAD_REQUEST,
-  StatusCodes.NOT_FOUND,
-  StatusCodes.CONFLICT,
-];
-
-openApiOperations.push(
-  {
-    method: "get",
-    path: TEAM_MEMBERS,
-    summary: "Team Members, newest first (organization.team_members read)",
-    tags: ORGANIZATION,
-    query: ListConstructionOrganizationTeamMembersRequestModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "A page of Team Members",
-    successSchema: ListConstructionOrganizationTeamMembersResponseModel,
-    errors: [...SESSION_ERRORS, StatusCodes.BAD_REQUEST],
-  },
-  {
-    method: "post",
-    path: TEAM_MEMBERS,
-    summary:
-      "Add User: with a Role, then invited (needs an email), given a first password (Active at once; ignored when someone already signs in with that mobile or email), or a record only (ADR CM-0030 §6)",
-    tags: ORGANIZATION,
-    body: CreateConstructionOrganizationTeamMemberRequestModel,
-    successStatus: StatusCodes.CREATED,
-    successDescription:
-      "The new Team Member, and whether the password was ignored",
-    successSchema: ConstructionOrganizationTeamMemberWithPasswordResponseModel,
-    errors: [...MEMBER_ERRORS, StatusCodes.PAYMENT_REQUIRED],
-  },
-  {
-    method: "get",
-    path: `${TEAM_MEMBERS}/{id}`,
-    summary: "One Team Member",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "The Team Member",
-    successSchema: ConstructionOrganizationTeamMemberResponseModel,
-    errors: [...SESSION_ERRORS, StatusCodes.NOT_FOUND],
-  },
-  {
-    method: "post",
-    path: `${TEAM_MEMBERS}/{id}/update`,
-    summary: "Edit a Team Member's details and Member Type",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    body: UpdateConstructionOrganizationTeamMemberRequestModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "The Team Member",
-    successSchema: ConstructionOrganizationTeamMemberResponseModel,
-    errors: [...MEMBER_ERRORS, StatusCodes.PAYMENT_REQUIRED],
-  },
-  {
-    method: "put",
-    path: `${TEAM_MEMBERS}/{id}/role`,
-    summary:
-      "Give a Team Member another Role (409 OWNER_HAS_NO_ROLE; 403 OWN_ROLE, CANNOT_GRANT)",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    body: SetConstructionOrganizationTeamMemberRoleRequestModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "The Team Member",
-    successSchema: ConstructionOrganizationTeamMemberResponseModel,
-    errors: MEMBER_ERRORS,
-  },
-  {
-    method: "post",
-    path: `${TEAM_MEMBERS}/{id}/password`,
-    summary:
-      "Set a new password, to be changed at next sign-in: makes the account for a member without a User, or resets one no other Company relies on (409 USER_IN_OTHER_COMPANY, OWNER_PASSWORD)",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    body: SetConstructionOrganizationTeamMemberPasswordRequestModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "The Team Member, and whether the password was ignored",
-    successSchema: ConstructionOrganizationTeamMemberWithPasswordResponseModel,
-    errors: MEMBER_ERRORS,
-  },
-  {
-    method: "post",
-    path: `${TEAM_MEMBERS}/{id}/projects`,
-    summary: "Replace the Projects a Team Member works on",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    body: AssignConstructionOrganizationTeamMemberProjectsRequestModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "The Team Member",
-    successSchema: ConstructionOrganizationTeamMemberResponseModel,
-    errors: MEMBER_ERRORS,
-  },
-  {
-    method: "post",
-    path: `${TEAM_MEMBERS}/{id}/resend-invite`,
-    summary:
-      "Send a new invite link (also reopens a declined request); needs an email while SMS is off",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "The Team Member with a new link",
-    successSchema: ConstructionOrganizationTeamMemberResponseModel,
-    errors: MEMBER_ERRORS,
-  },
-  {
-    method: "post",
-    path: `${TEAM_MEMBERS}/{id}/remove`,
-    summary: "Remove a Team Member and end their membership",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    successStatus: StatusCodes.NO_CONTENT,
-    successDescription: "Removed",
-    errors: MEMBER_ERRORS,
-  },
-  {
-    method: "post",
-    path: `${TEAM_MEMBERS}/{id}/reveal`,
-    summary: "Reveal a Team Member's Aadhaar and PAN (Owner only, logged)",
-    tags: ORGANIZATION,
-    params: TeamMemberIdParamsModel,
-    successStatus: StatusCodes.OK,
-    successDescription: "Full identifiers",
-    successSchema: RevealConstructionOrganizationTeamMemberIdsResponseModel,
-    errors: [...SESSION_ERRORS, StatusCodes.NOT_FOUND],
   },
 );
 

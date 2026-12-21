@@ -79,8 +79,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
         weeklyHolidays: row.weeklyHolidays,
       }),
       memberType: row.memberType,
-      // Every live member is an Employee's sign-in (ADR CM-0061).
-      employee: true,
       isOwner: row.isOwner,
       status: row.status,
       projectIds: row.projects.map((project) => project.projectId).sort(),
@@ -188,37 +186,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
     const rows = await this.db.constructionOrganizationTeamMember.findMany({
       where: { workspaceId, id: { in: [...new Set(ids)] }, deletedAt: null },
       include: INCLUDE,
-    });
-    return rows.map((row) => this.toDomain(row));
-  }
-
-  async listForProject(
-    workspaceId: string,
-    projectId: string,
-  ): Promise<TeamMember[]> {
-    const rows = await this.db.constructionOrganizationTeamMember.findMany({
-      where: {
-        workspaceId,
-        deletedAt: null,
-        OR: [{ isOwner: true }, { projects: { some: { projectId } } }],
-      },
-      include: INCLUDE,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
-    });
-    return rows.map((row) => this.toDomain(row));
-  }
-
-  async listAssignable(workspaceId: string): Promise<TeamMember[]> {
-    const rows = await this.db.constructionOrganizationTeamMember.findMany({
-      where: {
-        workspaceId,
-        deletedAt: null,
-        isOwner: false,
-        memberType: "normal",
-        status: { in: ["joining_pending", "active"] },
-      },
-      include: INCLUDE,
-      orderBy: [{ name: "asc" }, { id: "asc" }],
     });
     return rows.map((row) => this.toDomain(row));
   }

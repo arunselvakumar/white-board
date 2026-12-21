@@ -8,6 +8,7 @@ import {
 import {
   DomainError,
   conflict,
+  forbidden,
   notFound,
 } from "@/src/shared-kernel/domain-error";
 import { newId } from "@/src/shared-kernel/ids";
@@ -127,6 +128,30 @@ export function employeeRoleNotFound(): DomainError {
   );
 }
 
+/**
+ * 400 `OWNER_ROLE` on the Role field: the Owner Role is held only by the
+ * Owner's Employee and moves only by ownership transfer (ADR CM-0061 §3).
+ */
+export function ownerRoleRefused(): DomainError {
+  return new DomainError(
+    "OWNER_ROLE",
+    "The Owner Role is only for the Owner. Choose another Role.",
+    { details: { field: "roleId" } },
+  );
+}
+
+/** 403 `OWNER_EMPLOYEE`: what nobody, or nobody but the Owner, may do to the Owner's Employee (ADR CM-0061 §4). */
+export function ownerEmployeeRefused(
+  message = "Only the Owner edits the Owner's Employee.",
+): DomainError {
+  return forbidden("OWNER_EMPLOYEE", message);
+}
+
+/** The caller is the Company's Owner; seeds and tests that pass no caller act as the Owner. */
+function actsAsOwner(actor: MemberAccess | undefined): boolean {
+  return actor == null || actor.role === "owner";
+}
+
 /** 400 `GRADE_NOT_FOUND` on the Grade field (ADR CM-0056). */
 export function employeeGradeNotFound(): DomainError {
   return new DomainError(
@@ -230,10 +255,40 @@ export class EmployeeHandlers {
   }
 
   /**
+   * Whether this is the Owner's Employee: on the Owner Role (ADR CM-0061
+   * §4). A deleted Role is not the Owner's.
+   */
+  async isOwnersEmployee(
+    employee: Pick<Employee, "workspaceId" | "details">,
+  ): Promise<boolean> {
+    const { roleId } = employee.details;
+    const roles = await this.directories.roles.find(employee.workspaceId, [
+      roleId,
+    ]);
+    return roles.get(roleId)?.isOwner === true;
+  }
+
+  /**
+   * 403 `OWNER_EMPLOYEE` unless the caller is the Owner, for the Owner's
+   * Employee (ADR CM-0061 §4); `always` refuses the Owner too (delete,
+   * Inactive, sign-in off). Other Employees pass.
+   */
+  async assertMayChange(
+    employee: Pick<Employee, "workspaceId" | "details">,
+    actor: MemberAccess | undefined,
+    always?: string,
+  ): Promise<void> {
+    if (always == null && actsAsOwner(actor)) return;
+    if (!(await this.isOwnersEmployee(employee))) return;
+    throw ownerEmployeeRefused(always);
+  }
+
+  /**
    * Projects must be live; a category live and enabled when newly chosen;
    * the Role live in the Company when newly chosen (400
-   * `EMPLOYEE_ROLE_NOT_FOUND`); a Grade live and the Level one of its own
-   * when either is newly chosen.
+   * `EMPLOYEE_ROLE_NOT_FOUND`) and never the Owner Role (400 `OWNER_ROLE`);
+   * the Owner's Employee keeps the Owner Role (403 `OWNER_EMPLOYEE`); a
+   * Grade live and the Level one of its own when either is newly chosen.
    */
   async assertReferences(
     workspaceId: string,
@@ -263,10 +318,17 @@ export class EmployeeHandlers {
         throw employeeGradeLevelNotFound();
     }
     if (refs.roleId != null && refs.roleId !== previous?.roleId) {
-      const roles = await this.directories.roles.find(workspaceId, [
-        refs.roleId,
-      ]);
-      if (!roles.has(refs.roleId)) throw employeeRoleNotFound();
+      const roles = await this.directories.roles.find(
+        workspaceId,
+        previous == null ? [refs.roleId] : [refs.roleId, previous.roleId],
+      );
+      const role = roles.get(refs.roleId);
+      if (role == null) throw employeeRoleNotFound();
+      if (previous != null && roles.get(previous.roleId)?.isOwner === true)
+        throw ownerEmployeeRefused(
+          "The Owner's Employee keeps the Owner Role. Transfer ownership to move it.",
+        );
+      if (role.isOwner) throw ownerRoleRefused();
     }
     if (refs.projectIds != null && refs.projectIds.length > 0) {
       const projects = await this.directories.projects.find(
@@ -425,16 +487,21 @@ export class EmployeeHandlers {
 
   /**
    * Edit Employee. 409 `EMPLOYEE_CHANGED` when someone saved since
-   * `expectedUpdatedAt`. `beforeWrite` runs once every check has passed.
+   * `expectedUpdatedAt`; 403 `OWNER_EMPLOYEE` for the Owner's Employee
+   * unless `actor` is the Owner. `beforeWrite` runs once every check has
+   * passed.
    */
   async update(input: {
     workspaceId: string;
     id: string;
     employee: UpdateEmployeeInput;
     by: string;
+    /** Who edits; the Owner when left out (seeds, tests). */
+    actor?: MemberAccess;
     beforeWrite?: BeforeEmployeeWrite;
   }): Promise<EmployeeReadModel> {
     const employee = await this.load(input.workspaceId, input.id);
+    await this.assertMayChange(employee, input.actor);
     const patch = input.employee;
     if (employee.updatedAt.getTime() !== patch.expectedUpdatedAt.getTime())
       throw employeeChanged();
@@ -615,13 +682,25 @@ export class EmployeeHandlers {
       );
   }
 
+  /**
+   * Active or Inactive. 403 `OWNER_EMPLOYEE` for the Owner's Employee:
+   * nobody makes it Inactive, and only the Owner touches it (ADR CM-0061
+   * §4).
+   */
   async setActive(input: {
     workspaceId: string;
     id: string;
     active: boolean;
     by: string;
+    /** Who acts; the Owner when left out (seeds, tests). */
+    actor?: MemberAccess;
   }): Promise<EmployeeReadModel> {
     const employee = await this.load(input.workspaceId, input.id);
+    await this.assertMayChange(
+      employee,
+      input.actor,
+      input.active ? undefined : "The Owner's Employee is always Active.",
+    );
     if (employee.isActive !== input.active) {
       const now = this.clock();
       if (input.active) employee.activate(input.by, now);
@@ -649,7 +728,8 @@ export class EmployeeHandlers {
    * Hide = delete (`modules/08` decisions): a tombstone, refused while any
    * attendance or wage payment exists (409 `EMPLOYEE_HAS_RECORDS`). The
    * opening entry is reversed. Returns the sign-in membership they had,
-   * for the caller to remove.
+   * for the caller to remove. 403 `OWNER_EMPLOYEE` for the Owner's
+   * Employee, which is never deleted (ADR CM-0061 §4).
    */
   async delete(input: {
     workspaceId: string;
@@ -657,6 +737,11 @@ export class EmployeeHandlers {
     by: string;
   }): Promise<{ teamMemberId: string | null }> {
     const employee = await this.load(input.workspaceId, input.id);
+    await this.assertMayChange(
+      employee,
+      undefined,
+      "The Owner's Employee cannot be deleted.",
+    );
     const name = employee.details.name;
     const before = employeeSnapshot(employee);
     employee.delete(input.by, this.clock());

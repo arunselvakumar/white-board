@@ -7,7 +7,7 @@ import {
   EmployeeIdParamsModel,
   toEmployeeResponse,
 } from "../../employee-models";
-import { employee, employeeSignIns } from "../../handlers";
+import { employeeSignIns } from "../../handlers";
 
 export const dynamic = "force-dynamic";
 
@@ -25,18 +25,14 @@ export async function POST(
     const { id } = parseOrThrow(
       EmployeeIdParamsModel.safeParse(await context.params),
     );
-    const updated = await employee.employees.setActive({
+    const updated = await employeeSignIns.setActive({
       workspaceId: session.workspaceId,
       id,
       active: false,
       by: session.userId,
+      actor: session.access,
     });
-    return Response.json(
-      toEmployeeResponse(
-        await employeeSignIns.withSignIn(session.workspaceId, updated),
-        session.access,
-      ),
-    );
+    return Response.json(toEmployeeResponse(updated, session.access));
   } catch (error) {
     return mapError(error);
   }

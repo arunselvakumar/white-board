@@ -566,6 +566,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
             id: true,
             name: true,
             isSeed: true,
+            isOwner: true,
             department: { select: { id: true, name: true, deletedAt: true } },
           },
           orderBy: { name: "asc" },
@@ -593,6 +594,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         id: row.id,
         name: row.name,
         isSeed: row.isSeed,
+        isOwner: row.isOwner,
         department:
           row.department != null && row.department.deletedAt == null
             ? { id: row.department.id, name: row.department.name }

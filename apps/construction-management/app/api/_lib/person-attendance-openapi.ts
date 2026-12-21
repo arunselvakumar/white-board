@@ -55,10 +55,4 @@ export const personAttendanceOpenApiOperations: OpenApiOperation[] = [
     "Construction · Labour",
     "Vendors Read; headcount and head-days, at Projects the viewer may open.",
   ),
-  operation(
-    "/api/construction/organization/team-members/{id}/attendance",
-    "An Office Staff member",
-    "Construction · Organization",
-    "Office Staff Read and HRMS Attendance Read; the HRMS day status and hours by branch.",
-  ),
 ];

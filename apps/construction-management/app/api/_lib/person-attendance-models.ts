@@ -79,7 +79,7 @@ const day = z.object({
 export const ConstructionPersonAttendanceResponseModel = z.object({
   /** What a day's shade measures: hours, or a Vendor's head-days. */
   measure: z.enum(["hours", "head_days"]),
-  /** Absences are recorded (Labours, Office Staff); the Check-In log and a Vendor's headcount have none. */
+  /** Absences are recorded (Employees); the Check-In log and a Vendor's headcount have none. */
   recordsAbsence: z.boolean(),
   /** The Company's IANA time zone. */
   timeZone: z.string(),

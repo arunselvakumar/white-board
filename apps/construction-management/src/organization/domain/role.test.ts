@@ -200,6 +200,64 @@ describe("Role", () => {
     );
     expect(seeded.deletedAt).toBeNull();
   });
+
+  it("keeps the Owner Role's name, Department and empty matrix (ADR CM-0061 §3)", () => {
+    const owner = Role.create({
+      id: "r-owner",
+      workspaceId: "company-1",
+      name: "Owner",
+      departmentId: "d-management",
+      permissions: PermissionSet.empty(),
+      isOwner: true,
+      by: "user-1",
+      now: NOW,
+    });
+    expect(owner).toMatchObject({ isOwner: true, isSeed: true });
+    const locked = expect.objectContaining({
+      code: "ROLE_OWNER_LOCKED",
+      kind: "conflict",
+    }) as Error;
+    const edit = (changes: {
+      name?: string;
+      departmentId?: string | null;
+      permissions?: PermissionSet;
+    }) => {
+      owner.update({
+        name: changes.name ?? "Owner",
+        departmentId: changes.departmentId,
+        permissions: changes.permissions ?? PermissionSet.empty(),
+        by: "user-1",
+        now: NOW,
+      });
+    };
+    expect(() => {
+      edit({ name: "Proprietor" });
+    }).toThrow(locked);
+    expect(() => {
+      edit({ departmentId: null });
+    }).toThrow(locked);
+    expect(() => {
+      edit({ departmentId: "d-hr" });
+    }).toThrow(locked);
+    expect(() => {
+      edit({ permissions: attendance });
+    }).toThrow(locked);
+    // Its description may change; the Department left out stays.
+    owner.update({
+      name: "Owner",
+      description: "Runs the Company",
+      permissions: PermissionSet.empty(),
+      by: "user-1",
+      now: NOW,
+    });
+    expect(owner).toMatchObject({
+      description: "Runs the Company",
+      departmentId: "d-management",
+    });
+    expect(() => {
+      owner.delete("user-1", NOW);
+    }).toThrow(expect.objectContaining({ code: "ROLE_IS_DEFAULT" }) as Error);
+  });
 });
 
 describe("copyName", () => {

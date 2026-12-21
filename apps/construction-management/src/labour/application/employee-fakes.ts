@@ -338,6 +338,8 @@ export function fakeDirectories(input: {
   projects?: string[];
   labourCategories?: string[];
   roles?: string[];
+  /** The Owner Role among `roles` (ADR CM-0061 §3). */
+  ownerRole?: string;
   disabled?: string[];
   /** Level ids by Grade id. */
   grades?: Record<string, string[]>;
@@ -370,7 +372,15 @@ export function fakeDirectories(input: {
           new Map(
             wanted
               .filter((id) => (input.roles ?? [ROLE]).includes(id))
-              .map((id) => [id, { id, name: id, department: null }]),
+              .map((id) => [
+                id,
+                {
+                  id,
+                  name: id,
+                  department: null,
+                  isOwner: id === input.ownerRole,
+                },
+              ]),
           ),
         ),
     },

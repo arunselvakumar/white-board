@@ -42,15 +42,34 @@ const LOOKUPS: EmployeeLookups = {
         { id: "g8", name: "G8", levels: [] },
       ],
       roles: [
-        { id: "r-labour", name: "Labour", department: HR, isSeed: true },
+        {
+          id: "r-labour",
+          name: "Labour",
+          department: HR,
+          isSeed: true,
+          isOwner: false,
+        },
         {
           id: "r-engineer",
           name: "Site Engineer",
           department: HR,
           isSeed: true,
+          isOwner: false,
         },
-        { id: "r-lead", name: "Lead", department: HR, isSeed: false },
-        { id: "r-lead-site", name: "Lead", department: SITE, isSeed: false },
+        {
+          id: "r-lead",
+          name: "Lead",
+          department: HR,
+          isSeed: false,
+          isOwner: false,
+        },
+        {
+          id: "r-lead-site",
+          name: "Lead",
+          department: SITE,
+          isSeed: false,
+          isOwner: false,
+        },
       ],
     }),
 };

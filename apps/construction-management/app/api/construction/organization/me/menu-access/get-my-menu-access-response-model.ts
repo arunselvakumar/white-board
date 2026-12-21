@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { PermissionGrantsModel } from "../../team-members/team-member-models";
+import { PermissionGrantsModel } from "../../roles/role-models";
 
 /** What the caller's Role opens, for the menus (ADR CM-0059). */
 export const GetConstructionOrganizationMyMenuAccessResponseModel = z.object({

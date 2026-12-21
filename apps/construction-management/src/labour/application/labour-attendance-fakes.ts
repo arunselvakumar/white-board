@@ -370,7 +370,7 @@ export class FakeLabourBackdatedGuard implements LabourAttendanceBackdatedGuard 
 
 /**
  * A directory over a fixed id → name table (Projects, categories, Roles).
- * A Role found here has no Department.
+ * A Role found here has no Department and is not the Owner Role.
  */
 export function fakeDirectory(names: Record<string, string>) {
   return {
@@ -386,6 +386,7 @@ export function fakeDirectory(names: Record<string, string>) {
                 name: names[id] ?? "",
                 disabled: false,
                 department: null,
+                isOwner: false,
               },
             ]),
         ),
