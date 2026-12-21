@@ -45,9 +45,15 @@ describe("Transfer ownership (CM-907)", () => {
     expect(refused.status).toBe(StatusCodes.FORBIDDEN);
   });
 
-  it("lists active, joined Normal Team Members other than the Owner", async () => {
+  it("lists the active, joined Employees who sign in, other than the Owner (ADR CM-0061 §4)", async () => {
     const owner = await ownerWithCompany();
     const member = await memberWith(owner, {});
+    // An Inactive Employee is not offered.
+    const inactive = await memberWith(owner, {});
+    await prisma.constructionLabourEmployee.update({
+      where: { id: inactive.employeeId },
+      data: { isActive: false },
+    });
     const response = await candidates(
       jsonRequest(`${BASE}/candidates`, owner.cookie),
     );
@@ -99,6 +105,23 @@ describe("Transfer ownership (CM-907)", () => {
     expect(oldOwner.isOwner).toBe(false);
     expect(oldOwner.role).toMatchObject({ name: "Admin", isSeed: true });
 
+    // The Owner Role moves with the Company; the old Owner's Employee takes
+    // the Role their sign-in got (ADR CM-0061 §4).
+    const employeeOf = (teamMemberId: string) =>
+      prisma.constructionLabourEmployee.findFirstOrThrow({
+        where: { teamMemberId, deletedAt: null },
+        select: { roleId: true },
+      });
+    const ownerRole = await prisma.constructionOrganizationRole.findFirstOrThrow(
+      { where: { workspaceId: owner.workspaceId, isOwner: true } },
+    );
+    await expect(employeeOf(member.memberId)).resolves.toEqual({
+      roleId: ownerRole.id,
+    });
+    await expect(employeeOf(oldOwner.id)).resolves.toEqual({
+      roleId: oldOwner.roleId,
+    });
+
     const audit =
       await prisma.constructionOrganizationAuditEvent.findFirstOrThrow({
         where: {
@@ -143,8 +166,34 @@ describe("Transfer ownership (CM-907)", () => {
       (item) => item.id === oldOwner.roleId,
     );
     expect(made?.name).toMatch(/'s access$/);
-    expect(made?.userCount).toBe(1);
+    // The old Owner's Employee is on it.
+    expect(made?.employeeCount).toBe(1);
     expect(Object.keys(made?.permissions ?? {})).toHaveLength(MENUS.length);
+  });
+
+  it("refuses a sign-in without an Employee, or with an Inactive one", async () => {
+    const owner = await ownerWithCompany();
+    const member = await memberWith(owner, {});
+    const code = await codeFor(owner, "transfer_ownership");
+    await prisma.constructionLabourEmployee.update({
+      where: { id: member.employeeId },
+      data: { isActive: false },
+    });
+    const inactive = await transferTo(owner.cookie, member.memberId, code);
+    expect(inactive.status).toBe(StatusCodes.CONFLICT);
+    expect(await inactive.json()).toMatchObject({
+      code: "NEW_OWNER_NOT_ACTIVE",
+    });
+    await prisma.constructionLabourEmployee.update({
+      where: { id: member.employeeId },
+      data: { deletedAt: new Date(), teamMemberId: null },
+    });
+    const missing = await transferTo(owner.cookie, member.memberId, code);
+    expect(missing.status).toBe(StatusCodes.CONFLICT);
+    expect(await missing.json()).toMatchObject({
+      code: "NEW_OWNER_NO_EMPLOYEE",
+    });
+    await expect(role(owner.workspaceId, owner.userId)).resolves.toBe("owner");
   });
 
   it("refuses a Team Member who has not joined", async () => {

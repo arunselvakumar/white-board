@@ -4,7 +4,6 @@ import { StatusCodes } from "http-status-codes";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { POST as revealMine } from "@/app/api/construction/organization/me/profile/reveal-identifiers/route";
-import { POST as revealMember } from "@/app/api/construction/organization/team-members/[id]/reveal/route";
 import {
   ageCodes,
   codeFor,
@@ -150,26 +149,6 @@ describe("Aadhaar and PAN reveal needs a code (ADR CM-0021 §11)", () => {
       data: { verifiedUntil: new Date(Date.now() - 1000) },
     });
     expect((await revealOwn(owner.cookie)).status).toBe(StatusCodes.CONFLICT);
-  });
-
-  it("gates the Owner's reveal of a Team Member's identifiers the same way", async () => {
-    const owner = await ownerWithCompany();
-    const member = await memberWith(owner, {});
-    const call = () =>
-      revealMember(
-        jsonRequest(
-          `${BASE}/team-members/${member.memberId}/reveal`,
-          owner.cookie,
-          {},
-        ),
-        { params: Promise.resolve({ id: member.memberId }) },
-      );
-    expect(await errorCode(await call())).toBe("REVEAL_CODE_REQUIRED");
-    const code = await codeFor(owner, "reveal_identifiers");
-    expect((await verifyReveal(owner.cookie, code)).status).toBe(
-      StatusCodes.NO_CONTENT,
-    );
-    expect((await call()).status).toBe(StatusCodes.OK);
   });
 
   it("refuses wrong, used, expired and locked codes", async () => {

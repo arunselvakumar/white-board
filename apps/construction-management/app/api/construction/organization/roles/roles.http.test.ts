@@ -27,9 +27,9 @@ type Role = {
   name: string;
   description: string | null;
   isSeed: boolean;
+  isOwner: boolean;
   department: { id: string; name: string } | null;
   permissions: Record<string, string[]>;
-  userCount: number;
   employeeCount: number;
   createdAt: string;
   updatedAt: string;
@@ -87,7 +87,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(response.status).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("lists the ten seed Roles by name, with how many Users are on each", async () => {
+  it("lists the seed Roles and the Owner Role by name, with how many Employees are on each (ADR CM-0061)", async () => {
     const owner = await ownerWithCompany();
     await memberWith(owner, {});
     const roles = await list(owner.cookie);
@@ -99,6 +99,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
         "HRMS Staff",
         "Labour",
         "Marketing",
+        "Owner",
         "Project Manager",
         "Quality Control",
         "Site Engineer",
@@ -107,10 +108,22 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
         "Vendor",
       ].sort(),
     );
-    expect(seeds.every((role) => role.userCount === 0)).toBe(true);
-    // memberWith made a Role for its member.
+    // The Owner's Employee is on the Owner Role, under Management.
+    expect(
+      seeds.map((role) => [role.name, role.employeeCount, role.isOwner]),
+    ).toContainEqual(["Owner", 1, true]);
+    expect(
+      seeds
+        .filter((role) => !role.isOwner)
+        .every((role) => role.employeeCount === 0 && !role.isOwner),
+    ).toBe(true);
+    expect(seeds.find((role) => role.isOwner)).toMatchObject({
+      department: { name: "Management" },
+      permissions: {},
+    });
+    // memberWith made a Role for its member, an Employee who signs in.
     expect(roles.filter((role) => !role.isSeed)).toEqual([
-      expect.objectContaining({ userCount: 1 }),
+      expect.objectContaining({ employeeCount: 1, isOwner: false }),
     ]);
     const admin = roles.find((role) => role.name === "Admin");
     expect(admin?.permissions["organization.roles"]).toEqual([
@@ -145,7 +158,8 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
       name: "Billing Clerk",
       description: "Raises bills",
       isSeed: false,
-      userCount: 0,
+      isOwner: false,
+      employeeCount: 0,
       permissions: { "projects.project": ["read"] },
     });
 
@@ -175,7 +189,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(copy).toMatchObject({
       name: "Billing Clerk II (copy)",
       isSeed: false,
-      userCount: 0,
+      employeeCount: 0,
       permissions: saved.permissions,
     });
     const second = await duplicateRole(
@@ -249,10 +263,12 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(unknownMenu.status).toBe(StatusCodes.BAD_REQUEST);
   });
 
-  it("will not delete a Role with Users on it", async () => {
+  it("will not delete a Role with an Employee who signs in on it", async () => {
     const owner = await ownerWithCompany();
     await memberWith(owner, {});
-    const held = (await list(owner.cookie)).find((role) => role.userCount > 0);
+    const held = (await list(owner.cookie)).find(
+      (role) => role.employeeCount > 0 && !role.isSeed,
+    );
     const response = await deleteRole(
       jsonRequest(`${BASE}/${held?.id ?? ""}/delete`, owner.cookie, {}),
       params(held?.id ?? ""),
@@ -260,7 +276,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(response.status).toBe(StatusCodes.CONFLICT);
     expect(await json(response)).toMatchObject({
       code: "ROLE_IN_USE",
-      details: { userCount: 1, employeeCount: 0 },
+      details: { employeeCount: 1 },
     });
   });
 
@@ -278,7 +294,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     const listed = (await list(owner.cookie)).find(
       (role) => role.id === foreman.id,
     );
-    expect(listed).toMatchObject({ userCount: 0, employeeCount: 1 });
+    expect(listed).toMatchObject({ employeeCount: 1 });
     const refused = await deleteRole(
       jsonRequest(`${BASE}/${foreman.id}/delete`, owner.cookie, {}),
       params(foreman.id),
@@ -286,7 +302,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(refused.status).toBe(StatusCodes.CONFLICT);
     expect(await json(refused)).toMatchObject({
       code: "ROLE_IN_USE",
-      details: { userCount: 0, employeeCount: 1 },
+      details: { employeeCount: 1 },
     });
 
     // A deleted Employee no longer holds it.
@@ -307,7 +323,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
       (role) => role.name === "Marketing",
     );
     if (marketing == null) throw new Error("No Marketing Role");
-    expect(marketing).toMatchObject({ isSeed: true, userCount: 0 });
+    expect(marketing).toMatchObject({ isSeed: true, employeeCount: 0 });
     expect(marketing.permissions).toEqual({
       "marketing.dashboard": ["read"],
       "marketing.visits": ["create", "read", "update"],
@@ -333,7 +349,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
       (role) => role.name === "Site Engineer",
     );
     if (seed == null) throw new Error("No Site Engineer Role");
-    expect(seed).toMatchObject({ isSeed: true, userCount: 0 });
+    expect(seed).toMatchObject({ isSeed: true, employeeCount: 0 });
 
     const deleted = await deleteRole(
       jsonRequest(`${BASE}/${seed.id}/delete`, owner.cookie, {}),
@@ -360,6 +376,42 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     });
   });
 
+  it("locks the Owner Role: no rename, no other Department, no cells, never deleted (ADR CM-0061 §3)", async () => {
+    const owner = await ownerWithCompany();
+    const roles = await list(owner.cookie);
+    const ownerRole = roles.find((role) => role.isOwner);
+    if (ownerRole == null) throw new Error("No Owner Role");
+    const hr = roles.find((role) => role.name === "Labour")?.department;
+    for (const changes of [
+      { name: "Proprietor" },
+      { departmentId: hr?.id ?? null },
+      { departmentId: null },
+      { permissions: { "projects.project": ["read"] } },
+    ]) {
+      const refused = await update(owner.cookie, ownerRole, changes);
+      expect(refused.status, JSON.stringify(changes)).toBe(
+        StatusCodes.CONFLICT,
+      );
+      expect(await json(refused)).toMatchObject({ code: "ROLE_OWNER_LOCKED" });
+    }
+    const described = await update(owner.cookie, ownerRole, {
+      description: "Runs the Company",
+    });
+    expect(described.status).toBe(StatusCodes.OK);
+    expect(await json(described)).toMatchObject({
+      name: "Owner",
+      description: "Runs the Company",
+      isOwner: true,
+      department: ownerRole.department,
+    });
+    const deleted = await deleteRole(
+      jsonRequest(`${BASE}/${ownerRole.id}/delete`, owner.cookie, {}),
+      params(ownerRole.id),
+    );
+    expect(deleted.status).toBe(StatusCodes.CONFLICT);
+    expect(await json(deleted)).toMatchObject({ code: "ROLE_IS_DEFAULT" });
+  });
+
   it("changes access for everyone on the Role from their next request", async () => {
     const owner = await ownerWithCompany();
     const member = await memberWith(owner, {
@@ -370,7 +422,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
         .status,
     ).toBe(StatusCodes.OK);
     const theirs = (await list(owner.cookie)).find(
-      (role) => role.userCount === 1,
+      (role) => role.employeeCount === 1 && !role.isSeed,
     );
     if (theirs == null) throw new Error("No Role with the member on it");
     const saved = await update(owner.cookie, theirs, { permissions: {} });
@@ -419,7 +471,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(narrowed.status).toBe(StatusCodes.FORBIDDEN);
     expect(await json(narrowed)).toMatchObject({ code: "CANNOT_GRANT" });
 
-    const own = roles.find((role) => role.userCount === 1 && !role.isSeed);
+    const own = roles.find((role) => role.employeeCount === 1 && !role.isSeed);
     if (own == null) throw new Error("No Role of the member's own");
     const self = await update(admin.cookie, own, { name: "Mine" });
     expect(self.status).toBe(StatusCodes.FORBIDDEN);
@@ -608,7 +660,7 @@ describe("A Role under a Department (ADR CM-0050)", () => {
       (await json<{ items: Department[] }>(response)).items.map(
         (item) => item.name,
       ),
-    ).toEqual(["Human Resources", "Marketing"]);
+    ).toEqual(["Human Resources", "Management", "Marketing"]);
     expect(
       (
         await createDepartment(

@@ -12,6 +12,7 @@ import { createRoleHandlers } from "@/src/organization/infrastructure/create-rol
 import { createTeamMemberHandlers } from "@/src/organization/infrastructure/create-team-member-handlers";
 import type { Flag, PermissionGrants } from "@/src/shared-kernel/access";
 
+import { seedEmployee } from "./employees";
 import { newEmail, signInByEmail, TEST_ORIGIN } from "./sessions";
 
 // Real sessions through the auth routes (HTTP tests of routes).
@@ -63,8 +64,8 @@ export async function roleWith(
 
 /**
  * A second User who joined the Company as an active `member` on a Role of
- * their own with exactly `permissions`. Their session has the Company
- * active.
+ * their own with exactly `permissions`: an Employee who signs in (ADR
+ * CM-0061). Their session has the Company active.
  */
 export async function memberWith(
   company: {
@@ -74,6 +75,7 @@ export async function memberWith(
   permissions: PermissionGrants,
 ) {
   const email = newEmail();
+  const roleId = await roleWith(company.workspaceId, company.userId, permissions);
   const member = await createTeamMemberHandlers().invite({
     workspaceId: company.workspaceId,
     by: company.userId,
@@ -82,7 +84,16 @@ export async function memberWith(
       name: "Member",
       email,
     },
-    roleId: await roleWith(company.workspaceId, company.userId, permissions),
+    roleId,
+  });
+  const employeeId = await seedEmployee({
+    workspaceId: company.workspaceId,
+    name: "Member",
+    email,
+    roleId,
+    teamMemberId: member.id,
+    wageType: "monthly",
+    by: company.userId,
   });
   const session = await signInByEmail(email, "Member");
   await prisma.identityWorkspaceMember.create({
@@ -102,7 +113,7 @@ export async function memberWith(
     where: { userId: session.userId },
     data: { activeOrganizationId: company.workspaceId },
   });
-  return { ...session, memberId: member.id };
+  return { ...session, memberId: member.id, employeeId };
 }
 
 export function jsonRequest(
@@ -173,24 +184,37 @@ export async function newCompany(name = "Anugraha Engineers"): Promise<{
 
 /**
  * An active Member of the Company on a Role of their own with exactly these
- * grants, as if they had accepted their Join Request.
+ * grants, as if they had accepted their Join Request: an Employee who
+ * signs in (ADR CM-0061).
  */
 export async function addMember(
   workspaceId: string,
   ownerId: string,
   permissions: Record<string, readonly Flag[]>,
   details: { aadhaar?: string; pan?: string; email?: string } = {},
-): Promise<{ userId: string; memberId: string }> {
+): Promise<{ userId: string; memberId: string; employeeId: string }> {
+  const roleId = await roleWith(workspaceId, ownerId, permissions);
+  const mobile = `+9197${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`;
   const member = await createTeamMemberHandlers().invite({
     workspaceId,
     by: ownerId,
     memberType: "normal",
     details: {
       name: "Prabhu Saravanan",
-      mobile: `+9197${String(Math.floor(Math.random() * 1e8)).padStart(8, "0")}`,
+      mobile,
       ...details,
     },
-    roleId: await roleWith(workspaceId, ownerId, permissions),
+    roleId,
+  });
+  const employeeId = await seedEmployee({
+    workspaceId,
+    name: "Prabhu Saravanan",
+    mobile,
+    email: details.email ?? null,
+    roleId,
+    teamMemberId: member.id,
+    wageType: "monthly",
+    by: ownerId,
   });
   const userId = randomUUID();
   await prisma.constructionOrganizationTeamMember.update({
@@ -202,7 +226,7 @@ export async function addMember(
       inviteToken: null,
     },
   });
-  return { userId, memberId: member.id };
+  return { userId, memberId: member.id, employeeId };
 }
 
 /**
