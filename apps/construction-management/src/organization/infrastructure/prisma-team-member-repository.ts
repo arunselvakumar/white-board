@@ -79,7 +79,8 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
         weeklyHolidays: row.weeklyHolidays,
       }),
       memberType: row.memberType,
-      employee: row.employee,
+      // Every live member is an Employee's sign-in (ADR CM-0061).
+      employee: true,
       isOwner: row.isOwner,
       status: row.status,
       projectIds: row.projects.map((project) => project.projectId).sort(),
@@ -120,7 +121,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
       workingHoursPerDay: member.salary.workingHoursPerDay,
       weeklyHolidays: [...member.salary.weeklyHolidays],
       memberType: member.memberType,
-      employee: member.employee,
       isOwner: member.isOwner,
       status: member.status,
       inviteToken: member.inviteToken,
@@ -271,7 +271,6 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
     if (params.status != null) filters.push({ status: params.status });
     if (params.memberType != null)
       filters.push({ memberType: params.memberType });
-    if (params.includeEmployees !== true) filters.push({ employee: false });
     if (search.length > 0)
       filters.push({
         OR: [

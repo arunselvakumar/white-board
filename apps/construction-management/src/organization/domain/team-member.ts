@@ -10,7 +10,9 @@ import {
 import { NO_SALARY, sameSalary, type StaffSalary } from "./staff-salary";
 
 /** Normal Team Members work on Projects; HRMS ones only use HRMS (ADR CM-0002). */
-export type MemberType = "normal" | "hrms";
+/** Normal, or HRMS: uses HRMS only (CM-116 HRMS Team Members). */
+export const MEMBER_TYPES = ["normal", "hrms"] as const;
+export type MemberType = (typeof MEMBER_TYPES)[number];
 
 /** `left`: the User deleted their account; the record stays (CM-907). */
 export type TeamMemberStatus =

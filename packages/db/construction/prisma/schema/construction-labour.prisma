@@ -93,8 +93,9 @@ model ConstructionLabourEmployee {
   /// the migration that a Level has a Grade).
   gradeId              String?                    @map("grade_id") @db.Uuid
   gradeLevelId         String?                    @map("grade_level_id") @db.Uuid
-  /// The sign-in membership (`construction_organization.team_members`),
-  /// kept off Office Staff; null when the Employee does not sign in.
+  /// The sign-in membership (`construction_organization.team_members`);
+  /// null when the Employee does not sign in. Every live membership belongs
+  /// to one Employee (ADR CM-0061), the Owner's included.
   teamMemberId         String?                    @unique @map("team_member_id") @db.Uuid
   fatherName           String?                    @map("father_name")
   dateOfBirth          DateTime?                  @map("date_of_birth") @db.Date

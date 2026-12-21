@@ -141,6 +141,8 @@ export type EmployeeReadModel = {
   bankAccountLast4: string | null;
   /** Their Role (ADR CM-0055 §2), by name. */
   role: { id: string; name: string };
+  /** On the Owner Role: the Owner's Employee (ADR CM-0061 §4). */
+  isOwner: boolean;
   /** The Role's Department, or none. */
   department: { id: string; name: string } | null;
   /** Their Grade and the Level in it, by name (ADR CM-0056). */

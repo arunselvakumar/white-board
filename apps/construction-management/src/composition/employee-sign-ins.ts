@@ -16,7 +16,10 @@ import {
   type TeamMemberWithPassword,
 } from "@/src/organization/application/team-member-handlers";
 import type { TeamMemberReadModel } from "@/src/organization/application/team-member-read-model";
-import type { TeamMemberStatus } from "@/src/organization/domain/team-member";
+import type {
+  MemberType,
+  TeamMemberStatus,
+} from "@/src/organization/domain/team-member";
 import { authCompanyMemberships } from "@/src/organization/infrastructure/auth-company-memberships";
 import { createTeamMemberHandlers } from "@/src/organization/infrastructure/create-team-member-handlers";
 import type { MemberAccess } from "@/src/shared-kernel/access";
@@ -36,6 +39,9 @@ export type EmployeeSignIn = {
   mobileLocked: boolean;
   invitedAt: Date | null;
   joinedAt: Date | null;
+  memberType: MemberType;
+  /** `/join/<token>` while Joining Pending (ADR CM-0061 §2). */
+  invitePath: string | null;
 };
 
 export type EmployeeWithSignIn = EmployeeReadModel & {
@@ -50,8 +56,16 @@ export type EmployeeWithSignIn = EmployeeReadModel & {
  */
 export type EmployeeSignInInput = {
   canSignIn: boolean;
+  /** How a new sign-in starts; `password` when left out (ADR CM-0061 §2). */
+  method?: SignInMethod;
   password?: string | null;
+  /** Normal on a new sign-in when left out; kept on Edit when left out. */
+  memberType?: MemberType;
 };
+
+/** Set a first password, or send an invitation (ADR CM-0061 §2). */
+export const SIGN_IN_METHODS = ["password", "invite"] as const;
+export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 export type EmployeeCreated = EmployeeWithSignIn & {
   /** `existing_account`: they got a Join Request; the password was not set. */
@@ -82,6 +96,8 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
     mobileLocked: member.userId != null && member.inOtherCompany,
     invitedAt: member.invitedAt,
     joinedAt: member.joinedAt,
+    memberType: member.memberType,
+    invitePath: member.invitePath,
   };
 }
 
