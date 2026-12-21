@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { addDays, nextMonday } from "../api/dates";
+import { addDays, mondayInThisLeaveYear } from "../api/dates";
 import { creditLeave } from "../api/hrms";
 import { companyTest } from "../helpers/companyTest";
 import { LeaveApprovalsPage } from "../pages/LeaveApprovalsPage";
@@ -20,7 +20,7 @@ companyTest.describe("HRMS leave", () => {
         leaveType: "Casual Leave",
         days: 5,
       });
-      const from = nextMonday();
+      const from = mondayInThisLeaveYear(1, 2);
 
       const memberPage = await member.page();
       const myLeaves = new MyLeavesPage(memberPage);
@@ -60,7 +60,7 @@ companyTest.describe("HRMS leave", () => {
         leaveType: "Casual Leave",
         days: 4,
       });
-      const from = nextMonday(2);
+      const from = mondayInThisLeaveYear(2);
 
       const memberPage = await member.page();
       const myLeaves = new MyLeavesPage(memberPage);
