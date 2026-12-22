@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { DomainError } from "@/src/shared-kernel/domain-error";
 import type { EventDispatcher } from "@/src/shared-kernel/events";
 import type { QueueHandler, QueueJob } from "@/src/shared-kernel/queue";
@@ -149,7 +151,7 @@ export function createBackupQueue(deps: BackupQueueDeps) {
     for (const key of keys) {
       if (key == null) continue;
       await deps.storage.delete(key).catch((error: unknown) => {
-        console.error(`Backup file ${key} could not be deleted`, error);
+        logError("Could not delete a stored file", error, { key });
       });
     }
   }
@@ -438,7 +440,7 @@ export function createBackupQueue(deps: BackupQueueDeps) {
           fileName,
         })
         .catch((error: unknown) => {
-          console.error(`Backup ${backup.id} email failed`, error);
+          logError("Backup email failed", error, { backupId: backup.id });
         });
   }
 

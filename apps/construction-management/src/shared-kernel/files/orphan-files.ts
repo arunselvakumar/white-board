@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import type { QueueHandler } from "../queue";
 import type { ObjectStorage } from "./object-storage";
@@ -67,7 +68,7 @@ export async function deleteOrphanFiles(deps: {
         await deps.storage.delete(key);
         deleted.push(key);
       } catch (error) {
-        console.error(`Orphan file ${key} could not be deleted`, error);
+        logError("Could not delete a stored file", error, { key });
       }
     }
   } while (cursor != null && deleted.length < cap);

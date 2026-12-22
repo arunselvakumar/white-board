@@ -1,4 +1,5 @@
 import { prisma } from "@repo/construction-db";
+import { currentLogLine, logError } from "@repo/logging";
 import { after } from "next/server";
 
 import {
@@ -135,7 +136,7 @@ export async function kickQueue(
       try {
         await drainQueue({});
       } catch (error) {
-        console.error("Queue drain failed", error);
+        logError("Queue drain failed", error);
       }
     });
   } catch {
@@ -163,5 +164,6 @@ export async function runDailyJobs(
       now,
     );
   const result = await drainQueue({});
+  currentLogLine()?.set("jobsRan", result.ran).set("jobsFailed", result.failed);
   return { ...result, enqueued: [...DAILY_JOB_TYPES] };
 }

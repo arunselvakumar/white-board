@@ -11,6 +11,7 @@ import { emailOTP, organization, username } from "better-auth/plugins";
 
 import { allowedPaths } from "./allowed-paths";
 import { createEmailSender, type EmailSender } from "./email/sender";
+import { authErrors, authLogger } from "./logging";
 import { isInvitableRole, accessControl, accessRoles } from "./roles";
 import {
   AUTH_BASE_PATH,
@@ -90,6 +91,8 @@ export function createAuthOptions(email: EmailSender = createEmailSender()) {
     trustedOrigins: trustedOrigins(),
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     telemetry: { enabled: false },
+    logger: authLogger,
+    onAPIError: authErrors,
     user: { modelName: "identityUser" },
     session: {
       modelName: "identitySession",

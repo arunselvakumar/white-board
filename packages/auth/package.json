@@ -26,6 +26,7 @@
   "dependencies": {
     "@repo/construction-db": "*",
     "@repo/email-templates": "*",
+    "@repo/logging": "*",
     "@repo/whiteboard-db": "*",
     "better-auth": "1.7.7",
     "resend": "^6.11.1",

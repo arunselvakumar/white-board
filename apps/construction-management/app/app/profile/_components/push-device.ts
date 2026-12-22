@@ -24,6 +24,8 @@ export type PushDevice = {
 /** The browser said no (or the person closed the prompt). */
 export class PushPermissionError extends Error {
   readonly permission: PushPermission;
+  /** Their choice, so not reported to our logs. */
+  readonly expected = true;
 
   constructor(permission: PushPermission) {
     super(`Notification permission is ${permission}.`);

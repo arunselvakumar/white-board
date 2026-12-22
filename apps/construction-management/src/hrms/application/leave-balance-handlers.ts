@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { assertCan, can, type MemberAccess } from "@/src/shared-kernel/access";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 import {
@@ -639,7 +641,7 @@ export class LeaveBalanceHandlers {
         credits += (await this.accrueCompany(workspaceId)).credits;
       } catch (error) {
         // One Company's failure must not stop the others; the next run retries.
-        console.error("Leave accrual failed for a Company", workspaceId, error);
+        logError("Leave accrual failed for a Company", error, { workspaceId });
       }
     }
     return { companies: companies.length, credits };

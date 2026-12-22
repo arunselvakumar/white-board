@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import {
   QueryErrorResetBoundary,
   useSuspenseQuery,
@@ -305,6 +306,13 @@ class TestHistoryErrorBoundary extends Component<
     error: unknown,
   ): TestHistoryErrorBoundaryState {
     return { error };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, {
+      kind: "render",
+      source: "student-test-history",
+    });
   }
 
   override render() {

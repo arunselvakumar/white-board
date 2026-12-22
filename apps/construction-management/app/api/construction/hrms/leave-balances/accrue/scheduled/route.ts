@@ -1,3 +1,4 @@
+import { currentLogLine } from "@repo/logging";
 import { timingSafeEqual } from "node:crypto";
 
 import { StatusCodes } from "http-status-codes";
@@ -44,6 +45,9 @@ export async function GET(request: Request): Promise<Response> {
       );
     const body: RunConstructionHrmsScheduledLeaveAccrualResponseModel =
       await leaveHandlers.balances.accrueAllCompanies();
+    currentLogLine()
+      ?.set("companies", body.companies)
+      .set("credits", body.credits);
     return Response.json(body);
   } catch (error) {
     return mapError(error);

@@ -2,6 +2,7 @@
 
 import { useAuth, useWorkspaceList } from "@repo/auth/react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { reportClientError } from "@repo/logging/browser";
 import {
   Blocks,
   GraduationCap,
@@ -161,7 +162,11 @@ export function CreateWorkspaceForm({
         setError("root", {
           message: "Your workspace was created. Reload the page to open it.",
         });
-    } catch {
+    } catch (error) {
+      reportClientError(error, {
+        kind: "handled",
+        source: "create-workspace",
+      });
       setError("root", {
         message: "Could not create your workspace. Please try again.",
       });

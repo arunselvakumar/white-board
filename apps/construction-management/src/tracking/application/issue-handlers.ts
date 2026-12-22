@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { assertCan, can, type MemberAccess } from "@/src/shared-kernel/access";
 import { recordAudit } from "@/src/shared-kernel/audit";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
@@ -945,7 +947,7 @@ export class IssueHandlers {
     try {
       await this.deps.media.dispatch(events);
     } catch (error) {
-      console.error("Could not update the Project Gallery", error);
+      logError("Could not update the Project Gallery", error);
     }
   }
 

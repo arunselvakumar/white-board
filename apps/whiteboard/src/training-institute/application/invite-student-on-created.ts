@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { DomainEvent } from "../domain/events";
 import { studentInvitees, type StudentInvitee } from "./student-invitees";
 
@@ -42,14 +44,10 @@ export class InviteStudentOnCreated {
           inviterUserId: student.createdByUserId,
         });
       } catch (error) {
-        console.error(
-          "Student invitation failed",
-          {
-            studentId: event.studentId,
-            role: invitee.role,
-          },
-          error,
-        );
+        logError("Student invitation failed", error, {
+          studentId: event.studentId,
+          role: invitee.role,
+        });
       }
     }
   }

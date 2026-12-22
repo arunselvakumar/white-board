@@ -57,6 +57,7 @@
     "VAPID_PRIVATE_KEY",
     "VAPID_SUBJECT"
   ],
+  "globalPassThroughEnv": ["VERCEL_REGION", "VERCEL_GIT_COMMIT_SHA"],
   "tasks": {
     "generate": {
       "cache": false

@@ -55,6 +55,17 @@ A **Student** remains a Workspace record, distinct from a User. Add Student invi
 - Errors: `{ code, message, details? }` (ADR-0017).
 - Prisma lives only in the product's database package: `packages/db/whiteboard` (`@repo/whiteboard-db`) for Whiteboard, `packages/db/construction` (`@repo/construction-db`) for Construction Management (ADR-0010, ADR-0040). An app never imports the other product's package. Migrations that move tables are written by hand; never accept a generated drop-and-recreate (ADR-0030).
 
+## Logging
+
+`@repo/logging` writes one canonical log line per request, queue job and browser error (ADR-0057). A new route or page gets its line without any code. Never use `console` in an app; ESLint refuses it.
+
+- **Caught an error and carried on?** `logError("Fixed text", error, { someId })`, or `logWarning` when it is expected now and then. An empty `catch` needs one, unless the error is the answer (a parse that may fail).
+- **Answering 5xx from a caught error?** `logFailure(error)`. `mapError` already does it.
+- **Worth knowing about a request?** `currentLogLine()?.set("rowCount", n)` or `.setId("webhookEvent", event)`. Ids, counts, codes and flags only: never a name, email, mobile, address, amount of pay or anything else a person typed.
+- **Calling an outside service?** `trackCall("razorpay", () => fetch(…))`.
+- **Work after the response or in a job?** `withLogLine("StorePayslips", async (line) => …)`.
+- **In the browser:** queries, mutations, `apiJson` and error boundaries already report. A new class error boundary calls `reportClientError` in `componentDidCatch`; a `fetch` outside `apiJson` uses `reportingFetch`; both come from `@repo/logging/browser`.
+
 ## UI
 
 - Import from `@repo/ui`. No native `<select>`, `<input>`, `<textarea>`, or raw `<button>` for product chrome.

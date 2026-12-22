@@ -1,4 +1,5 @@
 import type { RenderedEmail } from "@repo/email-templates";
+import { trackCall } from "@repo/logging";
 import { Resend } from "resend";
 
 import { isLiveProduction } from "../runtime";
@@ -139,8 +140,8 @@ export function createEmailSender(transport?: EmailTransport): EmailSender {
   let sender: EmailSender | null = null;
   return {
     async send(email) {
-      sender ??= senderFor(transportFromEnv());
-      await sender.send(email);
+      const chosen = (sender ??= senderFor(transportFromEnv()));
+      await trackCall("email", () => chosen.send(email));
     },
   };
 }

@@ -1,3 +1,5 @@
+import { currentLogLine, logFailure } from "@repo/logging";
+
 import { createClassService } from "@/src/training-institute/infrastructure/create-class-service";
 import {
   parseRealtimeKitEvent,
@@ -5,6 +7,12 @@ import {
 } from "@/src/training-institute/infrastructure/realtimekit-webhook";
 
 export const runtime = "nodejs";
+
+/** The code is for our logs; RealtimeKit reads only the status. */
+function refused(status: number, code: string): Response {
+  currentLogLine()?.setId("failureCode", code);
+  return new Response(null, { status });
+}
 
 export async function POST(request: Request): Promise<Response> {
   const signature = request.headers.get("rtk-signature");
@@ -14,13 +22,14 @@ export async function POST(request: Request): Promise<Response> {
     !expectedWebhookId ||
     request.headers.get("rtk-webhook-id") !== expectedWebhookId
   )
-    return new Response(null, { status: 401 });
+    return refused(401, "WEBHOOK_NOT_OURS");
   const body = await request.text();
   try {
     if (!(await verifyRealtimeKitWebhook(body, signature)))
-      return new Response(null, { status: 401 });
+      return refused(401, "WEBHOOK_SIGNATURE_INVALID");
     const event = parseRealtimeKitEvent(JSON.parse(body) as unknown);
-    if (event == null) return new Response(null, { status: 400 });
+    if (event == null) return refused(400, "WEBHOOK_EVENT_UNKNOWN");
+    currentLogLine()?.setId("webhookEvent", event.event);
     const service = createClassService();
     if (event.event === "meeting.started" && "meeting" in event)
       await service.meetingStarted(event.meeting.id);
@@ -35,7 +44,7 @@ export async function POST(request: Request): Promise<Response> {
       });
     return new Response(null, { status: 204 });
   } catch (error) {
-    console.error("RealtimeKit webhook failed", error);
+    logFailure(error);
     return new Response(null, { status: 503 });
   }
 }

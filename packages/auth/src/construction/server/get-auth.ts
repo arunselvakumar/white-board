@@ -1,4 +1,5 @@
 import { prisma } from "@repo/construction-db";
+import { currentLogLine } from "@repo/logging";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -51,6 +52,13 @@ export async function getCompanyAuthFromHeaders(
     role = parseCompanyRole(member?.role);
     if (role != null) workspaceId = activeWorkspaceId;
   }
+  currentLogLine()?.setCaller({
+    userId: user.id,
+    workspaceId,
+    role,
+    // `impersonatedBy` is the administrator's email, so only that it is set.
+    impersonated: session.impersonatedBy != null,
+  });
 
   return {
     isAuthenticated: true,

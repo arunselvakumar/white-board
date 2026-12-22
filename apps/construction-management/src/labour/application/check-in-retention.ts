@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { ObjectStorage } from "@/src/shared-kernel/files";
 import type { QueueHandler } from "@/src/shared-kernel/queue";
 
@@ -60,10 +62,9 @@ export async function removeOldCheckInPhotos(deps: {
       changed += 1;
       removed.push(entry.id);
       await deps.storage.delete(entry.photoKey).catch((error: unknown) => {
-        console.error(
-          `Check-in photo ${entry.photoKey} could not be deleted`,
-          error,
-        );
+        logError("Could not delete a stored file", error, {
+          key: entry.photoKey,
+        });
       });
     }
     if (batch.length < BATCH || changed === 0) break;

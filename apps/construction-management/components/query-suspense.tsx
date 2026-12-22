@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import {
@@ -126,6 +127,10 @@ class QueryErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: Error): QueryErrorBoundaryState {
     return { error };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, { kind: "render", source: "page" });
   }
 
   override componentDidUpdate(previous: QueryErrorBoundaryProps) {

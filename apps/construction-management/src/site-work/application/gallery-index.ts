@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { DomainEvent, EventDispatcher } from "@/src/shared-kernel/events";
 
 /**
@@ -12,6 +14,6 @@ export async function removeFromGallery(
   try {
     await media.dispatch([event]);
   } catch (error) {
-    console.error("Could not update the Project Gallery", error);
+    logError("Could not update the Project Gallery", error);
   }
 }

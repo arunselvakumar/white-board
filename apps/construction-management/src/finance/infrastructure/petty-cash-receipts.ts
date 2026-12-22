@@ -1,3 +1,4 @@
+import { logError } from "@repo/logging";
 import { Zip, ZipPassThrough } from "fflate";
 
 import type { ObjectStorage } from "@/src/shared-kernel/files";
@@ -90,6 +91,8 @@ export function receiptsZip(
         for (const chunk of ready.splice(0)) controller.enqueue(chunk);
         if (finished) controller.close();
       } catch (error) {
+        // The headers are sent, so the browser only sees a broken download.
+        logError("Petty cash receipts zip failed part way", error);
         await current?.reader.cancel().catch(() => undefined);
         current = null;
         controller.error(error);

@@ -1,3 +1,4 @@
+import { withLogLine } from "@repo/logging";
 import { after } from "next/server";
 
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
@@ -39,11 +40,16 @@ export async function POST(request: Request): Promise<Response> {
     const { workspaceId, userId } = session.access;
     try {
       after(() =>
-        salaryHandlers.storePayslips(
-          workspaceId,
-          records.map((record) => record.slip.id),
-          userId,
-        ),
+        withLogLine("StorePayslips", (line) => {
+          line
+            .setId("workspaceId", workspaceId)
+            .set("slipCount", records.length);
+          return salaryHandlers.storePayslips(
+            workspaceId,
+            records.map((record) => record.slip.id),
+            userId,
+          );
+        }),
       );
     } catch {
       // Outside a request scope (tests): the first download stores them.

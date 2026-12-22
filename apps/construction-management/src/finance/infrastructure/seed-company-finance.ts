@@ -1,4 +1,5 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import { calendarDateToDb } from "@/src/shared-kernel/calendar-date";
 import { companyToday } from "@/src/shared-kernel/company-today";
@@ -108,7 +109,9 @@ export class SeedCompanyFinanceListener implements DomainEventListener {
         now: event.occurredAt,
       });
     } catch (error) {
-      console.error("Seeding finance for a new Company failed", error);
+      logError("Seeding finance for a new Company failed", error, {
+        workspaceId: event.workspaceId,
+      });
     }
   }
 }

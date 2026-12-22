@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import {
   announcementDates,
   announcementText,
@@ -316,11 +318,9 @@ export class AnnouncementHandlers {
         recipientEmails,
       });
     } catch (error) {
-      console.error(
-        "Announcement email failed",
-        { announcementId: record.id },
-        error,
-      );
+      logError("Announcement email failed", error, {
+        announcementId: record.id,
+      });
     }
   }
 }

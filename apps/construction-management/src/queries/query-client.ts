@@ -1,9 +1,17 @@
-import { QueryClient } from "@tanstack/react-query";
+import { reportClientError } from "@repo/logging/browser";
+import { MutationCache, QueryCache, QueryClient } from "@tanstack/react-query";
 
 import { isPermissionDenied } from "./http";
 
+/** Failed requests are reported already; this finds bugs around them. */
+function reportQueryError(error: unknown): void {
+  reportClientError(error, { kind: "query" });
+}
+
 function makeQueryClient(): QueryClient {
   return new QueryClient({
+    queryCache: new QueryCache({ onError: reportQueryError }),
+    mutationCache: new MutationCache({ onError: reportQueryError }),
     defaultOptions: {
       queries: {
         staleTime: 60 * 1000,

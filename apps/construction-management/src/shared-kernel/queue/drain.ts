@@ -1,3 +1,5 @@
+import { logError, withLogLine, type LogLine } from "@repo/logging";
+
 import {
   queueErrorMessage,
   QueueJobTimedOut,
@@ -47,10 +49,12 @@ export function createQueueDrain(deps: {
     handler: QueueHandler,
     job: QueueJob,
     error: unknown,
+    line: LogLine,
   ): Promise<void> {
     const message = queueErrorMessage(error);
-    console.error(`Queue job ${job.type} ${job.id} failed`, error);
-    if (job.attempts < job.maxAttempts) {
+    const willRetry = job.attempts < job.maxAttempts;
+    line.fail(error).set("willRetry", willRetry);
+    if (willRetry) {
       const runAfter = new Date(clock().getTime() + retryDelayMs(job.attempts));
       await deps.store.retry(job.id, message, runAfter);
       return;
@@ -66,12 +70,50 @@ export function createQueueDrain(deps: {
         return;
       } catch (error) {
         if (attempt === 2)
-          console.error(
-            `Queue job ${job.type} ${job.id} ran but was not marked done`,
-            error,
-          );
+          logError("A queue job ran but was not marked done", error, {
+            jobId: job.id,
+          });
       }
     }
+  }
+
+  /** Runs one claimed job and records how it went; false when it failed. */
+  async function runClaimed(job: QueueJob, line: LogLine): Promise<boolean> {
+    line
+      .setId("jobType", job.type)
+      .setId("jobId", job.id)
+      .setId("workspaceId", job.workspaceId)
+      .set("attempt", job.attempts)
+      .set("maxAttempts", job.maxAttempts)
+      .copyIds(job.payload);
+    const giveUp = async (reason: string) => {
+      line.fail(new Error(reason)).set("willRetry", false);
+      await deps.store.giveUp(job.id, reason, clock());
+    };
+    const handler = byType.get(job.type);
+    if (handler == null) {
+      await giveUp("No handler for this job type.");
+      return true;
+    }
+    // A crashed run reclaimed after its last attempt: give up now.
+    if (job.attempts > job.maxAttempts) {
+      const reason = "The job stopped and was not retried.";
+      await giveUp(reason);
+      await handler.onGiveUp?.(job, reason);
+      return false;
+    }
+    try {
+      await runOne(handler, job);
+    } catch (error) {
+      await fail(handler, job, error, line);
+      return false;
+    }
+    // The work is done: a failure to record that is not a failure of
+    // the job, so it is never retried with backoff. Try once more; if
+    // the row still cannot be marked, it stays running until its lease
+    // passes and is logged here.
+    await completeAfterRun(job);
+    return true;
   }
 
   return {
@@ -99,39 +141,11 @@ export function createQueueDrain(deps: {
         if (fitting.size === 0) return result;
         const job = await deps.store.claim(fitting, clock(), options.ids);
         if (job == null) return result;
-        const handler = byType.get(job.type);
-        if (handler == null) {
-          await deps.store.giveUp(
-            job.id,
-            "No handler for this job type.",
-            clock(),
-          );
-          continue;
-        }
-        result.ran += 1;
-        // A crashed run reclaimed after its last attempt: give up now.
-        if (job.attempts > job.maxAttempts) {
-          result.failed += 1;
-          await deps.store.giveUp(
-            job.id,
-            "The job stopped and was not retried.",
-            clock(),
-          );
-          await handler.onGiveUp?.(job, "The job stopped and was not retried.");
-          continue;
-        }
-        try {
-          await runOne(handler, job);
-        } catch (error) {
-          result.failed += 1;
-          await fail(handler, job, error);
-          continue;
-        }
-        // The work is done: a failure to record that is not a failure of
-        // the job, so it is never retried with backoff. Try once more; if
-        // the row still cannot be marked, it stays running until its lease
-        // passes and is logged here.
-        await completeAfterRun(job);
+        if (byType.has(job.type)) result.ran += 1;
+        const succeeded = await withLogLine("QueueJob", (line) =>
+          runClaimed(job, line),
+        );
+        if (!succeeded) result.failed += 1;
       }
     },
   };

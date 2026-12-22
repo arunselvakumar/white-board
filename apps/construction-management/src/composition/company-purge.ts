@@ -1,5 +1,6 @@
 import { companies } from "@repo/auth/construction/server";
 import { Prisma, prisma, type PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import type { CompanyDeletionStore } from "@/src/organization/application/company-deletion-handlers";
 import type { CompanyDeletion } from "@/src/organization/domain/company-deletion";
@@ -179,6 +180,7 @@ export async function purgeCompanyRows(
       let remaining = deletionOrder(tables, edges);
       while (remaining.length > 0) {
         const blocked: string[] = [];
+        let lastError: unknown;
         for (const table of remaining) {
           await tx.$executeRawUnsafe("SAVEPOINT company_purge_step");
           try {
@@ -190,7 +192,8 @@ export async function purgeCompanyRows(
               ),
             );
             await tx.$executeRawUnsafe("RELEASE SAVEPOINT company_purge_step");
-          } catch {
+          } catch (error) {
+            lastError = error;
             await tx.$executeRawUnsafe(
               "ROLLBACK TO SAVEPOINT company_purge_step",
             );
@@ -200,6 +203,7 @@ export async function purgeCompanyRows(
         if (blocked.length === remaining.length)
           throw new Error(
             `Company ${workspaceId} could not be purged; still blocked: ${blocked.join(", ")}.`,
+            { cause: lastError },
           );
         remaining = blocked;
       }
@@ -265,7 +269,7 @@ export async function purgeCompany(
       await storage.delete(key);
       objects += 1;
     } catch (error) {
-      console.error(`Company purge could not delete ${key}`, error);
+      logError("Could not delete a stored file", error, { key });
     }
   }
   if (objects > 0) summary["storage.objects"] = objects;
@@ -300,10 +304,9 @@ export function companyPurgeQueueHandler(deps: PurgeDeps = {}): QueueHandler {
         try {
           await purgeCompany(deletion, { ...deps, prisma: db, store });
         } catch (error) {
-          console.error(
-            `Company ${deletion.workspaceId} could not be purged`,
-            error,
-          );
+          logError("A Company could not be purged", error, {
+            workspaceId: deletion.workspaceId,
+          });
           failed.push(deletion.workspaceId);
         }
       }

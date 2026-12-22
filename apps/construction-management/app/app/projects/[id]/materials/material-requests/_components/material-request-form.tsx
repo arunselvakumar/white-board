@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { reportClientError } from "@repo/logging/browser";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -88,6 +89,13 @@ class QuietBoundary extends Component<
   override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, {
+      kind: "render",
+      source: "material-request-location",
+    });
   }
   override render() {
     return this.state.failed ? null : this.props.children;

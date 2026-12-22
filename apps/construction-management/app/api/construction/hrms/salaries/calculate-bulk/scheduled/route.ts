@@ -1,3 +1,4 @@
+import { currentLogLine } from "@repo/logging";
 import { timingSafeEqual } from "node:crypto";
 
 import { StatusCodes } from "http-status-codes";
@@ -45,6 +46,9 @@ export async function GET(request: Request): Promise<Response> {
       );
     const body: RunConstructionHrmsScheduledSalaryResponseModel =
       await salaryHandlers.autoCalculateAll();
+    currentLogLine()
+      ?.set("companies", body.companies)
+      .set("calculated", body.calculated);
     return Response.json(body);
   } catch (error) {
     return mapError(error);

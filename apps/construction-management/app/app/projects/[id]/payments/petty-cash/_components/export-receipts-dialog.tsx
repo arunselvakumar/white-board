@@ -1,5 +1,6 @@
 "use client";
 
+import { reportingFetch } from "@repo/logging/browser";
 import { useId, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -58,7 +59,9 @@ export function ExportReceiptsDialog({
     setBusy(true);
     setFailure(undefined);
     try {
-      const response = await fetch(receiptsZipUrl(account.id, from, to));
+      const response = await reportingFetch(
+        receiptsZipUrl(account.id, from, to),
+      );
       if (!response.ok) {
         const body = (await response.json().catch(() => null)) as {
           message?: string;

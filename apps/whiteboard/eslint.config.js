@@ -57,5 +57,19 @@ export default [
       "no-restricted-imports": ["error", { patterns: AUTH_VENDOR_PATTERNS }],
     },
   },
+  {
+    // Logs go through @repo/logging, which keeps personal data out (ADR-0057).
+    files: ["{app,src,lib,components}/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "console",
+          message: "Use logError, logWarning or reportClientError (ADR-0057).",
+        },
+      ],
+    },
+  },
   ...contextBoundaries,
 ];

@@ -1,4 +1,5 @@
 import { prisma, Prisma, type PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import {
   createPartyFinance,
@@ -52,9 +53,8 @@ export function goodsReceiptInvoiceListener(
           event.goodsReceiptId,
         );
       } catch (error) {
-        console.error("Supplier invoice sync failed for a Goods Receipt", {
+        logError("Supplier invoice sync failed for a Goods Receipt", error, {
           goodsReceiptId: event.goodsReceiptId,
-          error,
         });
       }
     },

@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { assertCan, can, type MemberAccess } from "@/src/shared-kernel/access";
 import {
   bulkIds,
@@ -761,7 +763,7 @@ export class InspectionHandlers {
     try {
       await this.deps.media.dispatch(events);
     } catch (error) {
-      console.error("Could not update the Project Gallery", error);
+      logError("Could not update the Project Gallery", error);
     }
   }
 

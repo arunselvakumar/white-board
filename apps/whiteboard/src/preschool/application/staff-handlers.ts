@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { conflict, invalid, notFound } from "../domain/errors";
 import {
   assertClassroomsAllowed,
@@ -193,7 +195,7 @@ export class StaffHandlers {
         );
       return outcome;
     } catch (error) {
-      console.error("Staff invitation failed", { staffId }, error);
+      logError("Staff invitation failed", error, { staffId });
       return "failed";
     }
   }

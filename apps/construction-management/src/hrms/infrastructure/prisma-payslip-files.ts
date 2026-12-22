@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@repo/construction-db";
+import { logWarning } from "@repo/logging";
 
 import { recordAudit } from "@/src/shared-kernel/audit";
 import { companyFileKey, type ObjectStorage } from "@/src/shared-kernel/files";
@@ -68,7 +69,9 @@ export class PrismaPayslipFiles implements PayslipFiles {
       return true;
     });
     if (ours) return { key, ours };
-    await this.storage.delete(key).catch(() => undefined);
+    await this.storage.delete(key).catch((error: unknown) => {
+      logWarning("Could not delete a stored file", error, { key });
+    });
     const row = await this.db.constructionHrmsSalarySlip.findFirst({
       where: { id: slipId, workspaceId },
       select: { payslipKey: true },

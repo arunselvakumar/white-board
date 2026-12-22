@@ -1,4 +1,5 @@
 import { prisma } from "@repo/construction-db";
+import { logWarning } from "@repo/logging";
 
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
 import { isResponse } from "@/app/api/_lib/require-session";
@@ -47,7 +48,15 @@ export async function GET(
     const po = await handlers.get(session.workspaceId, id);
     const [company, located, supplier, site] = await Promise.all([
       readCompanyHeader(prisma, session.workspaceId),
-      handlers.location(session.workspaceId, po.location).catch(() => null),
+      handlers
+        .location(session.workspaceId, po.location)
+        .catch((error: unknown) => {
+          logWarning(
+            "A Purchase Order PDF was made without its delivery address",
+            error,
+          );
+          return null;
+        }),
       readSupplierContact(prisma, session.workspaceId, po.supplierId),
       po.location.kind === "project"
         ? siteLocationLabel(

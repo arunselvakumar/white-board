@@ -5,6 +5,7 @@ import {
   SlidersHorizontalIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react/ssr";
+import { reportClientError } from "@repo/logging/browser";
 import { EmptyState } from "@repo/ui/components/empty-state";
 import {
   keepPreviousData,
@@ -293,6 +294,10 @@ class ReportErrorBoundary extends Component<
     error: Error,
   ): Partial<ReportErrorBoundaryState> {
     return { error };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, { kind: "render", source: "report" });
   }
 
   static getDerivedStateFromProps(

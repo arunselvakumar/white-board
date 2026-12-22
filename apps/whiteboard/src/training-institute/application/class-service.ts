@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import {
   classAt,
   clockMinutes,
@@ -370,7 +372,9 @@ export class ClassService {
           at: this.deps.now(),
         })
         .catch((error: unknown) => {
-          console.error(error);
+          logError("Class join was not recorded", error, {
+            occurrenceId: occurrence.id,
+          });
         });
     return { authToken };
   }

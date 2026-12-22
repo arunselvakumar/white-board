@@ -1,10 +1,11 @@
 "use client";
 
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
+import { reportClientError } from "@repo/logging/browser";
 import { EmptyState } from "@repo/ui/components/empty-state";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { Button } from "@repo/ui/components/button";
 
 /**
@@ -12,7 +13,16 @@ import { Button } from "@repo/ui/components/button";
  * (a later refetch). Try again clears TanStack's errored queries, asks the
  * server for the page again, and resets this boundary (ADR-0052).
  */
-export default function AppError({ reset }: { reset: () => void }) {
+export default function AppError({
+  error,
+  reset,
+}: {
+  error: Error;
+  reset: () => void;
+}) {
+  useEffect(() => {
+    reportClientError(error, { kind: "render", source: "page" });
+  }, [error]);
   const router = useRouter();
   const { reset: resetQueries } = useQueryErrorResetBoundary();
   const [pending, startTransition] = useTransition();

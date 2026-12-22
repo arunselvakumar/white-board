@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { todayInIndia, type IsoDate } from "../domain/dates";
 import { conflict, notFound } from "../domain/errors";
 import {
@@ -278,11 +280,7 @@ export class ProgressReportHandlers {
         parentEmails: family.parentEmails,
       });
     } catch (error) {
-      console.error(
-        "Progress Report email failed",
-        { reportId: report.id },
-        error,
-      );
+      logError("Progress Report email failed", error, { reportId: report.id });
     }
   }
 }

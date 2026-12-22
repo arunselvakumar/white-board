@@ -12,6 +12,7 @@ import type {
   DprDocument,
   DprImageRef,
 } from "../domain/daily-progress-report";
+import { skipImage } from "./report-image-skipped";
 
 /**
  * The Daily Progress Report PDF (CM-606): A4 portrait, Noto text so names,
@@ -426,8 +427,8 @@ async function embed(
     return image.format === "png"
       ? await pdf.embedPng(image.bytes)
       : await pdf.embedJpg(image.bytes);
-  } catch {
-    return null;
+  } catch (error) {
+    return skipImage(error);
   }
 }
 
@@ -459,7 +460,7 @@ export function createDprRenderer(images: DprImageLoader): DprRenderer {
         ? null
         : await embed(
             w.pdf,
-            await images(header.logo, "logo").catch(() => null),
+            await images(header.logo, "logo").catch(skipImage),
           );
 
     // Header block.
@@ -511,7 +512,7 @@ export function createDprRenderer(images: DprImageLoader): DprRenderer {
             break;
           case "photos": {
             const loaded = await inBatches(block.photos, 6, (photo) =>
-              images(photo, "photo").catch(() => null),
+              images(photo, "photo").catch(skipImage),
             );
             const items: { image: PDFImage | null; caption: string }[] = [];
             for (const [index, photo] of block.photos.entries())

@@ -1,8 +1,9 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import { useQueryErrorResetBoundary } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useEffect, useTransition } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
@@ -22,6 +23,9 @@ export default function AppError({
   error: Error;
   reset: () => void;
 }) {
+  useEffect(() => {
+    reportClientError(error, { kind: "render", source: "page" });
+  }, [error]);
   return isPermissionDenied(error) ? (
     <NoAccess />
   ) : (

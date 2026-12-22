@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import {
   checkImage,
   companyFileKey,
@@ -73,7 +75,7 @@ export class CompanyImages {
     try {
       await this.storage.delete(key);
     } catch (error) {
-      console.error(`Could not delete ${key} from storage`, error);
+      logError("Could not delete a stored file", error, { key });
     }
   }
 

@@ -3,6 +3,7 @@
 // get a Notification and an email. Whether a notice still applies is worked
 // out on read from the schedule.
 
+import { logError } from "@repo/logging";
 import { randomUUID } from "node:crypto";
 
 import {
@@ -719,7 +720,7 @@ export class AbsenceNoticeHandlers {
         notifications.map((notification) => notification.recipientUserId),
       );
     } catch (error) {
-      console.error("Absence Notice emails were not sent.", error);
+      logError("Absence Notice emails were not sent", error);
       return;
     }
     const results = await Promise.allSettled(
@@ -738,7 +739,7 @@ export class AbsenceNoticeHandlers {
     );
     for (const result of results)
       if (result.status === "rejected")
-        console.error("An Absence Notice email failed.", result.reason);
+        logError("Absence Notice email failed", result.reason);
   }
 }
 

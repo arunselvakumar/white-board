@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Download, Pencil, Trash2, Truck, XCircle } from "lucide-react";
 import Link from "next/link";
@@ -67,6 +68,13 @@ class Quiet extends Component<
   override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, {
+      kind: "render",
+      source: "material-request-detail",
+    });
   }
   override render() {
     return this.state.failed ? this.props.fallback : this.props.children;

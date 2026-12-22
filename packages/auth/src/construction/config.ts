@@ -8,6 +8,7 @@ import { emailOTP, organization } from "better-auth/plugins";
 
 import { allowedPaths } from "../allowed-paths";
 import { createEmailSender, type EmailSender } from "../email/sender";
+import { authErrors, authLogger } from "../logging";
 import { AUTH_BASE_PATH } from "../urls";
 import { CONSTRUCTION_COOKIE_PREFIX } from "./constants";
 import { isConstructionSmsEnabled } from "./features";
@@ -98,6 +99,8 @@ export function createConstructionAuthOptions(
     trustedOrigins: constructionTrustedOrigins(),
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     telemetry: { enabled: false },
+    logger: authLogger,
+    onAPIError: authErrors,
     advanced: { cookiePrefix: CONSTRUCTION_COOKIE_PREFIX },
     user: {
       modelName: "identityUser",

@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import {
   LEASE_MARGIN_MS,
   STALE_QUEUED_MS,
@@ -57,10 +59,9 @@ export function reportQueueHandler(
         if (await Promise.race([run, timedOut])) {
           controller.abort();
           run.catch((error: unknown) => {
-            console.error(
-              `Report job ${reportJobId} failed after its limit`,
-              error,
-            );
+            logError("Report job failed after its limit", error, {
+              reportJobId,
+            });
           });
           await executor.timeOut(ref, limit);
         }

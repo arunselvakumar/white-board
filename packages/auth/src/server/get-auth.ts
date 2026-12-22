@@ -1,3 +1,4 @@
+import { currentLogLine } from "@repo/logging";
 import { prisma } from "@repo/whiteboard-db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -45,6 +46,7 @@ export async function getAuthFromHeaders(
     role = parseWorkspaceRole(member?.role);
     if (role != null) workspaceId = activeWorkspaceId;
   }
+  currentLogLine()?.setCaller({ userId: user.id, workspaceId, role });
 
   return {
     isAuthenticated: true,
