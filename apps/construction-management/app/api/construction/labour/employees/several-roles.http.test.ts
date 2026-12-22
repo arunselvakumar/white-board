@@ -456,4 +456,85 @@ describe("An Employee with several Roles (ADR CM-0070)", () => {
       ),
     ).toMatchObject({ code: "OWN_ROLE" });
   });
+
+  it("leaves the sign-in on the Employee's Roles, when an edit that changes them is refused", async () => {
+    const company = await ownerWithCompany();
+    const labour = await seededRoleId(company.workspaceId);
+    const keys = await roleUnder(company, "Key Holder", {
+      "masters.labours": ["read"],
+    });
+    const leaves = await roleUnder(company, "Leave Desk", {
+      "hrms.leaves": ["read"],
+    });
+    const employee = await created(company.cookie, {
+      email: newEmail(),
+      roleId: labour,
+      additionalRoleIds: [keys.id],
+      signIn: INVITED,
+    });
+    const userId = await joined(employee);
+    // They work with another Company too, so only they may change the mobile.
+    const other = await ownerWithCompany("Other Builders");
+    await prisma.identityWorkspaceMember.create({
+      data: {
+        id: newId(),
+        organizationId: other.workspaceId,
+        userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+
+    // One Role taken and another given, in an edit the mobile refuses.
+    expect(
+      await refused(
+        await update(company.cookie, employee, {
+          additionalRoleIds: [leaves.id],
+          mobile: "+919840012345",
+        }),
+        StatusCodes.CONFLICT,
+      ),
+    ).toMatchObject({ code: "MOBILE_LOCKED" });
+    expect(
+      await prisma.constructionLabourEmployee.findUniqueOrThrow({
+        where: { id: employee.id },
+      }),
+    ).toMatchObject({ roleId: labour, additionalRoleIds: [keys.id] });
+    const access = await accessOf(company, userId);
+    expect(access.roleIds).toEqual([labour, keys.id]);
+    expect(can(access, "masters.labours", "read")).toBe(true);
+    expect(can(access, "hrms.leaves", "read")).toBe(false);
+  });
+
+  it("gets nothing from a deleted Role, neither access nor notifications", async () => {
+    const company = await ownerWithCompany();
+    const labour = await seededRoleId(company.workspaceId);
+    const leaves = await roleUnder(company, "Leave Desk", {
+      "hrms.leaves": ["read", "notification"],
+    });
+    const employee = await created(company.cookie, {
+      email: newEmail(),
+      roleId: labour,
+      additionalRoleIds: [leaves.id],
+      signIn: INVITED,
+    });
+    const userId = await joined(employee);
+    const told = () =>
+      notificationRecipients(prisma, {
+        workspaceId: company.workspaceId,
+        menu: "hrms.leaves",
+        flag: "read",
+        among: [userId],
+      });
+    expect(await told()).toEqual([userId]);
+
+    await prisma.constructionOrganizationRole.update({
+      where: { id: leaves.id },
+      data: { deletedAt: new Date() },
+    });
+    expect(can(await accessOf(company, userId), "hrms.leaves", "read")).toBe(
+      false,
+    );
+    expect(await told()).toEqual([]);
+  });
 });

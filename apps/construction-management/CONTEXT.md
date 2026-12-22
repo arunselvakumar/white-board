@@ -40,7 +40,7 @@ _Avoid_: invite request
 ### Access
 
 **Role**:
-A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), set up on Human Resources → Role Management and given to Employees on their form. Every Employee has exactly one; Role Management counts Employees on each. Editing a Role changes access for everyone on it (ADR CM-0030). A Role may be under one **Department**, optionally (ADR CM-0050). The **Owner** Role is fixed: it has no cells ("The Owner can do everything"), cannot be edited, copied or deleted, and is never offered (ADR CM-0062 §3).
+A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), set up on Human Resources → Role Management and given to Employees on their form. Every Employee has one main Role and may hold others besides it (ADR CM-0070); Role Management counts an Employee on each Role they hold. Editing a Role changes access for everyone on it (ADR CM-0030). A Role may be under one **Department**, optionally (ADR CM-0050). The **Owner** Role is fixed: it has no cells ("The Owner can do everything"), cannot be edited, copied or deleted, and is never offered (ADR CM-0062 §3).
 _Avoid_: designation, job title, permission template, group
 
 **Permission Matrix**:

@@ -6,10 +6,11 @@ import { heldRoleIds } from "./role-ids";
 
 /**
  * Loads one Team Member's access for a request (ADR CM-0003): what any of
- * their Roles grants (ADR CM-0070), read on every request, so editing a Role
- * changes access from the next one (ADR CM-0030). Reads the organization context's grant tables
- * directly, like `recordAudit` writes its audit table: the matrix is part
- * of the kernel's contract.
+ * their Roles grants (ADR CM-0070), a deleted Role nothing. Read on every
+ * request, so editing a Role changes access from the next one (ADR
+ * CM-0030). Reads the organization context's grant tables directly, like
+ * `recordAudit` writes its audit table: the matrix is part of the kernel's
+ * contract.
  */
 export async function loadMemberAccess(
   db: Pick<
@@ -45,7 +46,10 @@ export async function loadMemberAccess(
     roleIds.length === 0
       ? []
       : await db.constructionOrganizationRoleMenuPermission.findMany({
-          where: { roleId: { in: roleIds } },
+          where: {
+            roleId: { in: roleIds },
+            role: { workspaceId: session.workspaceId, deletedAt: null },
+          },
           select: { menu: true, flags: true },
         });
   const masks: Record<string, number> = {};

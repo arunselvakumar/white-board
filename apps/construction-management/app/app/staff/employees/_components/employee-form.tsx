@@ -482,7 +482,8 @@ export function EmployeeForm({
       const { field, message } = fieldForCode<EmployeeField>(error, {
         ...employeeErrorFields(values),
         ...experienceErrorField(error),
-        ...additionalRoleErrorField(error, values),
+        // The rows as they are now: one may have been removed while saving.
+        ...additionalRoleErrorField(error, form.getValues()),
       });
       if (field == null) form.setError("root", { message });
       else form.setError(field, { message }, { shouldFocus: true });

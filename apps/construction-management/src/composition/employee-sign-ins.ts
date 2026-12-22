@@ -122,7 +122,11 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
 }
 
 /** What a command made, kept outside the hook so a failure can undo it. */
-type Made = { member: TeamMemberWithPassword | null };
+type Made = {
+  member: TeamMemberWithPassword | null;
+  /** Their sign-in was given the edit's Roles. */
+  rolesGiven?: boolean;
+};
 
 /**
  * Employees and their optional sign-in (ADR CM-0055 §4, CM-0062): the only
@@ -359,6 +363,7 @@ export class EmployeeSignInHandlers {
               current.details,
               employee,
               signIn.memberType,
+              made,
             );
           // Turned off, or a membership already gone: cleared.
           else if (employee.teamMemberId != null)
@@ -368,6 +373,8 @@ export class EmployeeSignInHandlers {
     } catch (error) {
       if (made.member != null)
         await this.removeSignIn(input.workspaceId, made.member.id, input.by);
+      if (made.rolesGiven === true && had != null)
+        await this.restoreRoles(input.workspaceId, input.id, had, input.by);
       throw error;
     }
     if (!wants && had != null)
@@ -390,6 +397,7 @@ export class EmployeeSignInHandlers {
     before: Pick<EmployeeReadModel["details"], "roleId" | "additionalRoleIds">,
     employee: Employee,
     memberType: MemberType | undefined,
+    made: Made,
   ): Promise<void> {
     const { details } = employee;
     if (details.mobile == null && details.email == null)
@@ -398,7 +406,7 @@ export class EmployeeSignInHandlers {
     const rolesChanged =
       details.roleId !== before.roleId ||
       !sameSet(details.additionalRoleIds, before.additionalRoleIds);
-    if (rolesChanged && !member.isOwner)
+    if (rolesChanged && !member.isOwner) {
       await this.members.setRoles({
         workspaceId: input.workspaceId,
         id: memberId,
@@ -407,6 +415,8 @@ export class EmployeeSignInHandlers {
         roleId: details.roleId,
         additionalRoleIds: details.additionalRoleIds,
       });
+      made.rolesGiven = true;
+    }
     await this.members.update({
       workspaceId: input.workspaceId,
       id: memberId,
@@ -417,6 +427,27 @@ export class EmployeeSignInHandlers {
         email: details.email,
       },
       memberType: memberType ?? member.memberType,
+    });
+  }
+
+  /**
+   * After an edit that failed once the sign-in had its Roles: the sign-in
+   * goes back to the Roles the Employee is stored with, so it never allows
+   * what the Employee's Roles do not.
+   */
+  private async restoreRoles(
+    workspaceId: string,
+    employeeId: string,
+    memberId: string,
+    by: string,
+  ): Promise<void> {
+    const { details } = await this.employees.get(workspaceId, employeeId);
+    await this.members.setRoles({
+      workspaceId,
+      id: memberId,
+      by,
+      roleId: details.roleId,
+      additionalRoleIds: details.additionalRoleIds,
     });
   }
 
