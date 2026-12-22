@@ -1,10 +1,9 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 import { createAttendanceRegisterHandlers } from "@/src/labour/infrastructure/prisma-attendance-register";
 import { can } from "@/src/shared-kernel/access";
 
-import { companyScope } from "../../handlers";
+import { companyScope, requireCompanyAttendance } from "../../handlers";
 import {
   ListConstructionLabourAttendanceRegisterRequestModel,
   toAttendanceRegisterResponse,
@@ -22,7 +21,7 @@ const register = createAttendanceRegisterHandlers();
  */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const session = await requireAccess(request, "labour.attendance", "read");
+    const session = await requireCompanyAttendance(request, "read");
     if (isResponse(session)) return session;
     const { limit, after, ...filter } = parseOrThrow(
       ListConstructionLabourAttendanceRegisterRequestModel.safeParse(

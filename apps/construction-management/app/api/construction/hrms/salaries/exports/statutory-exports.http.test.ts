@@ -169,7 +169,7 @@ describe("PF and ESI exports (CM-320)", () => {
     ).toBe(StatusCodes.UNAUTHORIZED);
   });
 
-  it("needs export and financial on Salary Management", async () => {
+  it("needs export and financial on Salary", async () => {
     const { member: exportOnly, approveAll } = await company([
       "read",
       "export",
@@ -275,7 +275,7 @@ describe("PF and ESI exports (CM-320)", () => {
     ]);
     const missing = rowsOf(workbook.getWorksheet("Missing UAN"));
     expect(missing).toHaveLength(2);
-    expect(missing[1]?.[1]).toBe("No UAN on Employee Management.");
+    expect(missing[1]?.[1]).toBe("No UAN on Employee Salary Set-up.");
   });
 
   it("writes the ESI workbook: upload sheet, contributions with totals, missing IP numbers", async () => {

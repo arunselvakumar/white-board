@@ -1,6 +1,6 @@
 import type { Prisma, PrismaClient } from "@repo/construction-db";
 
-import { PermissionSet } from "@/src/shared-kernel/access";
+import { PermissionSet, cleanDepartments } from "@/src/shared-kernel/access";
 import { recordAudit, type AuditEvent } from "@/src/shared-kernel/audit";
 import { DomainError, conflict } from "@/src/shared-kernel/domain-error";
 import { isUniqueViolation } from "@/src/shared-kernel/prisma-errors";
@@ -28,6 +28,7 @@ function toRole(row: Row): Role {
     isOwner: row.isOwner,
     departmentId: row.departmentId,
     permissions: PermissionSet.fromMasks(masks),
+    offDepartments: cleanDepartments(row.offDepartments),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     createdBy: row.createdBy,
@@ -44,6 +45,7 @@ function columns(role: Role) {
     isSeed: role.isSeed,
     isOwner: role.isOwner,
     departmentId: role.departmentId,
+    offDepartments: [...role.offDepartments],
     updatedAt: role.updatedAt,
     updatedBy: role.updatedBy,
     deletedAt: role.deletedAt,

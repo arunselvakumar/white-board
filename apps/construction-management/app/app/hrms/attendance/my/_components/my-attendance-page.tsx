@@ -260,8 +260,8 @@ function CheckInCard({ data }: { data: HrmsAttendanceToday }) {
           <AlertTitle>Office location is not configured</AlertTitle>
           <AlertDescription>
             Your Company checks your location at check-in, but no office or site
-            fence applies to you. Ask the Owner to add one in HRMS → Branches
-            &amp; Sites.
+            fence applies to you. Ask the Owner to add one in Human Resources →
+            Configuration → Branches &amp; Sites.
           </AlertDescription>
         </Alert>
       ) : null}

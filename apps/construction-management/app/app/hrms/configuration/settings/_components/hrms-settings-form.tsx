@@ -319,7 +319,7 @@ export function HrmsSettingsForm({ canUpdate }: { canUpdate: boolean }) {
       <div className="w-full max-w-4xl space-y-6">
         <div className="space-y-1">
           <h2 className="text-xl font-semibold tracking-tight">
-            HRMS Settings
+            Human Resources Settings
           </h2>
           <p className="text-muted-foreground text-sm">
             How attendance, leave and salary work across your Company.

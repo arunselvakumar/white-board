@@ -235,7 +235,7 @@ export function buildEcrReturn(
       missingUan.push({
         memberId: slip.memberId,
         name: slip.name,
-        reason: "No UAN on Employee Management.",
+        reason: "No UAN on Employee Salary Set-up.",
       });
       continue;
     }
@@ -325,7 +325,7 @@ export function buildEsiReturn(
       missingIpNumber.push({
         memberId: slip.memberId,
         name: slip.name,
-        reason: "No ESI IP number on Employee Management.",
+        reason: "No ESI IP number on Employee Salary Set-up.",
       });
       continue;
     }

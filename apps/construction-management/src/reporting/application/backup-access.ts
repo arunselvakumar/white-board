@@ -72,7 +72,7 @@ function checkedModules(
     if (found?.scope !== scope)
       throw new DomainError(
         "BACKUP_MODULE_UNKNOWN",
-        `There is no ${scope === "project" ? "Project" : scope === "hrms" ? "HRMS" : "master records"} module "${key}".`,
+        `There is no ${scope === "project" ? "Project" : scope === "hrms" ? "Human Resources" : "master records"} module "${key}".`,
         { details: { module: key } },
       );
     return found;

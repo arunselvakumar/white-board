@@ -5,7 +5,10 @@ import {
 } from "@tanstack/react-query";
 
 import type { ConstructionOrganizationRoleResponseModel } from "@/app/api/construction/organization/roles/role-models";
-import type { PermissionGrants } from "@/src/shared-kernel/access";
+import type {
+  AccessDepartment,
+  PermissionGrants,
+} from "@/src/shared-kernel/access";
 
 import { EMPLOYEES_KEY } from "./employees";
 import { apiJson } from "./http";
@@ -23,6 +26,8 @@ export type RoleInput = {
   /** The Department the Role is under, or null for none (ADR CM-0050). */
   departmentId: string | null;
   permissions: PermissionGrants;
+  /** Departments switched off, their ticks kept (ADR CM-0072). */
+  offDepartments: AccessDepartment[];
 };
 
 const BASE = "/api/construction/organization/roles";

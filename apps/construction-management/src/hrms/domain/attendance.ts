@@ -146,7 +146,7 @@ export type CheckInDecision = {
 export function officeLocationNotConfigured(): DomainError {
   return conflict(
     "OFFICE_LOCATION_NOT_CONFIGURED",
-    "Office location is not configured. Ask the Owner to add your office branch or Project site in HRMS → Branches & Sites.",
+    "Office location is not configured. Ask the Owner to add your office branch or Project site in Human Resources → Configuration → Branches & Sites.",
   );
 }
 

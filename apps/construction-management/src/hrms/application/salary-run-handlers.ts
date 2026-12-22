@@ -355,7 +355,7 @@ export class SalaryRunHandlers {
     if (!configured)
       return {
         reason: "not_configured",
-        message: "Salary not set in Employee Management.",
+        message: "Salary not set in Employee Salary Set-up.",
       };
     return null;
   }

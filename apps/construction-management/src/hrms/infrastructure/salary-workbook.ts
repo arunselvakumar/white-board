@@ -254,7 +254,7 @@ export async function teamSalaryWorkbook(input: {
     ["Generated at", input.generatedAt],
     ...(input.financial
       ? ([["Amounts", "Rupees"]] as [string, string][])
-      : ([["Amounts", "Hidden: needs Financial on Salary Management"]] as [
+      : ([["Amounts", "Hidden: needs Financial on Salary"]] as [
           string,
           string,
         ][])),

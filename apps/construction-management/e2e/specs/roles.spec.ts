@@ -150,12 +150,28 @@ rolesPageTest.describe("Role Management", () => {
 
       const roleForm = new RoleFormPage(ownerPage, member.roleId);
       await roleForm.goto();
+      // A department is off until it is switched on (ADR CM-0072).
+      await roleForm.departmentSwitch("Human Resources").click();
       await roleForm.permission("View", "Role Management").check();
+      await expect(roleForm.menuPreview).toContainText("Role Management");
       await roleForm.saveButton.click();
       await expect(ownerPage).toHaveURL("/app/staff/roles");
 
       await memberPage.reload();
       await expect(roleCard).toBeVisible();
+
+      // Switched off again, it is hidden though its tick is kept.
+      await roleForm.goto();
+      await roleForm.departmentSwitch("Human Resources").click();
+      await expect(roleForm.matrix).toContainText(
+        "Off. Hidden completely. Your 1 tick comes back if you turn it on.",
+      );
+      await roleForm.saveButton.click();
+      await expect(ownerPage).toHaveURL("/app/staff/roles");
+      await memberPage.reload();
+      await expect(
+        memberPage.getByText("You don't have access to Human Resources"),
+      ).toBeVisible();
     },
   );
 
@@ -187,7 +203,7 @@ rolesPageTest.describe("Role Management", () => {
       await expect(
         page.getByText("You don't have access to Suppliers"),
       ).toBeVisible();
-      await expect(shell.menuLink("Suppliers")).toHaveCount(0);
+      await expect(await shell.searchedMenuLink("Suppliers")).toHaveCount(0);
 
       const roleForm = new RoleFormPage(ownerPage, member.roleId);
       await roleForm.goto();
@@ -197,12 +213,12 @@ rolesPageTest.describe("Role Management", () => {
       await expect(ownerPage).toHaveURL("/app/staff/roles");
 
       // Contractors is refused now, which makes the menu read the Role again.
-      await shell.menuLink("Contractors").click();
+      await (await shell.searchedMenuLink("Contractors")).click();
       await expect(
         page.getByText("You don't have access to Contractors"),
       ).toBeVisible();
-      await expect(shell.menuLink("Contractors")).toHaveCount(0);
-      await shell.menuLink("Suppliers").click();
+      await expect(await shell.searchedMenuLink("Contractors")).toHaveCount(0);
+      await (await shell.searchedMenuLink("Suppliers")).click();
       await expect(page.getByText("No Suppliers yet")).toBeVisible();
 
       // Tags leaves the refusal to its read, which does the same.
@@ -210,12 +226,12 @@ rolesPageTest.describe("Role Management", () => {
       await roleForm.permission("View", "Tags").uncheck();
       await roleForm.saveButton.click();
       await expect(ownerPage).toHaveURL("/app/staff/roles");
-      await shell.menuLink("Tags").click();
+      await (await shell.searchedMenuLink("Tags")).click();
       await expect(page).toHaveURL("/app/masters/tags");
       await expect(
         page.getByText("You don't have access to this page"),
       ).toBeVisible();
-      await expect(shell.menuLink("Tags")).toHaveCount(0);
+      await expect(await shell.searchedMenuLink("Tags")).toHaveCount(0);
     },
   );
 
@@ -280,7 +296,7 @@ rolesPageTest.describe("Role Management", () => {
 
   rolesPageTest(
     "should mark an added Role New only until the list is left, and show an edited one under its new Department",
-    async ({ rolesPage, page }) => {
+    async ({ owner, rolesPage, page }) => {
       await rolesPage.goto();
       await rolesPage.departmentAddRoleLink("Marketing").click();
       const roleForm = new RoleFormPage(page);
@@ -304,6 +320,13 @@ rolesPageTest.describe("Role Management", () => {
       await expect(moved).not.toContainText("New");
       await expect(rolesPage.department("Marketing")).toContainText(
         "No Roles under Marketing yet.",
+      );
+      // Its empty departments show as off, but nobody switched them off.
+      const { items } = await owner.api.get<{
+        items: { name: string; offDepartments: string[] }[];
+      }>("/api/construction/organization/roles");
+      expect(items.find((item) => item.name === name)?.offDepartments).toEqual(
+        [],
       );
     },
   );

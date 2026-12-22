@@ -3,6 +3,7 @@
 - Status: accepted; amended by [CM-0059](CM-0059-menus-follow-the-role.md) (the Master Records menu is gone)
 - Date: 2026-10-08
 - Ticket: CM-107
+- Amended by: [CM-0072](CM-0072-departments-in-the-permission-matrix.md) (a cell counts only while its department is on)
 
 Owners of building firms want to say exactly who may approve a Purchase Order, who may see amounts, and who sees only their own entries. A handful of roles cannot express that; a matrix of menus × rights can, and it is a selling point.
 

@@ -63,6 +63,7 @@ export async function POST(request: Request): Promise<Response> {
       description: model.description,
       departmentId: model.departmentId,
       permissions: model.permissions,
+      offDepartments: model.offDepartments,
     });
     return Response.json(toRoleResponse(created), {
       status: StatusCodes.CREATED,

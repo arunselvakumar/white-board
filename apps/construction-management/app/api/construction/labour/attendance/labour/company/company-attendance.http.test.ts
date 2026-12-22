@@ -16,9 +16,12 @@ import {
 import { moveEmployee, seedEmployee } from "@/test/employees";
 import { TEST_ORIGIN } from "@/test/sessions";
 
+import { POST as setPaidLeave } from "../[id]/paid-leave/route";
 import { POST as clearDays } from "./clear/route";
 import { POST as markDays } from "./mark/route";
 import { GET as getMonth } from "./month/route";
+import { GET as exportRegister } from "./register/export/route";
+import { GET as getRegister } from "./register/route";
 import { GET as getSheet } from "./sheet/route";
 
 const BASE = `${TEST_ORIGIN}/api/construction/labour/attendance/labour/company`;
@@ -233,6 +236,7 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
 
     const supervisor = await onTower({
       "labour.attendance": ["read", "create"],
+      "hrms.attendance": ["read"],
     });
     // Divya is only on Villa: hidden, not shown as on no Project.
     expect(await names(supervisor)).toEqual([
@@ -255,6 +259,7 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
 
     const hr = await onTower({
       "labour.attendance": ["read", "create"],
+      "hrms.attendance": ["read"],
       "masters.labours": ["read"],
     });
     // The members' own Employees ("Member", on no Project) are listed too.
@@ -289,6 +294,92 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
       (await getSheet(read(outsider, `${BASE}/sheet?date=${YESTERDAY}`)))
         .status,
     ).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("needs HRMS Attendance Read as well, whatever else the Role holds (ADR CM-0071)", async () => {
+    const f = await fixtures();
+    const refused = async (permissions: Parameters<typeof memberWith>[1]) => {
+      const { cookie } = await memberWith(f.company, permissions);
+      const days = `from=${YESTERDAY}&to=${YESTERDAY}`;
+      const responses = await Promise.all([
+        getSheet(read(cookie, `${BASE}/sheet?date=${YESTERDAY}`)),
+        getMonth(read(cookie, `${BASE}/month?month=${YESTERDAY.slice(0, 7)}`)),
+        getRegister(read(cookie, `${BASE}/register?${days}`)),
+        exportRegister(read(cookie, `${BASE}/register/export?${days}`)),
+        mark(cookie, [{ projectId: null, marks: [present(f.arul)] }]),
+        clear(cookie, [
+          {
+            projectId: null,
+            employeeIds: [f.arul],
+            expected: { [f.arul]: new Date().toISOString() },
+          },
+        ]),
+      ]);
+      return responses.map((response) => response.status);
+    };
+    const all = Array.from({ length: 6 }, () => StatusCodes.FORBIDDEN);
+    expect(
+      await refused({
+        "labour.attendance": ["read", "create", "update", "delete", "export"],
+        "masters.labours": ["read"],
+      }),
+    ).toEqual(all);
+    // Nor does HRMS Attendance open it alone.
+    expect(
+      await refused({
+        "hrms.attendance": ["read", "create", "update", "delete", "export"],
+      }),
+    ).toEqual(all);
+  });
+
+  it("needs it to change the paid leave of a day under no Project too, but not of a Project's", async () => {
+    const f = await fixtures();
+    const { cookie: ownerCookie, workspaceId } = f.company;
+    const onLeave = (employeeId: string) => ({
+      employeeId,
+      status: "on_leave",
+    });
+    const marked = await mark(ownerCookie, [
+      { projectId: null, marks: [onLeave(f.arul)] },
+      { projectId: f.tower, marks: [onLeave(f.bala)] },
+    ]);
+    expect(marked.status).toBe(StatusCodes.OK);
+    const pay = async (cookie: string, employeeId: string) => {
+      const day = await prisma.constructionLabourAttendance.findFirstOrThrow({
+        where: { workspaceId, employeeId },
+      });
+      const response = await setPaidLeave(
+        jsonRequest(
+          `${TEST_ORIGIN}/api/construction/labour/attendance/labour/${day.id}/paid-leave`,
+          cookie,
+          {
+            isPaidLeave: true,
+            expectedUpdatedAt: day.updatedAt.toISOString(),
+          },
+        ),
+        { params: Promise.resolve({ id: day.id }) },
+      );
+      return response.status;
+    };
+    const editor = async (more: Parameters<typeof memberWith>[1]) => {
+      const joined = await memberWith(f.company, {
+        "labour.attendance": ["read", "update"],
+        "masters.labours": ["read"],
+        ...more,
+      });
+      await prisma.constructionOrganizationTeamMemberProject.create({
+        data: { memberId: joined.memberId, projectId: f.tower },
+      });
+      return joined.cookie;
+    };
+    const without = await editor({});
+    expect(await pay(without, f.arul)).toBe(StatusCodes.FORBIDDEN);
+    expect(await owed(f.arul)).toBe(0);
+    expect(await pay(without, f.bala)).toBe(StatusCodes.OK);
+    expect(
+      await pay(await editor({ "hrms.attendance": ["read"] }), f.arul),
+    ).toBe(StatusCodes.OK);
+    expect(await owed(f.arul)).toBe(WAGE);
   });
 
   it("shows a day under no Project in the month, on the Employee's page and in the report", async () => {

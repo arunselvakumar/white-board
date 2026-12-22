@@ -42,7 +42,7 @@ export function departmentsMenuGroups(
  * 3. A department whose name matches shows as its own row, and so does
  *    Manage Departments ("manage").
  * 4. Otherwise its screens whose name, or whose group's name ("Staff",
- *    "HRMS"), matches show under the department's name ("pay" finds
+ *    "Attendance, leave and salary"), matches show under the department's name ("pay" finds
  *    nothing; "employ" finds Human Resources → Employees).
  * 5. Nothing matching leaves Departments out of the menu.
  */

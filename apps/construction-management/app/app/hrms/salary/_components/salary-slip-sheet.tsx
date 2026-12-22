@@ -133,7 +133,7 @@ function RegularSlip({ slip }: { slip: SalarySlipModel }) {
       </Section>
       {a == null ? (
         <p className="text-muted-foreground text-sm">
-          Amounts are hidden. Seeing them needs Financial on Salary Management.
+          Amounts are hidden. Seeing them needs Financial on Salary.
         </p>
       ) : (
         <>

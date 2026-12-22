@@ -335,7 +335,7 @@ export class TeamMember {
     if (this.props.isOwner && memberType === "hrms")
       throw conflict(
         "OWNER_IS_NORMAL",
-        "The Owner cannot be an HRMS Team Member.",
+        "The Owner cannot be on Human Resources only.",
       );
     this.props = {
       ...this.props,
@@ -376,7 +376,7 @@ export class TeamMember {
     if (this.props.memberType === "hrms" && unique.length > 0)
       throw new DomainError(
         "HRMS_MEMBER_HAS_NO_PROJECTS",
-        "HRMS Team Members are not assigned to Projects.",
+        "Team Members on Human Resources only are not assigned to Projects.",
       );
     this.props = { ...this.props, projectIds: unique };
     this.touch(by, now);
@@ -467,7 +467,7 @@ export class TeamMember {
     if (this.props.memberType === "hrms")
       throw conflict(
         "OWNER_IS_NORMAL",
-        "The Owner cannot be an HRMS Team Member.",
+        "The Owner cannot be on Human Resources only.",
       );
     this.props = {
       ...this.props,

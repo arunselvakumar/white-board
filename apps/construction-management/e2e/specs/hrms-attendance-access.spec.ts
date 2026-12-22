@@ -171,6 +171,8 @@ accessTest.describe("Attendance, as the Role allows", () => {
           "projects.project": ["read"],
           "labour.attendance": ["read"],
           "hrms.hrms": ["read"],
+          // All Employees needs both Attendance menus (ADR CM-0071).
+          "hrms.attendance": ["read"],
         },
         projectIds: [project.id],
       });
@@ -231,13 +233,16 @@ accessTest.describe("Attendance, as the Role allows", () => {
       const sheet = new EmployeeAttendancePage(await member.page(), project.id);
       await sheet.goto();
       await expect(sheet.statusButton(marked.name, "Present")).toHaveCount(0);
+      // The member is an Employee on the Project too (ADR CM-0062).
       await sheet.statusButton(unmarked.name, "Present").click();
+      await sheet.statusButton(member.name, "Present").click();
       await sheet.saveButton.click();
       await expect(
-        sheet.form.getByText("2 saved", { exact: true }),
+        sheet.form.getByText("3 saved", { exact: true }),
       ).toBeVisible();
-      // Both days are saved, and changing one needs Edit.
+      // Every day is saved, and changing one needs Edit.
       await expect(sheet.statusButton(unmarked.name, "Present")).toHaveCount(0);
+      await expect(sheet.statusButton(member.name, "Present")).toHaveCount(0);
       await expect(sheet.saveButton).toHaveCount(0);
       await expect(sheet.button("Mark all present")).toHaveCount(0);
     },

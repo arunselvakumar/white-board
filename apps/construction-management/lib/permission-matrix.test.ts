@@ -10,13 +10,19 @@ import {
 
 import {
   byCategory,
+  categoriesAround,
   columnState,
+  effectiveGrants,
   filterMenus,
+  flagsUsed,
   grantedCount,
   groupState,
   maskOf,
+  matrixDepartments,
   setColumn,
   setGroup,
+  savedOffDepartments,
+  shownOffDepartments,
   supportedCount,
   toggleCell,
 } from "./permission-matrix";
@@ -102,6 +108,98 @@ describe("Permission Matrix helpers", () => {
     );
     expect(byCategory([gallery]).map((group) => group.key)).toEqual([
       "project_management",
+    ]);
+  });
+});
+
+describe("Departments in the matrix (ADR CM-0072)", () => {
+  it("shows every menu exactly once: around, inside a department, or as Manage Departments", () => {
+    const { before, after } = categoriesAround(MENUS);
+    expect(before.map((item) => item.key)).toEqual(["project_management"]);
+    expect(after.map((item) => item.label)).toEqual([
+      "Payment & Accounting",
+      "Materials",
+      "Master records",
+      "Central store",
+      "Others",
+    ]);
+    const departments = matrixDepartments();
+    expect(
+      departments.map((item) => [
+        item.label,
+        item.groups.map((group) => group.label),
+      ]),
+    ).toEqual([
+      ["Human Resources", ["Staff", "Attendance, leave and salary"]],
+      ["Marketing", ["Marketing"]],
+    ]);
+    const shown = [
+      ...before,
+      ...departments.flatMap((item) => item.groups),
+      ...after,
+    ].flatMap((group) => group.menus.map((item) => item.key));
+    expect([...shown, "organization.departments"].sort()).toEqual(
+      MENUS.map((item) => item.key).sort(),
+    );
+  });
+
+  it("finds a department by its own or a group's name, or by a menu in it", () => {
+    const find = (query: string) =>
+      matrixDepartments(query).map((item) => [
+        item.key,
+        item.groups.flatMap((group) => group.menus).length,
+      ]);
+    expect(find("human resources")).toEqual([["human_resources", 14]]);
+    expect(find("staff")).toEqual([["human_resources", 4]]);
+    expect(find("visits")).toEqual([["marketing", 1]]);
+    expect(find("purchase")).toEqual([]);
+  });
+
+  it("gives nothing for ticks in a switched-off department, and keeps them", () => {
+    const grants: PermissionGrants = {
+      "hrms.attendance": ["read"],
+      "marketing.visits": ["read"],
+      "labour.attendance": ["read"],
+    };
+    expect(effectiveGrants(grants, ["human_resources"])).toEqual({
+      "marketing.visits": ["read"],
+      "labour.attendance": ["read"],
+    });
+    expect(grants["hrms.attendance"]).toEqual(["read"]);
+  });
+
+  it("shows a department with nothing ticked as off, and one with ticks as it was saved", () => {
+    expect(shownOffDepartments({}, [])).toEqual([
+      "human_resources",
+      "marketing",
+    ]);
+    const grants: PermissionGrants = { "hrms.leaves": ["read"] };
+    expect(shownOffDepartments(grants, [])).toEqual(["marketing"]);
+    expect(shownOffDepartments(grants, ["human_resources"])).toEqual([
+      "human_resources",
+      "marketing",
+    ]);
+  });
+
+  it("saves a department as off only when someone switched it off", () => {
+    const visits: PermissionGrants = { "marketing.visits": ["read"] };
+    // Both start off because nothing is ticked, and nobody touched them.
+    const empty = shownOffDepartments({}, []);
+    expect(savedOffDepartments({}, empty, empty)).toEqual([]);
+    // Switched on, ticked and switched off again: its tick must stay unused.
+    expect(savedOffDepartments(visits, empty, empty)).toEqual(["marketing"]);
+    // Off before, or switched off here, though nothing is ticked now.
+    expect(savedOffDepartments({}, empty, ["human_resources"])).toEqual([
+      "marketing",
+    ]);
+  });
+
+  it("shows only the columns a group uses", () => {
+    expect(flagsUsed([gallery, locations])).toEqual([
+      "create",
+      "read",
+      "update",
+      "delete",
     ]);
   });
 });

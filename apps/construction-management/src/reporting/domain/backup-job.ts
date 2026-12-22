@@ -122,7 +122,7 @@ export function isUnfinished(job: Pick<BackupJob, "status">): boolean {
 /**
  * What a backup is called on Downloads, in notifications and emails. A
  * Company-scope backup of HRMS modules alone (Settings → Backup & export)
- * is an "HRMS backup".
+ * is an "Human Resources backup".
  */
 export function backupTitle(
   scope: BackupScope,
@@ -134,7 +134,9 @@ export function backupTitle(
     case "masters":
       return "Master records backup";
     case "company":
-      return isHrmsOnly(modules) ? "HRMS backup" : "Full Company backup";
+      return isHrmsOnly(modules)
+        ? "Human Resources backup"
+        : "Full Company backup";
     case "my_data":
       return "My data";
   }
@@ -171,8 +173,8 @@ export function backupDetail(
   const modules = `${String(count)} ${count === 1 ? "module" : "modules"}`;
   if (job.scope === "company")
     return isHrmsOnly(job.modules)
-      ? `${modules} of HRMS`
-      : "Every Project, master records, HRMS and settings";
+      ? `${modules} of Human Resources`
+      : "Every Project, master records, Human Resources and settings";
   return job.scope === "project"
     ? `${modules} · ${backupRangeLabel(job)}`
     : modules;

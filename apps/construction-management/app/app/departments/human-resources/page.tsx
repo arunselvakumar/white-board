@@ -18,7 +18,7 @@ export default async function HumanResourcesPage() {
   return (
     <DepartmentPage
       title={HUMAN_RESOURCES.label}
-      meta="Your people on site and in the office, and HRMS."
+      meta="Your people on site and in the office, and their attendance, leave and salary."
       groups={groups}
     />
   );

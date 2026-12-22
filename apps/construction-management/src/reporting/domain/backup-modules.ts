@@ -405,7 +405,7 @@ function hrms(
   return {
     key,
     label,
-    group: "HRMS",
+    group: "Human Resources",
     scope: "hrms",
     menu: key,
     money,

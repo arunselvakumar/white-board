@@ -22,9 +22,12 @@ function role(grants: MenuAccess["grants"]): MenuAccess {
 }
 
 describe("Departments (ADR CM-0046)", () => {
-  it("puts Staff, then HRMS with one card per HRMS area, on Human Resources", () => {
+  it("puts Staff, then attendance, leave and salary with one card per area, on Human Resources", () => {
     const groups = humanResourcesGroups(OWNER_MENU_ACCESS);
-    expect(groups.map((group) => group.label)).toEqual(["Staff", "HRMS"]);
+    expect(groups.map((group) => group.label)).toEqual([
+      "Staff",
+      "Attendance, leave and salary",
+    ]);
     expect(groups[0]?.sections.map((card) => card.label)).toEqual([
       "Employees",
       "Vendor",
@@ -42,7 +45,9 @@ describe("Departments (ADR CM-0046)", () => {
     const groups = humanResourcesGroups(
       role({ "hrms.leaves": ["read"], "hrms.holidays": ["read"] }),
     );
-    expect(groups.map((group) => group.label)).toEqual(["HRMS"]);
+    expect(groups.map((group) => group.label)).toEqual([
+      "Attendance, leave and salary",
+    ]);
     // Holidays is a page of Configuration.
     expect(groups[0]?.sections.map((card) => card.label)).toEqual([
       "Leave",
@@ -71,6 +76,10 @@ describe("Departments (ADR CM-0046)", () => {
       "Human Resources",
     ]);
     expect(names(role({ "projects.project": ["read"] }))).toEqual([]);
+    // A Project's Attendance is not Human Resources (ADR CM-0071).
+    expect(names(role({ "labour.attendance": ["read", "create"] }))).toEqual(
+      [],
+    );
   });
 
   it("finds the department of its page and of every screen in it", () => {

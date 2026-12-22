@@ -241,7 +241,7 @@ describe("buildEsiReturn", () => {
       {
         memberId: "m-2",
         name: "Ravi",
-        reason: "No ESI IP number on Employee Management.",
+        reason: "No ESI IP number on Employee Salary Set-up.",
       },
     ]);
     expect(esi.totals).toEqual({

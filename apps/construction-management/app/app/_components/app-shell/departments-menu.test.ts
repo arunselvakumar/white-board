@@ -49,7 +49,7 @@ describe("the Departments search (ADR CM-0046)", () => {
   });
 
   it("finds a whole group by its heading", () => {
-    expect(shown("hrms")).toEqual([
+    expect(shown("leave and salary")).toEqual([
       {
         label: "Human Resources",
         rows: ["Dashboard", "Attendance", "Leave", "Salary", "Configuration"],

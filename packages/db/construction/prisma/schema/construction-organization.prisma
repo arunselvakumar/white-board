@@ -82,23 +82,26 @@ model ConstructionOrganizationSubscription {
 /// (partial index, hand-written in the migration). Each Company gets its own
 /// copy of the seed set (`seeds/roles.json`).
 model ConstructionOrganizationRole {
-  id           String    @id @db.Uuid
-  workspaceId  String    @map("workspace_id")
-  name         String
-  description  String?
-  isSeed       Boolean   @default(false) @map("is_seed")
+  id             String    @id @db.Uuid
+  workspaceId    String    @map("workspace_id")
+  name           String
+  description    String?
+  isSeed         Boolean   @default(false) @map("is_seed")
   /// The Owner Role (ADR CM-0062 §3): one live per Company, under
   /// Management, held only by the Owner's Employee. It cannot be renamed,
   /// moved, given cells or deleted; the Owner's access does not come from it.
-  isOwner      Boolean   @default(false) @map("is_owner")
+  isOwner        Boolean   @default(false) @map("is_owner")
   /// The Department the Role is under, or none (ADR CM-0050). A Department
   /// with live Roles in it cannot be deleted.
-  departmentId String?   @map("department_id") @db.Uuid
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
-  createdBy    String    @map("created_by")
-  updatedBy    String    @map("updated_by")
-  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(3)
+  departmentId   String?   @map("department_id") @db.Uuid
+  /// Departments whose screens the Role does not open, whatever its matrix
+  /// ticks in them (ADR CM-0072): `human_resources`, `marketing`.
+  offDepartments String[]  @default([]) @map("off_departments")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt      DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+  createdBy      String    @map("created_by")
+  updatedBy      String    @map("updated_by")
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
 
   department  ConstructionOrganizationDepartment?          @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   permissions ConstructionOrganizationRoleMenuPermission[]

@@ -36,7 +36,7 @@ export const BACK_TO_MAIN_MENU = "Back to Main Menu";
  * The sidebar on a department's page and screens (ADR CM-0047), as inside
  * a Project (ADR CM-0020): Back to Main Menu, the department's icon and
  * name, then its screens. A labelled group (Human Resources' Staff and
- * HRMS) is a row that folds out into its screens, open to begin with and
+ * its attendance, leave and salary) is a row that folds out into its screens, open to begin with and
  * opened again on arriving at one of them; an unlabelled one (Marketing)
  * is a plain list. The menu search narrows the screens; Back to Main Menu
  * and the department stay. The full-page menu (ADR CM-0039) keeps the
@@ -59,7 +59,7 @@ export function DepartmentMenu({
   const match = filterMenuArea(department.label, groups, q);
   const Icon = department.icon;
 
-  // Opening a department on a screen low in its menu (HRMS → Leave on a
+  // Opening a department on a screen low in its menu (Human Resources → Leave on a
   // short window) scrolls its entry into view, as a Project's menu does.
   const navRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -168,7 +168,7 @@ function ScreenRow({
 }
 
 /**
- * A labelled group (Staff, HRMS): the row folds its screens out and in; it
+ * A labelled group (Staff; Attendance, leave and salary): the row folds its screens out and in; it
  * is not a page. Folded away while one of its screens is open, the row
  * carries the highlight instead.
  */
@@ -206,12 +206,15 @@ function GroupRow({
             <SidebarMenuButton
               isActive={!shownOpen && holdsCurrent}
               tooltip={label}
-              className={`${buttonClassName} data-panel-open:[&>svg:last-child]:rotate-90`}
+              className={`${buttonClassName} h-auto min-h-10 py-2 data-panel-open:[&>svg:last-child]:rotate-90`}
             />
           }
         >
           {Icon == null ? null : <Icon />}
-          <span className="min-w-0 flex-1 truncate">{label}</span>
+          {/* Wraps: "Attendance, leave and salary" is longer than a row. */}
+          <span className="min-w-0 flex-1 text-left leading-snug whitespace-normal">
+            {label}
+          </span>
           <ChevronRight className="text-sidebar-foreground/65 transition-transform" />
         </CollapsibleTrigger>
         <CollapsibleContent>

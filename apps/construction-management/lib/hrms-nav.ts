@@ -81,7 +81,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
         href: HRMS_PATH,
         needs: read("hrms.hrms"),
         label: "Dashboard",
-        title: "HRMS Dashboard",
+        title: "Human Resources Dashboard",
         description:
           "Today's snapshot (present, on leave, employees), the present/absent breakdown, the day-wise trend and pending approvals.",
         icon: LayoutDashboard,
@@ -109,7 +109,8 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
       },
       {
         href: `${ATTENDANCE}/employees`,
-        needs: read("labour.attendance"),
+        // The Projects' register, on an HRMS page: both menus (ADR CM-0071).
+        needs: { all: [read("labour.attendance"), read("hrms.attendance")] },
         label: "All Employees",
         title: "Employee Attendance",
         description:
@@ -237,7 +238,7 @@ export const HRMS_SECTIONS: readonly HrmsSection[] = [
         href: `${CONFIGURATION}/settings`,
         needs: read("hrms.settings"),
         label: "Settings",
-        title: "HRMS Settings",
+        title: "Human Resources Settings",
         description:
           "GPS check-in, grace period, working hours and days, leave rules and salary day.",
         icon: Settings2,

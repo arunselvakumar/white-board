@@ -846,8 +846,8 @@ describe("backups: HRMS alone (CM-906)", () => {
       modules: ["hrms.holidays", "hrms.salaries"],
     });
     expect(backup).toMatchObject({
-      title: "HRMS backup",
-      detail: "2 modules of HRMS",
+      title: "Human Resources backup",
+      detail: "2 modules of Human Resources",
       includesMoney: true,
     });
     expect(backup.fileName).toMatch(/^hrms-backup-/);
