@@ -125,7 +125,7 @@ export async function insertOwnerEmployee(
 }
 
 /**
- * Moves the Employees of these memberships to these Roles, each audited
+ * Puts the Employees of these memberships on these Roles alone, each audited
  * `employee.updated` (transfer ownership, ADR CM-0062 §4). A membership
  * without a live Employee is skipped.
  */
@@ -145,13 +145,16 @@ export async function setMemberEmployeeRoles(
         teamMemberId: change.memberId,
         deletedAt: null,
       },
-      select: { id: true, roleId: true },
+      select: { id: true, roleId: true, additionalRoleIds: true },
     });
-    if (row == null || row.roleId === change.roleId) continue;
+    if (row == null) continue;
+    if (row.roleId === change.roleId && row.additionalRoleIds.length === 0)
+      continue;
     await tx.constructionLabourEmployee.update({
       where: { id: row.id },
       data: {
         roleId: change.roleId,
+        additionalRoleIds: [],
         updatedAt: input.now,
         updatedBy: input.by,
       },
@@ -162,8 +165,11 @@ export async function setMemberEmployeeRoles(
       action: "employee.updated",
       entityType: "employee",
       entityId: row.id,
-      before: { roleId: row.roleId },
-      after: { roleId: change.roleId },
+      before: {
+        roleId: row.roleId,
+        additionalRoleIds: row.additionalRoleIds,
+      },
+      after: { roleId: change.roleId, additionalRoleIds: [] },
       occurredAt: input.now,
     });
   }

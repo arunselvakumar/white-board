@@ -233,7 +233,7 @@ describe("Back-dated Entry policy HTTP (CM-113)", () => {
       role: "member",
     });
     expect(actor).toEqual({
-      roleId: company.engineerId,
+      roleIds: [company.engineerId],
       isOwner: false,
     });
     expect(() => {

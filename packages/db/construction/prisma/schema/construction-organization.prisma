@@ -195,6 +195,9 @@ model ConstructionOrganizationTeamMember {
   /// What they may do (ADR CM-0030). Null for the Owner, who can do
   /// everything; a Member without a Role can do nothing.
   roleId              String?                                  @map("role_id") @db.Uuid
+  /// Roles held besides `role_id`, the main one (ADR CM-0070): they may do
+  /// what any of them allows. Never `role_id` itself; empty for the Owner.
+  additionalRoleIds   String[]                                 @default([]) @map("additional_role_ids") @db.Uuid
   mobile              String?
   email               String?
   address             String?

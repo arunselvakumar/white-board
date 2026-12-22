@@ -47,14 +47,29 @@ import { SetPasswordDialog, type PasswordOutcome } from "./set-password-dialog";
 
 const TABS = ["details", "attendance", "activity"] as const;
 
-/** "Labour · Project and Execution", the Role and the Department it is under. */
+/**
+ * "Labour · Project and Execution", the Role and the Department it is under.
+ * With several Roles (ADR CM-0070), "Safety Engineer (Safety), Labour
+ * (Project and Execution)".
+ */
 export function roleLabel(employee: {
   role: { name: string };
   department: { name: string } | null;
+  additionalRoles: readonly {
+    name: string;
+    department: { name: string } | null;
+  }[];
 }): string {
-  return employee.department == null
-    ? employee.role.name
-    : `${employee.role.name} · ${employee.department.name}`;
+  const { role, department, additionalRoles } = employee;
+  if (additionalRoles.length === 0)
+    return department == null ? role.name : `${role.name} · ${department.name}`;
+  return [{ name: role.name, department }, ...additionalRoles]
+    .map((held) =>
+      held.department == null
+        ? held.name
+        : `${held.name} (${held.department.name})`,
+    )
+    .join(", ");
 }
 
 function Meta({ employee }: { employee: EmployeeResponse }) {

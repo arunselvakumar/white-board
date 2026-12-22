@@ -1,5 +1,6 @@
 import { normalizeMobile } from "@repo/auth/construction/mobile";
 
+import { additionalOf } from "@/src/shared-kernel/access";
 import {
   isCalendarDate,
   type CalendarDate,
@@ -58,6 +59,11 @@ export type EmployeeDetails = {
   employeeCode: string | null;
   /** A live Role of the Company (ADR CM-0055 §2); the Department is the Role's. */
   roleId: string;
+  /**
+   * The Roles they hold besides `roleId`, their main Role, in the order
+   * given (ADR CM-0070); each once, never `roleId` itself.
+   */
+  additionalRoleIds: string[];
   /** Their Grade, and a Level of that Grade (ADR CM-0056); both optional. */
   gradeId: string | null;
   gradeLevelId: string | null;
@@ -116,6 +122,7 @@ export type EmployeeDetailsInput = {
   name: string;
   employeeCode?: string | null;
   roleId: string;
+  additionalRoleIds?: readonly string[] | null;
   gradeId?: string | null;
   gradeLevelId?: string | null;
   fatherName?: string | null;
@@ -231,6 +238,10 @@ export function checkEmployeeDetails(
   const roleId = input.roleId.trim();
   if (roleId === "")
     problem("roleId", "EMPLOYEE_ROLE_REQUIRED", "Choose the Employee's Role.");
+  const additionalRoleIds = additionalOf(
+    roleId,
+    (input.additionalRoleIds ?? []).map((id) => id.trim()),
+  );
 
   const gradeId = optional(input.gradeId);
   const gradeLevelId = optional(input.gradeLevelId);
@@ -473,6 +484,7 @@ export function checkEmployeeDetails(
       name,
       employeeCode,
       roleId,
+      additionalRoleIds,
       gradeId,
       gradeLevelId,
       fatherName,

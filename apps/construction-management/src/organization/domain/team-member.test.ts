@@ -159,7 +159,7 @@ describe("TeamMember", () => {
       expect.objectContaining({ code: "OWNER_CANNOT_BE_REMOVED" }) as Error,
     );
     expect(() => {
-      owner.setRole("role-site", "user-1", NOW);
+      owner.setRoles("role-site", [], "user-1", NOW);
     }).toThrow(expect.objectContaining({ code: "OWNER_HAS_NO_ROLE" }) as Error);
   });
 
@@ -238,6 +238,27 @@ describe("ownership and leaving (CM-907)", () => {
     }).toThrow(expect.objectContaining({ code: "ALREADY_OWNER" }) as Error);
   });
 
+  it("holds each Role once, the main one first (ADR CM-0070)", () => {
+    const member = invite();
+    member.setRoles(
+      "role-safety",
+      ["role-site", "role-safety", "role-site"],
+      "owner",
+      NOW,
+    );
+    expect(member.additionalRoleIds).toEqual(["role-site"]);
+    expect(member.roleIds).toEqual(["role-safety", "role-site"]);
+  });
+
+  it("leaves a new Owner with no Role at all", () => {
+    const member = invite();
+    member.setRoles("role-safety", ["role-site"], "owner", NOW);
+    member.accept("user-9", NOW);
+    member.becomeOwner("owner", NOW);
+    expect(member.roleIds).toEqual([]);
+    expect(member.additionalRoleIds).toEqual([]);
+  });
+
   it("makes the old Owner a member on the given Role", () => {
     const old = owner();
     old.stepDownAsOwner("role-admin", "owner", NOW);
@@ -250,7 +271,7 @@ describe("ownership and leaving (CM-907)", () => {
 
   it("goes Active with the account an admin made, once", () => {
     const member = invite();
-    member.setRole("role-store", "owner", NOW);
+    member.setRoles("role-store", [], "owner", NOW);
     member.linkAccount("user-9", "owner", NOW);
     expect(member).toMatchObject({
       status: "active",

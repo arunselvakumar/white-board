@@ -18,12 +18,12 @@ const TODAY = "2026-10-08";
 const ENGINEER = "role-engineer";
 const ACCOUNTANT = "role-accountant";
 
-const engineer: BackdatedActor = { roleId: ENGINEER, isOwner: false };
+const engineer: BackdatedActor = { roleIds: [ENGINEER], isOwner: false };
 const accountant: BackdatedActor = {
-  roleId: ACCOUNTANT,
+  roleIds: [ACCOUNTANT],
   isOwner: false,
 };
-const owner: BackdatedActor = { roleId: null, isOwner: true };
+const owner: BackdatedActor = { roleIds: [], isOwner: true };
 
 function errorOf(run: () => void): DomainError {
   try {
@@ -167,6 +167,16 @@ describe("assertCanCreate / assertCanEdit", () => {
     expect(() => {
       assertCanCreate(policy, "transaction", "2026-09-01", engineer, TODAY);
     }).toThrow(DomainError);
+    // Any of several Roles (ADR CM-0070).
+    expect(() => {
+      assertCanCreate(
+        policy,
+        "transaction",
+        "2026-09-01",
+        { roleIds: [ENGINEER, ACCOUNTANT], isOwner: false },
+        TODAY,
+      );
+    }).not.toThrow();
     // The override is per action: the Accountant may not edit that far back.
     expect(() => {
       assertCanEdit(policy, "transaction", "2026-09-01", accountant, TODAY);

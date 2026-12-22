@@ -91,6 +91,16 @@ describe("Transfer ownership (CM-907)", () => {
   it("makes the member the Owner and the old Owner an Admin member, audited", async () => {
     const owner = await ownerWithCompany();
     const member = await memberWith(owner, {});
+    // The new Owner's other Roles go with their main one (ADR CM-0070).
+    const others = { additionalRoleIds: [owner.roleId("Store Keeper")] };
+    await prisma.constructionOrganizationTeamMember.update({
+      where: { id: member.memberId },
+      data: others,
+    });
+    await prisma.constructionLabourEmployee.update({
+      where: { id: member.employeeId },
+      data: others,
+    });
     const code = await codeFor(owner, "transfer_ownership");
     const response = await transferTo(owner.cookie, member.memberId, code);
     expect(response.status).toBe(StatusCodes.OK);
@@ -101,6 +111,7 @@ describe("Transfer ownership (CM-907)", () => {
     const newOwner = await memberRow(owner.workspaceId, member.userId);
     expect(newOwner).toMatchObject({ isOwner: true });
     expect(newOwner.roleId).toBeNull();
+    expect(newOwner.additionalRoleIds).toEqual([]);
     const oldOwner = await memberRow(owner.workspaceId, owner.userId);
     expect(oldOwner.isOwner).toBe(false);
     expect(oldOwner.role).toMatchObject({ name: "Admin", isSeed: true });
@@ -110,7 +121,7 @@ describe("Transfer ownership (CM-907)", () => {
     const employeeOf = (teamMemberId: string) =>
       prisma.constructionLabourEmployee.findFirstOrThrow({
         where: { teamMemberId, deletedAt: null },
-        select: { roleId: true },
+        select: { roleId: true, additionalRoleIds: true },
       });
     const ownerRole =
       await prisma.constructionOrganizationRole.findFirstOrThrow({
@@ -118,9 +129,11 @@ describe("Transfer ownership (CM-907)", () => {
       });
     await expect(employeeOf(member.memberId)).resolves.toEqual({
       roleId: ownerRole.id,
+      additionalRoleIds: [],
     });
     await expect(employeeOf(oldOwner.id)).resolves.toEqual({
       roleId: oldOwner.roleId,
+      additionalRoleIds: [],
     });
 
     const audit =

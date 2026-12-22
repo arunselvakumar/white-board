@@ -30,8 +30,8 @@ export function assertCanGrant(
 }
 
 /**
- * Nobody but the Owner changes their own access: not the Role they are on,
- * and not which Role they have (ADR CM-0030).
+ * Nobody but the Owner changes their own access: not a Role they are on,
+ * and not which Roles they have (ADR CM-0030, CM-0070).
  */
 export function assertNotOwnRole(
   grantor: MemberAccess,
@@ -39,9 +39,7 @@ export function assertNotOwnRole(
 ): void {
   if (grantor.role === "owner") return;
   const ownRole =
-    target.roleId != null &&
-    grantor.roleId != null &&
-    target.roleId === grantor.roleId;
+    target.roleId != null && grantor.roleIds?.includes(target.roleId) === true;
   const ownself = target.userId != null && target.userId === grantor.userId;
   if (ownRole || ownself)
     throw forbidden(

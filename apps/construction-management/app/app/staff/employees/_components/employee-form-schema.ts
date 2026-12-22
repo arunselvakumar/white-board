@@ -28,7 +28,7 @@ import {
 } from "@/src/labour/domain/experience";
 import { isValidAadhaar, isValidPan } from "@/src/shared-kernel/tax-ids";
 
-import { NO_DEPARTMENT } from "./role-choices";
+import { NO_DEPARTMENT, repeatedRoles } from "./role-choices";
 
 export const GENDER_OPTIONS = [
   { value: "male", label: "Male" },
@@ -84,6 +84,9 @@ export const EMAIL_REQUIRED_MESSAGE =
 export const PASSWORD_REQUIRED_MESSAGE =
   "Set a password: they sign in with their mobile or email and it";
 
+/** The most Roles besides the main one; the API takes as many. */
+export const MAX_ADDITIONAL_ROLES = 20;
+
 const employeeObject = z.object({
   name: z
     .string()
@@ -112,6 +115,13 @@ const employeeObject = z.object({
   /** A Department's id, `NO_DEPARTMENT`, or "" before one is chosen. */
   departmentId: z.string().min(1, "Choose a Department"),
   roleId: z.string().min(1, "Choose a Role"),
+  /** The Roles they hold besides it (ADR CM-0070), chosen the same way. */
+  additionalRoles: z.array(
+    z.object({
+      departmentId: z.string().min(1, "Choose a Department"),
+      roleId: z.string().min(1, "Choose a Role"),
+    }),
+  ),
   /** A Grade's id, or "" for none (ADR CM-0056). */
   gradeId: z.string(),
   /** A Level of that Grade, or "" for none. */
@@ -245,6 +255,11 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
         ["openingBalance"],
         "Enter an amount in rupees, like 2500 or -1000",
       );
+    for (const index of repeatedRoles(values.roleId, values.additionalRoles))
+      issue(
+        ["additionalRoles", index, "roleId"],
+        "They already have this Role",
+      );
     if (values.dateOfBirth !== "" && values.dateOfBirth >= todayIso())
       issue(["dateOfBirth"], "The date of birth must be before today");
     if (
@@ -315,6 +330,10 @@ export function employeeFormDefaults(
         ? role.departmentId
         : (employee.department?.id ?? NO_DEPARTMENT),
     roleId: employee == null ? role.roleId : employee.role.id,
+    additionalRoles: (employee?.additionalRoles ?? []).map((held) => ({
+      departmentId: held.department?.id ?? NO_DEPARTMENT,
+      roleId: held.id,
+    })),
     gradeId: text(employee?.grade?.id),
     gradeLevelId: text(employee?.gradeLevel?.id),
     address: text(employee?.address),
@@ -386,6 +405,7 @@ function details(values: EmployeeFormValues) {
     name: values.name.trim(),
     employeeCode: orNull(values.employeeCode),
     roleId: values.roleId,
+    additionalRoleIds: values.additionalRoles.map((role) => role.roleId),
     gradeId: orNull(values.gradeId),
     gradeLevelId: orNull(values.gradeLevelId),
     fatherName: orNull(values.fatherName),
@@ -572,6 +592,25 @@ export function experienceErrorField(
   if (!parsed.success) return {};
   const { index, field } = parsed.data.row;
   return { [error.code]: `previousExperience.${index}.${field}` };
+}
+
+/**
+ * An error about one of the Roles besides the main one, as its code's
+ * field: the server names the Role in `details.roleId`.
+ */
+export function additionalRoleErrorField(
+  error: unknown,
+  values: EmployeeFormValues,
+): Record<string, EmployeeField> {
+  if (!(error instanceof QueryHttpError)) return {};
+  const parsed = z
+    .object({ field: z.literal("additionalRoleIds"), roleId: z.string() })
+    .safeParse(error.details);
+  if (!parsed.success) return {};
+  const index = values.additionalRoles.findIndex(
+    (role) => role.roleId === parsed.data.roleId,
+  );
+  return index < 0 ? {} : { [error.code]: `additionalRoles.${index}.roleId` };
 }
 
 /** The field for a wage error depends on the wage type being saved. */

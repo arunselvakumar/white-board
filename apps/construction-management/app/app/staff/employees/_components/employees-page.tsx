@@ -543,12 +543,21 @@ function EmployeeRows({
                   {employee.employeeCode ?? "—"}
                 </TableCell>
                 <TableCell>
-                  <span className="block">{employee.role.name}</span>
-                  {employee.department == null ? null : (
-                    <span className="text-muted-foreground block text-xs">
-                      {employee.department.name}
-                    </span>
-                  )}
+                  <ul className="space-y-1.5">
+                    {[
+                      { ...employee.role, department: employee.department },
+                      ...employee.additionalRoles,
+                    ].map((role) => (
+                      <li key={role.id}>
+                        {role.name}
+                        {role.department == null ? null : (
+                          <span className="text-muted-foreground block text-xs">
+                            {role.department.name}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </TableCell>
                 <TableCell className="whitespace-nowrap">
                   {gradeText(employee.grade, employee.gradeLevel) ?? "—"}

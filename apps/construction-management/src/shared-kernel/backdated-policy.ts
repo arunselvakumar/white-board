@@ -403,16 +403,18 @@ export function effectiveLimits(
     : { create: policy.create, edit: policy.edit };
 }
 
-/** Who is entering: the Team Member's Role, and whether they are the Owner. */
+/**
+ * Who is entering: the Team Member's Roles (any of them may be an override
+ * Role, ADR CM-0070), and whether they are the Owner.
+ */
 export type BackdatedActor = {
-  roleId: string | null;
+  roleIds: readonly string[];
   isOwner: boolean;
 };
 
 function limitFor(limit: BackdatedLimit, actor: BackdatedActor): number {
   if (actor.isOwner) return 0;
-  if (actor.roleId != null && limit.overrideRoleIds.includes(actor.roleId))
-    return 0;
+  if (actor.roleIds.some((id) => limit.overrideRoleIds.includes(id))) return 0;
   return limit.days;
 }
 

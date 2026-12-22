@@ -19,6 +19,8 @@ export type TeamMemberReadModel = {
   name: string;
   /** Null for the Owner, and for a member left without one. */
   role: { id: string; name: string } | null;
+  /** The Roles they hold besides `role` (ADR CM-0070). */
+  additionalRoles: { id: string; name: string }[];
   mobile: string | null;
   email: string | null;
   address: string | null;
@@ -40,7 +42,7 @@ export type TeamMemberReadModel = {
   isOwner: boolean;
   status: TeamMemberStatus;
   projectIds: string[];
-  /** The Role's matrix, read-only here; the Owner's is everything. */
+  /** What any of their Roles grants, read-only here; the Owner's is everything. */
   permissions: PermissionGrants;
   /**
    * Set password may be used (ADR CM-0030 §7): not the Owner, a mobile or
@@ -77,12 +79,20 @@ export function toTeamMemberReadModel(
     member.roleId == null ? null : (lookups.roles.get(member.roleId) ?? null);
   const permissions = member.isOwner
     ? PermissionSet.everything()
-    : (role?.permissions ?? PermissionSet.empty());
+    : PermissionSet.union(
+        member.roleIds.flatMap(
+          (id) => lookups.roles.get(id)?.permissions ?? [],
+        ),
+      );
   return {
     id: member.id,
     userId: member.userId,
     name: details.name,
     role: role == null ? null : { id: role.id, name: role.name },
+    additionalRoles: member.additionalRoleIds.flatMap((id) => {
+      const held = lookups.roles.get(id);
+      return held == null ? [] : [{ id: held.id, name: held.name }];
+    }),
     mobile: details.mobile,
     email: details.email,
     address: details.address,

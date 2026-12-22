@@ -5,6 +5,8 @@ import {
   defaultRoleAssignment,
   departmentChoices,
   pickableRoles,
+  repeatedRoles,
+  rolePhrase,
   rolesUnder,
   type RoleOption,
 } from "./role-choices";
@@ -96,5 +98,24 @@ describe("Department and Role choices (ADR CM-0055 §2)", () => {
         (role) => role.name,
       ),
     ).toEqual(["Director"]);
+  });
+});
+
+describe("rolePhrase", () => {
+  it("names one Role, two or more (ADR CM-0070)", () => {
+    expect(rolePhrase(["Labour"])).toBe("the Labour Role");
+    expect(rolePhrase(["Safety Engineer", "Site Engineer"])).toBe(
+      "the Safety Engineer and Site Engineer Roles",
+    );
+  });
+});
+
+describe("repeatedRoles", () => {
+  it("finds a Role chosen again, on the later row (ADR CM-0070)", () => {
+    const others = ["r-se", "r-mason", "r-mason", "", ""].map((roleId) => ({
+      roleId,
+    }));
+    expect(repeatedRoles("r-se", others)).toEqual([0, 2]);
+    expect(repeatedRoles("r-labour", [{ roleId: "r-se" }])).toEqual([]);
   });
 });

@@ -2,8 +2,11 @@ import type { PrismaClient } from "@repo/construction-db";
 
 import { flagBit, type Flag } from "./flags";
 import { menuByKey, type MenuKey } from "./menus";
+import { heldRoleIds } from "./role-ids";
 
 type Db = Pick<PrismaClient, "constructionOrganizationTeamMember">;
+type GrantsDb = Db &
+  Pick<PrismaClient, "constructionOrganizationRoleMenuPermission">;
 
 export type NotificationRecipientsQuery = {
   workspaceId: string;
@@ -32,12 +35,12 @@ export type NotificationRecipientsQuery = {
  * Team Members with a User who hold the menu's Notification flag and
  * `flag`, and — when the menu is Project-scoped and a Project is given —
  * are assigned to that Project, never `exceptUserId`. The Owner passes the
- * matrix and the assignment check, as in `can()`. The matrix is the
- * member's Role's (ADR CM-0030). Reads the organization context's grant
+ * matrix and the assignment check, as in `can()`. A flag counts
+ * from any of the member's Roles (ADR CM-0030, CM-0070). Reads the organization context's grant
  * tables directly, like `loadMemberAccess`.
  */
 export async function notificationRecipients(
-  db: Db,
+  db: GrantsDb,
   query: NotificationRecipientsQuery,
 ): Promise<string[]> {
   const definition = menuByKey(query.menu);
@@ -56,14 +59,8 @@ export async function notificationRecipients(
     select: {
       userId: true,
       isOwner: true,
-      role: {
-        select: {
-          permissions: {
-            where: { menu: query.menu },
-            select: { flags: true },
-          },
-        },
-      },
+      roleId: true,
+      additionalRoleIds: true,
       projects: {
         where: { projectId: query.projectId ?? "" },
         select: { projectId: true },
@@ -71,12 +68,20 @@ export async function notificationRecipients(
       },
     },
   });
+  const grants = await db.constructionOrganizationRoleMenuPermission.findMany({
+    where: { workspaceId: query.workspaceId, menu: query.menu },
+    select: { roleId: true, flags: true },
+  });
+  const flagsOf = new Map(grants.map((grant) => [grant.roleId, grant.flags]));
   const recipients = new Set<string>();
   for (const member of members) {
     if (member.userId == null || member.userId === query.exceptUserId) continue;
     if (query.ownerOnly === true && !member.isOwner) continue;
     if (!member.isOwner) {
-      const mask = member.role?.permissions[0]?.flags ?? 0;
+      const mask = heldRoleIds(member).reduce(
+        (sum, roleId) => sum | (flagsOf.get(roleId) ?? 0),
+        0,
+      );
       if ((mask & needed) !== needed) continue;
       if (needsProject && member.projects.length === 0) continue;
     }

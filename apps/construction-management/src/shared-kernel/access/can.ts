@@ -13,10 +13,11 @@ export type MemberAccess = {
   role: "owner" | "member";
   permissions: PermissionSet;
   /**
-   * The Role the permissions come from (ADR CM-0030); null for the Owner
-   * and a member without one. Absent where a caller builds access by hand.
+   * The Roles the permissions come from, the main one first (ADR CM-0030,
+   * CM-0070); empty for the Owner and a member without one. Absent where a
+   * caller builds access by hand.
    */
-  roleId?: string | null;
+  roleIds?: readonly string[];
   /**
    * The caller's Team Member id, for records that are theirs by assignment
    * (ADR CM-0040 §5); null without a live row. Absent for the Owner, who

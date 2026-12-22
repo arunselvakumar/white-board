@@ -88,6 +88,9 @@ model ConstructionLabourEmployee {
   /// `construction_organization.roles`; live, in the same Company. The
   /// Department is the Role's (`roles.department_id`), never stored here.
   roleId               String                     @map("role_id") @db.Uuid
+  /// Roles they hold besides `role_id`, their main Role, in the order given
+  /// (ADR CM-0070); live, in the same Company, never `role_id` itself.
+  additionalRoleIds    String[]                   @default([]) @map("additional_role_ids") @db.Uuid
   /// Their Grade and the Level within it (ADR CM-0056), both optional; a
   /// Level is always one of the Grade's own (composite key, and a check in
   /// the migration that a Level has a Grade).

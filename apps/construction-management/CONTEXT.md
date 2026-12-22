@@ -27,7 +27,7 @@ The Team Member who created the Company. Buys and renews the plan, can do everyt
 _Avoid_: admin, super admin
 
 **Member**:
-Every other Team Member. Role `member` in `@repo/auth`; what a Member may do comes from their Role's Permission Matrix, not from the `@repo/auth` role.
+Every other Team Member. Role `member` in `@repo/auth`; what a Member may do comes from the Permission Matrix of their Roles, not from the `@repo/auth` role.
 
 **Member Type**:
 **Normal** (works on projects) or **HRMS** (attendance, leave and salary only; no projects). Chosen on the Employee's Sign-in card (ADR CM-0062 §2).
@@ -80,7 +80,7 @@ A labour-supply party (a gang or mukadam). Attendance is counted per labour cate
 _Avoid_: supplier, contractor (for gangs)
 
 **Employee**:
-A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Project and Execution → Labour or Site Engineer, …). Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0062). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
+A person on the Company's own roll who works on its Projects, whatever their job (ADR CM-0055): one record for what were Labours and Site Engineers. Their **Role**, and through it the Role's **Department**, says what they are (Project and Execution → Labour or Site Engineer, …). They may hold several Roles (ADR CM-0070): the first is their **Main role**, shown where only one fits, and their sign-in may do what any of them allows. Every Employee has a daily or monthly wage and an OT rate, and is on the attendance sheet of the Projects they work on. Everyone the Company employs is one, office people and the Owner included (ADR CM-0062). A record that may sign in: with **Can sign in** on, they are given a password (**Set a password**) or invited (**Invite them**), and sign in with their mobile or their email; their Role's Permission Matrix says what they may do. May **Report To** another Employee.
 _Avoid_: labour, labourer, worker (for the record); staff, Office Staff; Site Engineer (for the record: it is a Role)
 
 **Reports To**:

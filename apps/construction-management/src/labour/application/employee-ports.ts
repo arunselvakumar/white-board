@@ -144,8 +144,14 @@ export type EmployeeReadModel = {
   panMasked: string | null;
   /** The last four characters of the bank account number. */
   bankAccountLast4: string | null;
-  /** Their Role (ADR CM-0055 §2), by name. */
+  /** Their Role (ADR CM-0055 §2), by name; with several, the main one. */
   role: { id: string; name: string };
+  /** The Roles they hold besides `role`, each with its Department (ADR CM-0070). */
+  additionalRoles: {
+    id: string;
+    name: string;
+    department: { id: string; name: string } | null;
+  }[];
   /** On the Owner Role: the Owner's Employee (ADR CM-0062 §4). */
   isOwner: boolean;
   /** The Role's Department, or none. */
@@ -175,13 +181,14 @@ export type EmployeeListFilter = {
   active?: boolean;
   search?: string;
   labourCategoryId?: string;
+  /** Employees who hold this Role, as their main one or besides it (ADR CM-0070). */
   roleId?: string;
-  /** Employees whose Role is under this Department (ADR CM-0050). */
+  /** Employees any of whose Roles is under this Department (ADR CM-0050, CM-0070). */
   departmentId?: string;
   gradeId?: string;
   /**
-   * Employees whose Role is not a live one under Project and Execution: the
-   * Other tab of a Project's Teams (ADR CM-0067).
+   * Employees none of whose Roles is a live one under Project and Execution:
+   * the Other tab of a Project's Teams (ADR CM-0067, CM-0070).
    */
   otherRoles?: boolean;
 };
@@ -204,12 +211,16 @@ export type ProjectTeamCount = {
   labourCategories: { id: string; name: string; total: number }[];
 };
 
-/** The Employees on a Project, counted for the tabs of its Teams (ADR CM-0067). */
+/**
+ * The Employees on a Project, counted for the tabs of its Teams (ADR
+ * CM-0067). Someone with several Roles counts under each of them, and once
+ * in `everyone` (ADR CM-0070).
+ */
 export type ProjectTeam = {
   everyone: ProjectTeamCount;
   /** Every live Role under Project and Execution by name, empty ones too. */
   roles: ({ id: string; name: string } & ProjectTeamCount)[];
-  /** Those on any other Role. */
+  /** Those with no Role among `roles`. */
   other: ProjectTeamCount;
 };
 
@@ -240,6 +251,8 @@ export type ProjectEmployeeLine = {
   name: string;
   employeeCode: string | null;
   role: { id: string; name: string };
+  /** The Roles they hold besides `role` (ADR CM-0070). */
+  additionalRoles: { id: string; name: string }[];
   labourCategory: { id: string; name: string } | null;
   /** Their first day on this Project. */
   since: CalendarDate;
@@ -258,6 +271,8 @@ export type ProjectEmployeeChoice = {
   name: string;
   employeeCode: string | null;
   role: { id: string; name: string };
+  /** The Roles they hold besides `role` (ADR CM-0070). */
+  additionalRoles: { id: string; name: string }[];
   labourCategory: { id: string; name: string } | null;
   joiningDate: CalendarDate;
 };

@@ -16,6 +16,7 @@ import type { EmployeeResponse } from "@/src/queries/employees";
 import { MemberStatusBadge } from "@/app/app/staff/_components/member-status-badge";
 import { signInWays } from "@/app/app/staff/_components/temporary-password";
 import type { EmployeeFormValues } from "./employee-form-schema";
+import { rolePhrase } from "./role-choices";
 
 export type EmployeeSignIn = NonNullable<EmployeeResponse["signIn"]>;
 
@@ -203,7 +204,7 @@ function NewSignIn({
  */
 export function EmployeeSignInCard({
   form,
-  roleName,
+  roleNames,
   signIn,
   contact,
   companyName,
@@ -216,8 +217,8 @@ export function EmployeeSignInCard({
   readOnly = false,
 }: {
   form: UseFormReturn<EmployeeFormValues>;
-  /** The Role chosen on the form, which their sign-in uses. */
-  roleName: string | null;
+  /** The Roles chosen on the form, which their sign-in uses. */
+  roleNames: readonly string[];
   /** Their sign-in on Edit; null on Add and for one without. */
   signIn: EmployeeSignIn | null;
   /** The saved mobile and email, for the status line. */
@@ -238,9 +239,9 @@ export function EmployeeSignInCard({
 }) {
   const canSignIn = useWatch({ control: form.control, name: "canSignIn" });
   const roleLine =
-    roleName == null
+    roleNames.length === 0
       ? "Signs in with the Role chosen above"
-      : `Signs in with the ${roleName} Role`;
+      : `Signs in with ${rolePhrase(roleNames)}`;
   const pending = signIn?.status === "joining_pending";
   const canSetPassword =
     signIn?.canSetPassword === true && !isOwner && onSetPassword != null;
@@ -250,7 +251,7 @@ export function EmployeeSignInCard({
   return (
     <FormSection
       title="Sign-in"
-      hint="Optional. What they may do comes from their Role's Permission Matrix."
+      hint="Optional. What they may do comes from the Permission Matrix of each Role they hold."
     >
       <Controller
         name="canSignIn"

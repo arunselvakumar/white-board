@@ -5,6 +5,7 @@
 - Replaces: [CM-0063](CM-0063-site-engineers-section-on-teams.md) §1–3 (the Site Engineers and Employees sections, and their `section` parameter)
 - Amends: [CM-0054](CM-0054-hr-default-roles.md) §1–2 (Site Engineer started under Human Resources), [CM-0065](CM-0065-labour-under-project-and-execution.md) §2 (it stayed there)
 - Relates to: [CM-0050](CM-0050-role-department.md) (a Role is under one Department or none), [CM-0055](CM-0055-employees-replace-labours-and-site-engineers.md) (an Employee has one Role), [CM-0042](CM-0042-project-resources-become-teams.md) (Teams)
+- Amended by: [CM-0070](CM-0070-an-employee-may-hold-several-roles.md) (§3: someone with several Roles is under each of their tabs)
 - Numbering: CM-0066 is taken by the Duplicate Role work in progress on another branch.
 
 ## Context

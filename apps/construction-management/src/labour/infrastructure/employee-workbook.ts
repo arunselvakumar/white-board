@@ -163,7 +163,8 @@ const WEEKDAYS = (days: readonly number[]) =>
 
 /**
  * The Employees as a sheet (CM-206, ADR CM-0055): the template's columns
- * plus Status and Balance, so an export reads like the import. Without
+ * plus Status, Balance and Other Roles (ADR CM-0070; the import reads the
+ * main Role only), so an export reads like the import. Without
  * Financial the amounts and bank details are blank; Aadhaar, PAN and the
  * account number are always masked.
  */
@@ -179,10 +180,12 @@ export async function employeeExport(
     ...EMPLOYEE_COLUMNS.map((column) => column.header.replace("*", "")),
     "Status",
     "Balance (₹)",
+    "Other Roles",
   ]);
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 1).width = 10;
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 2).width = 16;
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 2).numFmt = "#,##0.00";
+  sheet.getColumn(EMPLOYEE_COLUMNS.length + 3).width = 30;
   const money = (paise: number | null) => (financial ? rupees(paise) : null);
   const bank = (value: string | null) => (financial ? value : null);
   const capital = (value: string | null) =>
@@ -240,6 +243,7 @@ export async function employeeExport(
       ...EMPLOYEE_COLUMNS.map((column) => values[column.key]),
       employee.isActive ? "Active" : "Inactive",
       money(employee.balance),
+      employee.additionalRoles.map((role) => role.name).join("; ") || null,
     ]);
   }
   return toBytes(workbook);

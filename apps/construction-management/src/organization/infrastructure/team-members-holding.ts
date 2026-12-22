@@ -14,7 +14,7 @@ export type TeamMemberHolding = {
 };
 
 /**
- * Team Members whose Role holds `flag` on `menu`, and the Owner, who holds
+ * Team Members any of whose Roles (ADR CM-0070) holds `flag` on `menu`, and the Owner, who holds
  * every cell (ADR CM-0040 §4): Marketing People are those holding
  * `marketing.visits` create. Removed members are left out; members still
  * joining are listed as not active. Owner first, then by name.
@@ -39,7 +39,7 @@ export async function teamMembersHolding(
           FROM construction_organization.roles r
           JOIN construction_organization.role_menu_permissions p
             ON p.role_id = r.id
-          WHERE r.id = m.role_id
+          WHERE (r.id = m.role_id OR r.id = ANY (m.additional_role_ids))
             AND r.deleted_at IS NULL
             AND p.menu = ${menu}
             AND (p.flags & ${bit}) <> 0

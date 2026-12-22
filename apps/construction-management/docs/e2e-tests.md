@@ -37,6 +37,7 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should show the invitation as Declined, when the invitee declines it                                                                       |         | `staff.spec.ts` |
 | should take away the Company's Projects, when the Owner deletes a member                                                                   |         | `staff.spec.ts` |
 | should find a staff member by name, when the Owner searches Staff                                                                          |         | `staff.spec.ts` |
+| should keep every Role and list the Employee under each, when the Owner adds one with several Roles                                        |         | `staff.spec.ts` |
 | should make the member choose a new password, when the Owner sets one for them                                                             |         | `staff.spec.ts` |
 | should show a view-only member just their Project, without Add buttons or admin menus, when their Role only grants Project View            | **@pr** | `roles.spec.ts` |
 | should give a member new menus, when the Owner adds a grant to their Role                                                                  | **@pr** | `roles.spec.ts` |

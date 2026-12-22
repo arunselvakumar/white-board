@@ -85,3 +85,39 @@ export function defaultRoleAssignment(roles: readonly RoleOption[]): {
   if (labour?.department == null) return { departmentId: "", roleId: "" };
   return { departmentId: labour.department.id, roleId: labour.id };
 }
+
+/** Every Role an Employee holds, the main one first (ADR CM-0070). */
+export function rolesOf<T>(employee: {
+  role: T;
+  additionalRoles: readonly T[];
+}): T[] {
+  return [employee.role, ...employee.additionalRoles];
+}
+
+export function roleNamesOf(employee: {
+  role: { name: string };
+  additionalRoles: readonly { name: string }[];
+}): string[] {
+  return rolesOf(employee).map((role) => role.name);
+}
+
+const LIST = new Intl.ListFormat("en-IN", { type: "conjunction" });
+
+/** "the Labour Role", or "the Safety Engineer and Site Engineer Roles". */
+export function rolePhrase(names: readonly string[]): string {
+  return `the ${LIST.format(names)} ${names.length === 1 ? "Role" : "Roles"}`;
+}
+
+/** Which of `others` repeat the main Role or one before them, from 0. */
+export function repeatedRoles(
+  roleId: string,
+  others: readonly { roleId: string }[],
+): number[] {
+  const chosen = new Set([roleId]);
+  return others.flatMap((other, index) => {
+    if (other.roleId === "") return [];
+    if (chosen.has(other.roleId)) return [index];
+    chosen.add(other.roleId);
+    return [];
+  });
+}

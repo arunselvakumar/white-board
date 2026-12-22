@@ -154,6 +154,60 @@ companyTest.describe("Employees who sign in", () => {
   );
 
   companyTest(
+    "should keep every Role and list the Employee under each, when the Owner adds one with several Roles",
+    async ({ page }) => {
+      const name = unique("Prabhu Saravanan");
+      const addEmployeePage = new AddEmployeePage(page);
+      await addEmployeePage.goto();
+      await addEmployeePage.fill({
+        name,
+        department: "Project and Execution",
+        role: "Site Engineer",
+        wagePerDay: "1200",
+        joiningDate: todayInIndia(-1),
+      });
+      // The same Role twice is refused on the second.
+      await addEmployeePage.addRole(2, {
+        department: "Project and Execution",
+        role: "Site Engineer",
+      });
+      await addEmployeePage.saveButton.click();
+      await expect(addEmployeePage.role("Role 2")).toContainText(
+        "They already have this Role",
+      );
+      await addEmployeePage.role("Role 2").getByRole("button").click();
+      await expect(addEmployeePage.role("Role 2")).toHaveCount(0);
+      await addEmployeePage.addRole(2, {
+        department: "Human Resources",
+        role: "Vendor",
+      });
+      await expect(addEmployeePage.role("Main role")).toContainText(
+        "Site Engineer",
+      );
+      await addEmployeePage.saveButton.click();
+
+      const employees = new EmployeesPage(page);
+      await expect(employees.row(name)).toContainText("Site Engineer");
+      await expect(employees.row(name)).toContainText("Vendor");
+
+      await employees.row(name).getByRole("link", { name }).click();
+      const employeePage = new EmployeePage(page, "");
+      await expect(employeePage.summary).toContainText(
+        "Site Engineer (Project and Execution), Vendor (Human Resources)",
+      );
+      await addEmployeePage
+        .role("Role 2")
+        .getByRole("button", { name: "Remove Role 2" })
+        .click();
+      await employeePage.clickAndWaitFor(addEmployeePage.saveButton, "/update");
+      await employees.goto();
+      await employees.searchBox.fill(name);
+      await expect(employees.row(name)).toContainText("Site Engineer");
+      await expect(employees.row(name)).not.toContainText("Vendor");
+    },
+  );
+
+  companyTest(
     "should list the Owner on the Owner Role with their Role and sign-in fixed, when the Owner opens Employees",
     async ({ owner, page, newMember }) => {
       const member = await newMember({

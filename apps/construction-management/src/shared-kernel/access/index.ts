@@ -24,6 +24,7 @@ export {
   hrmsDefaultPermissions,
   type PermissionGrants,
 } from "./permission-set";
+export { additionalOf, heldRoleIds } from "./role-ids";
 export {
   assertCan,
   can,

@@ -72,6 +72,33 @@ export class AddEmployeePage extends AppShellPage {
       await this.choose("Labour Category", input.category);
   }
 
+  public get addRoleButton() {
+    return this.button("Add another role");
+  }
+
+  /** One Role of the card once there are several: "Main role", "Role 2"… */
+  public role(name: string) {
+    return this.page.getByRole("listitem", { name, exact: true });
+  }
+
+  /** Adds a Role besides the main one; `number` counts the main one as 1. */
+  public async addRole(
+    number: number,
+    input: { department: string; role: string },
+  ) {
+    await this.addRoleButton.click();
+    const row = this.role(`Role ${String(number)}`);
+    for (const [label, choice] of [
+      ["Department", input.department],
+      ["Role", input.role],
+    ] as const) {
+      await row.getByRole("combobox", { name: label }).click();
+      await this.page
+        .getByRole("option", { name: choice, exact: true })
+        .click();
+    }
+  }
+
   public get addExperienceButton() {
     return this.button("Add Experience");
   }

@@ -1,3 +1,4 @@
+import { heldRoleIds } from "@/src/shared-kernel/access";
 import {
   assertCalendarDate,
   daysBetween,
@@ -33,7 +34,10 @@ export type RegisterPerson = {
   id: string;
   name: string;
   employeeCode: string | null;
+  /** Their main Role, which the list shows. */
   roleId: string;
+  /** Roles held besides it (ADR CM-0070): their Departments find them too. */
+  additionalRoleIds: readonly string[];
   deleted: boolean;
 };
 
@@ -211,11 +215,14 @@ export class AttendanceRegisterHandlers {
     const { from, to } = rangeOf(filter);
     const people = await this.store.people(workspaceId);
     const roles = await this.roles.find(workspaceId, [
-      ...new Set(people.map((person) => person.roleId)),
+      ...new Set(people.flatMap(heldRoleIds)),
     ]);
     const byId = new Map(people.map((person) => [person.id, person]));
     const departmentOf = (employeeId: string) =>
       roles.get(byId.get(employeeId)?.roleId ?? "")?.department ?? null;
+    /** The Departments of all their Roles; `null` for a Role under none. */
+    const departmentsOf = (person: RegisterPerson) =>
+      heldRoleIds(person).map((id) => roles.get(id)?.department ?? null);
 
     const q = filter.q?.trim().toLowerCase() ?? "";
     const matches = (person: RegisterPerson) =>
@@ -223,7 +230,9 @@ export class AttendanceRegisterHandlers {
         person.name.toLowerCase().includes(q) ||
         (person.employeeCode ?? "").toLowerCase().includes(q)) &&
       (filter.departmentId == null ||
-        (departmentOf(person.id)?.id ?? NONE) === filter.departmentId);
+        departmentsOf(person).some(
+          (department) => (department?.id ?? NONE) === filter.departmentId,
+        ));
     const matched =
       q === "" && filter.departmentId == null
         ? null
@@ -241,8 +250,10 @@ export class AttendanceRegisterHandlers {
     const recorded = await this.records(workspaceId, scope, listed.rows);
     const departments = new Map(
       people.flatMap((person) => {
-        const department = person.deleted ? null : departmentOf(person.id);
-        return department == null ? [] : [[department.id, department] as const];
+        if (person.deleted) return [];
+        return departmentsOf(person).flatMap((department) =>
+          department == null ? [] : [[department.id, department] as const],
+        );
       }),
     );
     return {

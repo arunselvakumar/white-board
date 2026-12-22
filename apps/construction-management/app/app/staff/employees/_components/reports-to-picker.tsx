@@ -18,6 +18,8 @@ import {
 
 import { employeesQuery } from "@/src/queries/employees";
 
+import { roleNamesOf } from "./role-choices";
+
 /** Typing waits this long before it asks the server. */
 const SEARCH_DELAY_MS = 250;
 /** The Employees list page; more matches need a narrower search. */
@@ -94,11 +96,11 @@ export function ReportsToPicker({
     () =>
       (results.data?.items ?? [])
         .filter((employee) => employee.id !== excludeId)
-        .map(({ id: employeeId, name, employeeCode, role }) => ({
-          id: employeeId,
-          name,
-          employeeCode,
-          roleName: role.name,
+        .map((employee) => ({
+          id: employee.id,
+          name: employee.name,
+          employeeCode: employee.employeeCode,
+          roleName: roleNamesOf(employee).join(", "),
         })),
     [results.data, excludeId],
   );

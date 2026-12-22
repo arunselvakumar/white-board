@@ -31,10 +31,7 @@ import { MobileField } from "@/components/auth/mobile-field";
 import { FormSection } from "@/components/forms/form-section";
 import { ViewOnlyNote } from "@/components/view-only";
 import { MoneyInput } from "@/components/money/money-input";
-import {
-  ChoiceSelect,
-  EmployeeRoleAssignment,
-} from "@/app/app/staff/_components/role-assignment";
+import { ChoiceSelect } from "@/app/app/staff/_components/role-assignment";
 import {
   PendingPhoto,
   type PendingPhotoValue,
@@ -61,6 +58,7 @@ import { EmployeeSignInCard } from "./employee-sign-in";
 import {
   BLOOD_GROUP_OPTIONS,
   GENDER_OPTIONS,
+  additionalRoleErrorField,
   createEmployeePayload,
   employeeErrorFields,
   employeeFormDefaults,
@@ -73,12 +71,14 @@ import {
 import { ExperienceSection } from "./experience-section";
 import { LabourCategorySheet } from "./labour-category-sheet";
 import { ReportsToPicker } from "./reports-to-picker";
+import { RoleAssignmentCard } from "./role-assignment-card";
 import {
   NO_DEPARTMENT,
   defaultRoleAssignment,
   departmentChoices,
   pickableRoles,
-  rolesUnder,
+  roleNamesOf,
+  rolePhrase,
   type Choice,
   type RoleOption,
 } from "./role-choices";
@@ -391,72 +391,6 @@ function GradeFields({
 }
 
 /**
- * Department and Role, from the Company's live Departments and Roles (never
- * the Owner Role, ADR CM-0062 §3), then Grade and Level. The Owner's
- * Employee shows its Role, fixed.
- */
-function RoleAssignmentCard({
-  form,
-  roles,
-  departments,
-  employee,
-}: {
-  form: Form;
-  roles: readonly RoleOption[];
-  departments: readonly Choice[];
-  employee: EmployeeResponse | null;
-}) {
-  const [departmentId, roleId] = useWatch({
-    control: form.control,
-    name: ["departmentId", "roleId"],
-  });
-  const errors = form.formState.errors;
-  const owner = employee?.isOwner === true ? employee : null;
-  return (
-    <EmployeeRoleAssignment
-      departmentId={departmentId}
-      roleId={roleId}
-      departments={
-        owner == null
-          ? departments
-          : [
-              {
-                value: departmentId,
-                label: owner.department?.name ?? "No department",
-              },
-            ]
-      }
-      roles={
-        owner == null
-          ? rolesUnder(pickableRoles(roles), departmentId).map((role) => ({
-              value: role.id,
-              label: role.name,
-            }))
-          : [{ value: owner.role.id, label: owner.role.name }]
-      }
-      locked={owner != null}
-      onDepartmentChange={(next) => {
-        form.setValue("departmentId", next, {
-          shouldDirty: true,
-          shouldValidate: form.formState.isSubmitted,
-        });
-        form.setValue("roleId", "", { shouldDirty: true });
-      }}
-      onRoleChange={(next) => {
-        form.setValue("roleId", next, {
-          shouldDirty: true,
-          shouldValidate: true,
-        });
-      }}
-      departmentError={errors.departmentId?.message}
-      roleError={errors.roleId?.message}
-    >
-      <GradeFields form={form} employee={employee} />
-    </EmployeeRoleAssignment>
-  );
-}
-
-/**
  * Add and Edit Employee (ADR CM-0055 §1): Photo, Basic, Role assignment,
  * Details, Experience, Work, Wage, Bank and Sign-in, in that order. Amounts
  * are typed in rupees and sent as paise. Projects are not set here: an
@@ -532,11 +466,13 @@ export function EmployeeForm({
       value: addedCategory.id,
       label: addedCategory.name,
     });
-  const [name, roleId] = useWatch({
+  const [name, roleId, additionalRoles] = useWatch({
     control: form.control,
-    name: ["name", "roleId"],
+    name: ["name", "roleId", "additionalRoles"],
   });
-  const roleName = roles.find((role) => role.id === roleId)?.name ?? null;
+  const roleNames = [roleId, ...additionalRoles.map((role) => role.roleId)]
+    .flatMap((id) => roles.find((role) => role.id === id)?.name ?? [])
+    .filter((roleName, index, all) => all.indexOf(roleName) === index);
 
   const submit = form.handleSubmit(async (values) => {
     try {
@@ -546,6 +482,7 @@ export function EmployeeForm({
       const { field, message } = fieldForCode<EmployeeField>(error, {
         ...employeeErrorFields(values),
         ...experienceErrorField(error),
+        ...additionalRoleErrorField(error, values),
       });
       if (field == null) form.setError("root", { message });
       else form.setError(field, { message }, { shouldFocus: true });
@@ -656,7 +593,10 @@ export function EmployeeForm({
         roles={roles}
         departments={departments}
         employee={employee}
-      />
+        readOnly={readOnly}
+      >
+        <GradeFields form={form} employee={employee} />
+      </RoleAssignmentCard>
 
       <FormSection title="Details">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -879,7 +819,7 @@ export function EmployeeForm({
 
       <EmployeeSignInCard
         form={form}
-        roleName={roleName}
+        roleNames={roleNames}
         signIn={employee?.signIn ?? null}
         contact={{
           mobile: employee?.mobile ?? null,
@@ -971,11 +911,11 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
       "Someone already signs in with this mobile or email, so we did not set the password. They got a Join Request instead: they sign in with their own password and accept it.";
   } else if (created.passwordSet) {
     title = `${created.name} can sign in now`;
-    text = `They sign in with ${signInWays(created)} and the password you set, on the ${created.role.name} Role, and must change it the first time they sign in.`;
+    text = `They sign in with ${signInWays(created)} and the password you set, on ${rolePhrase(roleNamesOf(created))}, and must change it the first time they sign in.`;
   } else {
     icon = Send;
     title = `${created.name} is invited`;
-    text = `They show as Joining Pending until they sign in with ${signInWays(created)} and accept. They join on the ${created.role.name} Role.`;
+    text = `They show as Joining Pending until they sign in with ${signInWays(created)} and accept. They join on ${rolePhrase(roleNamesOf(created))}.`;
   }
   const Icon = icon;
   return (

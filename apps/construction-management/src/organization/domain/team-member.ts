@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 
+import { additionalOf, heldRoleIds } from "@/src/shared-kernel/access";
 import { DomainError, conflict } from "@/src/shared-kernel/domain-error";
 import {
   isValidAadhaar,
@@ -128,9 +129,11 @@ export type TeamMemberProps = {
   /**
    * What they may do (ADR CM-0030): read through the Role on every
    * request. Null for the Owner, who can do everything; a Member without a
-   * Role can do nothing.
+   * Role can do nothing. With several Roles, the main one.
    */
   roleId: string | null;
+  /** The Roles they hold besides `roleId`, never `roleId` itself (ADR CM-0070). */
+  additionalRoleIds: readonly string[];
   inviteToken: string | null;
   invitedAt: Date | null;
   joinedAt: Date | null;
@@ -159,6 +162,7 @@ export class TeamMember {
     memberType: MemberType;
     projectIds?: readonly string[];
     roleId: string | null;
+    additionalRoleIds?: readonly string[];
     by: string;
     now: Date;
   }): TeamMember {
@@ -173,6 +177,10 @@ export class TeamMember {
       status: "joining_pending",
       projectIds: [],
       roleId: input.roleId,
+      additionalRoleIds:
+        input.roleId == null
+          ? []
+          : additionalOf(input.roleId, input.additionalRoleIds ?? []),
       inviteToken: newInviteToken(),
       invitedAt: input.now,
       joinedAt: null,
@@ -205,6 +213,7 @@ export class TeamMember {
       status: "active",
       projectIds: [],
       roleId: null,
+      additionalRoleIds: [],
       inviteToken: null,
       invitedAt: null,
       joinedAt: input.now,
@@ -249,6 +258,13 @@ export class TeamMember {
   }
   get roleId(): string | null {
     return this.props.roleId;
+  }
+  get additionalRoleIds(): readonly string[] {
+    return this.props.additionalRoleIds;
+  }
+  /** Every Role they hold, the main one first; empty for the Owner. */
+  get roleIds(): readonly string[] {
+    return heldRoleIds(this.props);
   }
   get inviteToken(): string | null {
     return this.props.inviteToken;
@@ -329,14 +345,26 @@ export class TeamMember {
     this.touch(by, now);
   }
 
-  /** Gives them another Role (ADR CM-0030). The Owner has none. */
-  setRole(roleId: string, by: string, now: Date): void {
+  /**
+   * Replaces the Roles they hold (ADR CM-0030, CM-0070): the main one and
+   * any besides it. The Owner has none.
+   */
+  setRoles(
+    roleId: string,
+    additionalRoleIds: readonly string[],
+    by: string,
+    now: Date,
+  ): void {
     if (this.props.isOwner)
       throw conflict(
         "OWNER_HAS_NO_ROLE",
         "The Owner can do everything and has no Role.",
       );
-    this.props = { ...this.props, roleId };
+    this.props = {
+      ...this.props,
+      roleId,
+      additionalRoleIds: additionalOf(roleId, additionalRoleIds),
+    };
     this.touch(by, now);
   }
 
@@ -445,6 +473,7 @@ export class TeamMember {
       ...this.props,
       isOwner: true,
       roleId: null,
+      additionalRoleIds: [],
       projectIds: [],
     };
     this.touch(by, now);
@@ -458,6 +487,7 @@ export class TeamMember {
       ...this.props,
       isOwner: false,
       roleId,
+      additionalRoleIds: [],
     };
     this.touch(by, now);
   }
