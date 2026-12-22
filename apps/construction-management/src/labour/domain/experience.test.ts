@@ -31,6 +31,16 @@ describe("experienceMonths", () => {
     expect(experienceMonths([at("2019-12-01", "2020-01-31")])).toBe(2);
   });
 
+  it("takes the last date there is", () => {
+    expect(experienceMonths([at("9999-01-01", "9999-12-31")])).toBe(12);
+    expect(
+      experienceMonths([
+        at("9999-01-01", "9999-12-31"),
+        at("9998-07-01", "9998-12-31"),
+      ]),
+    ).toBe(18);
+  });
+
   it("adds separate periods, their spare days together", () => {
     expect(
       experienceMonths([

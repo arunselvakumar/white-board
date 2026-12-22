@@ -120,6 +120,7 @@ export class FakeEmployeeRepository implements EmployeeRepository {
     expectedUpdatedAt: Date | null;
     opening: number | null;
     joiningDateChanged: boolean;
+    experienceChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void> {

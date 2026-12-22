@@ -417,6 +417,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     expectedUpdatedAt: Date | null;
     opening: number | null;
     joiningDateChanged: boolean;
+    experienceChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void> {
@@ -448,12 +449,14 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
           if (input.expectedUpdatedAt == null) throw employeeNotFound();
           throw employeeChanged();
         }
-        await tx.constructionLabourEmployeeExperience.deleteMany({
-          where: { employeeId: employee.id },
-        });
-        await tx.constructionLabourEmployeeExperience.createMany({
-          data: experienceRows(employee),
-        });
+        if (input.experienceChanged) {
+          await tx.constructionLabourEmployeeExperience.deleteMany({
+            where: { employeeId: employee.id },
+          });
+          await tx.constructionLabourEmployeeExperience.createMany({
+            data: experienceRows(employee),
+          });
+        }
         if (joinedOn != null) {
           // The rows written with the Employee, onto a Project on the old
           // joining date, move to the new one, and so do those Projects.

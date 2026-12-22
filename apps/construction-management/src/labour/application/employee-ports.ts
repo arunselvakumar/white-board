@@ -80,7 +80,9 @@ export type EmployeeRepository = {
    * Writes the Employee. `expectedUpdatedAt` (when given) must still match,
    * or `EMPLOYEE_CHANGED`. `opening` reverses the live opening entries and
    * posts this amount on the joining date; `joiningDateChanged` moves the
-   * first history rows to the new joining date. `projects` writes the
+   * first history rows to the new joining date. `experienceChanged` replaces
+   * the companies they worked for; without it the stored ones stay, even if
+   * another edit wrote them after this Employee was read. `projects` writes the
    * Projects ticked and unticked, each with a history row on `date`
    * (ADR CM-0033).
    */
@@ -89,6 +91,7 @@ export type EmployeeRepository = {
     expectedUpdatedAt: Date | null;
     opening: number | null;
     joiningDateChanged: boolean;
+    experienceChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void>;

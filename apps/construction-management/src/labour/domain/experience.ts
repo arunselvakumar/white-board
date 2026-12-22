@@ -1,6 +1,5 @@
 import {
   addDays,
-  daysBetween,
   isCalendarDate,
   type CalendarDate,
 } from "@/src/shared-kernel/calendar-date";
@@ -116,28 +115,29 @@ function latestFirst(
   );
 }
 
-/** Whole months from `from` up to, not including, `until`, and the days over. */
-function monthsBetween(
+/**
+ * Whole months from `from` to `to`, both included, and the days over. The
+ * day after `to` stays a `Date`: after 9999-12-31 it is no CalendarDate.
+ */
+function monthsWorked(
   from: CalendarDate,
-  until: CalendarDate,
+  to: CalendarDate,
 ): { months: number; days: number } {
   const parts = (date: CalendarDate) => date.split("-").map(Number);
   const [fromYear = 0, fromMonth = 1, fromDay = 1] = parts(from);
-  const [untilYear = 0, untilMonth = 1, untilDay = 1] = parts(until);
+  const [toYear = 0, toMonth = 1, toDay = 1] = parts(to);
+  const until = new Date(Date.UTC(toYear, toMonth - 1, toDay + 1));
   const months =
-    (untilYear - fromYear) * 12 +
-    (untilMonth - fromMonth) -
-    (untilDay < fromDay ? 1 : 0);
+    (until.getUTCFullYear() - fromYear) * 12 +
+    (until.getUTCMonth() + 1 - fromMonth) -
+    (until.getUTCDate() < fromDay ? 1 : 0);
   // The day `months` after `from`, or the month's last when it is shorter.
   const index = fromYear * 12 + (fromMonth - 1) + months;
   const year = Math.floor(index / 12);
   const month = index % 12;
   const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
-  const reached = new Date(Date.UTC(year, month, Math.min(fromDay, lastDay)));
-  return {
-    months,
-    days: daysBetween(reached.toISOString().slice(0, 10), until),
-  };
+  const reached = Date.UTC(year, month, Math.min(fromDay, lastDay));
+  return { months, days: (until.getTime() - reached) / 86_400_000 };
 }
 
 /**
@@ -147,20 +147,19 @@ function monthsBetween(
 export function experienceMonths(
   periods: readonly Pick<PreviousExperience, "startDate" | "endDate">[],
 ): number {
-  const merged: { startDate: CalendarDate; until: CalendarDate }[] = [];
+  const merged: { startDate: CalendarDate; endDate: CalendarDate }[] = [];
   for (const { startDate, endDate } of [...periods].sort((a, b) =>
     a.startDate.localeCompare(b.startDate),
   )) {
-    const until = addDays(endDate, 1);
     const last = merged.at(-1);
-    if (last == null || startDate > last.until)
-      merged.push({ startDate, until });
-    else if (until > last.until) last.until = until;
+    if (last == null || addDays(startDate, -1) > last.endDate)
+      merged.push({ startDate, endDate });
+    else if (endDate > last.endDate) last.endDate = endDate;
   }
   let months = 0;
   let days = 0;
   for (const period of merged) {
-    const worked = monthsBetween(period.startDate, period.until);
+    const worked = monthsWorked(period.startDate, period.endDate);
     months += worked.months;
     days += worked.days;
   }

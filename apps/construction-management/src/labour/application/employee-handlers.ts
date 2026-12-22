@@ -621,6 +621,7 @@ export class EmployeeHandlers {
       expectedUpdatedAt: patch.expectedUpdatedAt,
       opening: repost ? wanted : null,
       joiningDateChanged,
+      experienceChanged: patch.previousExperience !== undefined,
       projects,
       audit: this.audit(employee, input.by, "employee.updated", {
         before: { ...before, openingBalance: stored },
@@ -649,6 +650,7 @@ export class EmployeeHandlers {
       expectedUpdatedAt: null,
       opening: null,
       joiningDateChanged: false,
+      experienceChanged: false,
       audit: this.audit(employee, input.by, "employee.sign_in_changed", {
         before,
         after: { teamMemberId: input.teamMemberId },
@@ -720,6 +722,7 @@ export class EmployeeHandlers {
         expectedUpdatedAt: null,
         opening: null,
         joiningDateChanged: false,
+        experienceChanged: false,
         audit: this.audit(
           employee,
           input.by,

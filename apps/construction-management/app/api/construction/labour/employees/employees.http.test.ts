@@ -1,9 +1,10 @@
 import { prisma } from "@repo/construction-db";
 import ExcelJS from "exceljs";
 import { StatusCodes } from "http-status-codes";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
+import { PrismaEmployeeRepository } from "@/src/labour/infrastructure/prisma-employee-repository";
 import { calendarDateToDb } from "@/src/shared-kernel/calendar-date";
 import type { Flag } from "@/src/shared-kernel/access";
 import { newId } from "@/src/shared-kernel/ids";
@@ -503,6 +504,45 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         where: { employeeId: labour.id },
       }),
     ).toBe(0);
+  });
+
+  it("keeps the companies an edit saves while the Employee is made Inactive", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const kcp = {
+      companyName: "KCP Infra",
+      startDate: "2021-02-01",
+      endDate: "2022-03-31",
+    };
+    const labour = await created(company.cookie, labourBody(tower));
+    // The edit lands after the Employee was read, before Inactive is written.
+    const spy = vi
+      .spyOn(PrismaEmployeeRepository.prototype, "update")
+      .mockImplementationOnce(async function (
+        this: PrismaEmployeeRepository,
+        input,
+      ) {
+        const edited = await update(company.cookie, labour, {
+          previousExperience: [kcp],
+        });
+        expect(edited.status).toBe(StatusCodes.OK);
+        await this.update(input);
+      });
+    try {
+      const response = await deactivateLabour(
+        jsonRequest(`${BASE}/${labour.id}/deactivate`, company.cookie, {}),
+        params(labour.id),
+      );
+      expect(response.status).toBe(StatusCodes.OK);
+      // Inactive, the edit, then Inactive passed on.
+      expect(spy).toHaveBeenCalledTimes(3);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await get(company.cookie, labour.id)).toMatchObject({
+      isActive: false,
+      previousExperience: [kcp],
+    });
   });
 
   it("switches wage type and clears the other wage", async () => {
