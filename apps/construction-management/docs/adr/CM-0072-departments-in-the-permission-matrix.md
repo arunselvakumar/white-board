@@ -16,7 +16,7 @@ The Permission Matrix listed Human Resources, HRMS and Marketing as three groups
 3. **The switch is applied to each Role before Roles add up** (CM-0070). Someone with several Roles sees a department when any one of them has it on, with the ticks of those Roles only.
 4. **`src/shared-kernel/access/departments.ts` says what is behind a switch,** by matrix category. Every reader of stored cells applies it: `loadMemberAccess`, `notificationRecipients`, `teamMembersHolding` and `Role.access`.
 5. **Grant rules.** Switching a department gives or takes its ticked cells, so a Member needs to hold them (403 `CANNOT_GRANT`). The API takes and returns `offDepartments`; an update without it keeps the Role's.
-6. **On the form,** a department with nothing ticked shows as off, a department on with no screen to open says it is still hidden, and **What this Role sees** shows the main menu the ticks give, built by the menu's own rules (CM-0059). Tables show only the flags their menus use.
+6. **On the form,** a department with nothing ticked shows as off (it is saved as off only when someone switched it off), a department on with no screen to open says it is still hidden, and **What this Role sees** shows the main menu the ticks give, built by the menu's own rules (CM-0059). Tables show only the flags their menus use.
 7. **"HRMS" leaves the screens.** The area is Human Resources and its group is Attendance, leave and salary. Keys (`hrms.*`), addresses (`/app/hrms`), the default Role **HRMS Staff** and the plan's **HRMS Team Members** keep their names.
 
 ## Consequences

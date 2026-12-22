@@ -699,4 +699,4 @@ Dashboard, Wings, Create Location, Project Drawings, Testing Report, Equipment U
 - **Stored** as `roles.off_departments` (`human_resources`, `marketing`), empty for every Role until someone switches one off. `offDepartments` is on the Role's responses and optional on create and update; an update without it keeps the Role's.
 - **Off** gives nothing in that department on that Role: menu, pages, API, notifications, the Marketing team. The ticks are kept. It is applied per Role before several Roles add up, wherever stored cells are read (`src/shared-kernel/access/departments.ts`).
 - **Grant rules** also cover the cells a switch gives or takes (403 `CANNOT_GRANT`).
-- **The form** shows a department with nothing ticked as off, says when one is on but opens no screen, and shows the menu the Role gives (**What this Role sees**).
+- **The form** shows a department with nothing ticked as off without saving it as off, says when one is on but opens no screen, and shows the menu the Role gives (**What this Role sees**).

@@ -233,6 +233,22 @@ export function shownOffDepartments(
   );
 }
 
+/**
+ * The switches to save. A department in `empty` was shown off only because
+ * nothing was ticked in it: nobody switched it off, so it is left out while
+ * it still has no ticks.
+ */
+export function savedOffDepartments(
+  grants: PermissionGrants,
+  shownOff: readonly AccessDepartment[],
+  empty: readonly AccessDepartment[],
+): AccessDepartment[] {
+  return shownOff.filter(
+    (key) =>
+      !empty.includes(key) || grantedCount(grants, menusOfDepartment(key)) > 0,
+  );
+}
+
 /** The flags at least one of the menus supports: the columns to show. */
 export function flagsUsed(menus: readonly Menu[]): Flag[] {
   return FLAGS.filter((flag) => menus.some((menu) => supports(menu, flag)));

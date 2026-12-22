@@ -36,7 +36,10 @@ import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PermissionMatrix } from "@/app/app/staff/_components/permission-matrix";
 import { RoleMenuPreview } from "@/app/app/staff/_components/role-menu-preview";
-import { shownOffDepartments } from "@/lib/permission-matrix";
+import {
+  savedOffDepartments,
+  shownOffDepartments,
+} from "@/lib/permission-matrix";
 import { fieldForCode } from "@/lib/server-errors";
 import { ROLES_PATH, employeeCount } from "@/lib/staff-nav";
 import { departmentsQuery } from "@/src/queries/departments";
@@ -68,7 +71,10 @@ const schema = z.object({
   /** A Department id, or "" for none: the field is optional (ADR CM-0050). */
   departmentId: z.string(),
   permissions: z.custom<PermissionGrants>(),
+  /** The switches as shown: a department with nothing ticked starts off. */
   offDepartments: z.custom<AccessDepartment[]>(),
+  /** Those that started off for that reason alone, and are not saved so. */
+  emptyDepartments: z.custom<AccessDepartment[]>(),
 });
 
 /** The "No department" row; the form holds "" for it. */
@@ -86,15 +92,16 @@ const SERVER_FIELDS: Record<string, keyof Values> = {
 };
 
 function valuesOf(role: Role | null): Values {
+  const permissions = role?.permissions ?? {};
+  const storedOff = role?.offDepartments ?? [];
+  const offDepartments = shownOffDepartments(permissions, storedOff);
   return {
     name: role?.name ?? "",
     description: role?.description ?? "",
     departmentId: role?.department?.id ?? "",
-    permissions: role?.permissions ?? {},
-    offDepartments: shownOffDepartments(
-      role?.permissions ?? {},
-      role?.offDepartments ?? [],
-    ),
+    permissions,
+    offDepartments,
+    emptyDepartments: offDepartments.filter((key) => !storedOff.includes(key)),
   };
 }
 
@@ -120,7 +127,11 @@ function inputOf(values: Values): RoleInput {
     description: values.description === "" ? null : values.description,
     departmentId: values.departmentId === "" ? null : values.departmentId,
     permissions: values.permissions,
-    offDepartments: values.offDepartments,
+    offDepartments: savedOffDepartments(
+      values.permissions,
+      values.offDepartments,
+      values.emptyDepartments,
+    ),
   };
 }
 

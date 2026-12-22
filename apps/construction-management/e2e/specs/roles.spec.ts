@@ -296,7 +296,7 @@ rolesPageTest.describe("Role Management", () => {
 
   rolesPageTest(
     "should mark an added Role New only until the list is left, and show an edited one under its new Department",
-    async ({ rolesPage, page }) => {
+    async ({ owner, rolesPage, page }) => {
       await rolesPage.goto();
       await rolesPage.departmentAddRoleLink("Marketing").click();
       const roleForm = new RoleFormPage(page);
@@ -320,6 +320,13 @@ rolesPageTest.describe("Role Management", () => {
       await expect(moved).not.toContainText("New");
       await expect(rolesPage.department("Marketing")).toContainText(
         "No Roles under Marketing yet.",
+      );
+      // Its empty departments show as off, but nobody switched them off.
+      const { items } = await owner.api.get<{
+        items: { name: string; offDepartments: string[] }[];
+      }>("/api/construction/organization/roles");
+      expect(items.find((item) => item.name === name)?.offDepartments).toEqual(
+        [],
       );
     },
   );

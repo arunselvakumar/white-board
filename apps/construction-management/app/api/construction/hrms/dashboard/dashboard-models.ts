@@ -70,7 +70,7 @@ export const GetConstructionHrmsDashboardResponseModel = z.object({
         .describe("The last 14 Company dates, oldest first; today as of now."),
     })
     .nullable()
-    .describe("Null without View All on Attendance Management."),
+    .describe("Null without View All on Attendance."),
   approvals: z
     .object({
       total: z.int(),
@@ -100,7 +100,7 @@ export const GetConstructionHrmsDashboardResponseModel = z.object({
     })
     .nullable()
     .describe(
-      "Leave with a day in the next 14 days; null without View All on Leave Management.",
+      "Leave with a day in the next 14 days; null without View All on Leave.",
     ),
   holidays: z
     .array(
@@ -113,7 +113,7 @@ export const GetConstructionHrmsDashboardResponseModel = z.object({
       }),
     )
     .nullable()
-    .describe("The next holidays; null without Holiday Management read."),
+    .describe("The next holidays; null without Holidays read."),
   me: z
     .object({
       memberId: z.uuid(),

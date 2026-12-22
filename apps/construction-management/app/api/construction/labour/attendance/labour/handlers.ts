@@ -28,9 +28,18 @@ export function labourFinancial(
 }
 
 /**
- * `requireAccess` for the company-wide attendance page, which is in HRMS:
- * the `labour.attendance` flag, and Read on HRMS Attendance Management too
- * (ADR CM-0071). A Project's own attendance needs only the first.
+ * Whether a member may use the company-wide attendance page, which is in
+ * Human Resources: Read on its Attendance (ADR CM-0071), besides the
+ * `labour.attendance` flag each route asks for.
+ */
+function canOpenCompanyAttendance(access: MemberAccess): boolean {
+  return can(access, "hrms.attendance", "read");
+}
+
+/**
+ * `requireAccess` for the company-wide attendance page: the
+ * `labour.attendance` flag and the page's own rule. A Project's own
+ * attendance needs only the first.
  */
 export async function requireCompanyAttendance(
   request: Request,
@@ -38,7 +47,7 @@ export async function requireCompanyAttendance(
 ): Promise<AccessSession | Response> {
   const session = await requireAccess(request, "labour.attendance", flag);
   if (isResponse(session)) return session;
-  if (!can(session.access, "hrms.attendance", "read"))
+  if (!canOpenCompanyAttendance(session.access))
     return jsonError(
       StatusCodes.FORBIDDEN,
       "PERMISSION_DENIED",
@@ -50,12 +59,15 @@ export async function requireCompanyAttendance(
 /**
  * The places a member's company-wide attendance covers (ADR CM-0057 §3):
  * the Projects they may open and, with Employees Read, the Employees on no
- * Project. `requireCompanyAttendance` checks the flags.
+ * Project, who are only on the company-wide page (ADR CM-0071). The routes
+ * check the `labour.attendance` flag.
  */
 export function companyScope(access: MemberAccess): CompanyAttendanceScope {
   return {
     projectIds: visibleProjectIds(access),
-    noProject: can(access, "masters.labours", "read"),
+    noProject:
+      canOpenCompanyAttendance(access) &&
+      can(access, "masters.labours", "read"),
   };
 }
 

@@ -21,6 +21,7 @@ import {
   matrixDepartments,
   setColumn,
   setGroup,
+  savedOffDepartments,
   shownOffDepartments,
   supportedCount,
   toggleCell,
@@ -176,6 +177,19 @@ describe("Departments in the matrix (ADR CM-0072)", () => {
     expect(shownOffDepartments(grants, [])).toEqual(["marketing"]);
     expect(shownOffDepartments(grants, ["human_resources"])).toEqual([
       "human_resources",
+      "marketing",
+    ]);
+  });
+
+  it("saves a department as off only when someone switched it off", () => {
+    const visits: PermissionGrants = { "marketing.visits": ["read"] };
+    // Both start off because nothing is ticked, and nobody touched them.
+    const empty = shownOffDepartments({}, []);
+    expect(savedOffDepartments({}, empty, empty)).toEqual([]);
+    // Switched on, ticked and switched off again: its tick must stay unused.
+    expect(savedOffDepartments(visits, empty, empty)).toEqual(["marketing"]);
+    // Off before, or switched off here, though nothing is ticked now.
+    expect(savedOffDepartments({}, empty, ["human_resources"])).toEqual([
       "marketing",
     ]);
   });

@@ -23,7 +23,8 @@ export const dynamic = "force-dynamic";
 /**
  * "Mark Paid Leave": toggles Paid Leave on an On Leave day and
  * reposts its ledger entries; the snapshot wage stays. Needs Attendance
- * update on the day's Project (Employees Read for a day under none); the
+ * update on the day's Project. A day under none also needs what the
+ * company-wide page needs for it (`companyScope`, ADR CM-0071). The
  * back-dated edit limit applies.
  */
 export async function POST(
