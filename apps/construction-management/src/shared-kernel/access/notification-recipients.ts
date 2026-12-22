@@ -69,7 +69,11 @@ export async function notificationRecipients(
     },
   });
   const grants = await db.constructionOrganizationRoleMenuPermission.findMany({
-    where: { workspaceId: query.workspaceId, menu: query.menu },
+    where: {
+      workspaceId: query.workspaceId,
+      menu: query.menu,
+      role: { deletedAt: null },
+    },
     select: { roleId: true, flags: true },
   });
   const flagsOf = new Map(grants.map((grant) => [grant.roleId, grant.flags]));
