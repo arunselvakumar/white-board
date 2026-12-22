@@ -4,9 +4,11 @@ import {
   FLAGS,
   MENUS,
   PermissionSet,
+  additionalOf,
   can,
   financialValue,
   fromMask,
+  heldRoleIds,
   hrmsDefaultPermissions,
   ownEntriesOnly,
   ownScope,
@@ -205,6 +207,32 @@ describe("View All and Financial", () => {
     expect(financialValue(withFinancial, "tracking.tasks", 125000)).toBe(
       125000,
     );
+  });
+});
+
+describe("Several Roles (ADR CM-0070)", () => {
+  it("allows every cell any of them grants, and no other", () => {
+    const union = PermissionSet.union([
+      PermissionSet.fromGrants({
+        "tracking.tasks": ["read"],
+        "hrms.leaves": ["read", "notification"],
+      }),
+      PermissionSet.empty(),
+      PermissionSet.fromGrants({ "hrms.leaves": ["create", "read"] }),
+    ]);
+    expect(union.toGrants()).toEqual({
+      "tracking.tasks": ["read"],
+      "hrms.leaves": ["create", "read", "notification"],
+    });
+    expect(PermissionSet.union([]).size).toBe(0);
+  });
+
+  it("lists the main Role first and each once, and none without a main Role", () => {
+    expect(
+      heldRoleIds({ roleId: "a", additionalRoleIds: ["b", "a", "b", "c"] }),
+    ).toEqual(["a", "b", "c"]);
+    expect(heldRoleIds({ roleId: null, additionalRoleIds: ["b"] })).toEqual([]);
+    expect(additionalOf("a", ["b", "a"])).toEqual(["b"]);
   });
 });
 

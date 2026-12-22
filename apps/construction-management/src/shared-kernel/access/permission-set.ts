@@ -38,6 +38,15 @@ export class PermissionSet {
     return PermissionSet.fromMasks(masks);
   }
 
+  /** Every cell any of `sets` grants: what several Roles allow together (ADR CM-0070). */
+  static union(sets: Iterable<PermissionSet>): PermissionSet {
+    const masks = new Map<MenuKey, number>();
+    for (const set of sets)
+      for (const [menu, mask] of set.masks)
+        masks.set(menu, (masks.get(menu) ?? 0) | mask);
+    return new PermissionSet(masks);
+  }
+
   /** Every supported cell of every menu: the Owner's matrix. */
   static everything(): PermissionSet {
     return new PermissionSet(

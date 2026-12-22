@@ -8,6 +8,8 @@
 
 > **Since [ADR CM-0068](../adr/CM-0068-previous-experience.md) (2026-12-22):** an Employee's form has an Experience card: the companies they worked for before joining, with dates (`employee_experience`), and the total those add up to.
 
+> **Since [ADR CM-0070](../adr/CM-0070-an-employee-may-hold-several-roles.md) (2026-12-22):** an Employee may hold several Roles: a main one, and others besides it. They have one wage and one attendance day whatever their Roles; attendance shows the main one.
+
 This module covers the workers on site who are not team members: **Labour** (individual daily- or monthly-wage workers employed directly and assigned to a project) and **Vendor labour** (headcount supplied by a labour-supply vendor, a gang or piece-rate contractor, paid per category per shift). It records who turned up each day, overtime, shifts, and paid leave, and turns that into wages owed. The payments themselves are recorded in module 07 (Labour payments, Vendor payments).
 
 It is separate from **HRMS attendance** (module 10), which is geo-fenced check-in/check-out for team members on the payroll. Labour are records, not app users; they never log in.

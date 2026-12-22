@@ -66,7 +66,14 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
   name: z.string(),
   /** "Employee Id", typed by the Company. */
   employeeCode: z.string().nullable(),
-  role: ref.describe("Their Role (ADR CM-0055 §2)."),
+  role: ref.describe(
+    "Their Role (ADR CM-0055 §2); with several, the main one.",
+  ),
+  additionalRoles: z
+    .array(ref.extend({ department: ref.nullable() }))
+    .describe(
+      "The Roles they hold besides `role`, each with its Department (ADR CM-0070). Their sign-in may do what any of their Roles allows.",
+    ),
   department: ref
     .nullable()
     .describe("The Role's Department; null for a Role under none."),
@@ -181,6 +188,7 @@ export function toEmployeeResponse(
     name: details.name,
     employeeCode: details.employeeCode,
     role: item.role,
+    additionalRoles: item.additionalRoles,
     department: item.department,
     grade: item.grade,
     gradeLevel: item.gradeLevel,
@@ -278,6 +286,13 @@ const employeeFields = {
   employeeCode: optionalText,
   /** A live Role of the Company; else 400 EMPLOYEE_ROLE_NOT_FOUND. */
   roleId: z.uuid(),
+  additionalRoleIds: z
+    .array(z.uuid())
+    .max(20)
+    .optional()
+    .describe(
+      "The Roles they hold besides `roleId`, the main one (ADR CM-0070); a repeat, or `roleId` itself, is kept once. Each a live Role of the Company, else 400 EMPLOYEE_ROLE_NOT_FOUND with `details.roleId`. Omit on update to keep them; an empty list removes them.",
+    ),
   gradeId: z
     .uuid()
     .nullable()

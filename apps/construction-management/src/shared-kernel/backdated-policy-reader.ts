@@ -9,6 +9,7 @@ import {
   type BackdatedPolicy,
   type BackdatedPolicyInput,
 } from "./backdated-policy";
+import { heldRoleIds } from "./access/role-ids";
 import { calendarDateFromDb } from "./calendar-date";
 
 type PolicyRow =
@@ -83,7 +84,7 @@ export async function loadBackdatedActor(
   db: Pick<PrismaClient, "constructionOrganizationTeamMember">,
   session: { workspaceId: string; userId: string; role: "owner" | "member" },
 ): Promise<BackdatedActor> {
-  if (session.role === "owner") return { roleId: null, isOwner: true };
+  if (session.role === "owner") return { roleIds: [], isOwner: true };
   const member = await db.constructionOrganizationTeamMember.findFirst({
     where: {
       workspaceId: session.workspaceId,
@@ -91,7 +92,10 @@ export async function loadBackdatedActor(
       status: "active",
       deletedAt: null,
     },
-    select: { roleId: true },
+    select: { roleId: true, additionalRoleIds: true },
   });
-  return { roleId: member?.roleId ?? null, isOwner: false };
+  return {
+    roleIds: member == null ? [] : heldRoleIds(member),
+    isOwner: false,
+  };
 }

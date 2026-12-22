@@ -32,6 +32,7 @@ export class PrismaAttendanceRegisterStore implements AttendanceRegisterStore {
         name: true,
         employeeCode: true,
         roleId: true,
+        additionalRoleIds: true,
         deletedAt: true,
       },
     });

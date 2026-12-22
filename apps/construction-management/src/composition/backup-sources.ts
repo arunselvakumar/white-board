@@ -1569,6 +1569,11 @@ const SPECS: Record<string, EntitySpec> = {
       "Level",
       nameIn(`${LB}.grade_levels`, "t.grade_level_id"),
     ),
+    col(
+      "otherRoles",
+      "Other Roles",
+      `(SELECT string_agg(r.name, '; ' ORDER BY held.place) FROM unnest(t.additional_role_ids) WITH ORDINALITY AS held(id, place) JOIN ${OG}.roles r ON r.id = held.id)`,
+    ),
     col("fatherName", "Father's Name", "t.father_name"),
     col("gender", "Gender", "t.gender::text", "enum"),
     col("joiningDate", "Joining Date", "t.joining_date", "date"),

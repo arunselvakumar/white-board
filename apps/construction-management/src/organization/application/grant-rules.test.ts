@@ -8,7 +8,7 @@ const hr: MemberAccess = {
   workspaceId: "c1",
   userId: "hr",
   role: "member",
-  roleId: "role-hr",
+  roleIds: ["role-hr", "role-store"],
   permissions: PermissionSet.fromGrants({
     "organization.team_members": ["create", "read", "update"],
     "labour.attendance": ["create", "read"],
@@ -43,8 +43,12 @@ describe("assertCanGrant", () => {
 });
 
 describe("assertNotOwnRole", () => {
-  it("refuses the Role the Member is on, and their own Team Member", () => {
-    for (const target of [{ roleId: "role-hr" }, { userId: "hr" }])
+  it("refuses a Role the Member is on, and their own Team Member", () => {
+    for (const target of [
+      { roleId: "role-hr" },
+      { roleId: "role-store" },
+      { userId: "hr" },
+    ])
       expect(() => {
         assertNotOwnRole(hr, target);
       }).toThrow(expect.objectContaining({ code: "OWN_ROLE" }) as Error);

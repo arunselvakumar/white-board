@@ -1,4 +1,8 @@
-import { assertCan, type MemberAccess } from "@/src/shared-kernel/access";
+import {
+  assertCan,
+  heldRoleIds,
+  type MemberAccess,
+} from "@/src/shared-kernel/access";
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import {
   addDays,
@@ -61,7 +65,8 @@ export type CreateEmployeeInput = EmployeeDetailsInput & {
  * Working hours left out or `null` keep theirs. A Grade or Level left out
  * keeps its own, but a new Grade without a Level clears the Level (ADR
  * CM-0056). Previous Experience left out keeps its companies (ADR
- * CM-0068). Projects left out keep theirs; the ones ticked or unticked are
+ * CM-0068). Roles besides the main one left out keep theirs (ADR CM-0070).
+ * Projects left out keep theirs; the ones ticked or unticked are
  * on or off from today (ADR CM-0033).
  */
 export type UpdateEmployeeInput = Omit<
@@ -121,12 +126,18 @@ export function employeeSnapshot(employee: Employee) {
   };
 }
 
+/** Where a refused Role was chosen; `roleId` says which of several. */
+type RoleField =
+  { field: "roleId" } | { field: "additionalRoleIds"; roleId: string };
+
 /** 400 `EMPLOYEE_ROLE_NOT_FOUND` on the Role field (ADR CM-0055 §2). */
-export function employeeRoleNotFound(): DomainError {
+export function employeeRoleNotFound(
+  details: RoleField = { field: "roleId" },
+): DomainError {
   return new DomainError(
     "EMPLOYEE_ROLE_NOT_FOUND",
     "This Role was not found. Choose another Role.",
-    { details: { field: "roleId" } },
+    { details },
   );
 }
 
@@ -134,11 +145,13 @@ export function employeeRoleNotFound(): DomainError {
  * 400 `OWNER_ROLE` on the Role field: the Owner Role is held only by the
  * Owner's Employee and moves only by ownership transfer (ADR CM-0062 §3).
  */
-export function ownerRoleRefused(): DomainError {
+export function ownerRoleRefused(
+  details: RoleField = { field: "roleId" },
+): DomainError {
   return new DomainError(
     "OWNER_ROLE",
     "The Owner Role is only for the Owner. Choose another Role.",
-    { details: { field: "roleId" } },
+    { details },
   );
 }
 
@@ -287,9 +300,9 @@ export class EmployeeHandlers {
 
   /**
    * Projects must be live; a category live and enabled when newly chosen;
-   * the Role live in the Company when newly chosen (400
+   * each Role live in the Company when newly given (400
    * `EMPLOYEE_ROLE_NOT_FOUND`) and never the Owner Role (400 `OWNER_ROLE`);
-   * the Owner's Employee keeps the Owner Role (403 `OWNER_EMPLOYEE`); a
+   * the Owner's Employee keeps the Owner Role alone (403 `OWNER_EMPLOYEE`); a
    * Grade live and the Level one of its own when either is newly chosen.
    */
   async assertReferences(
@@ -298,12 +311,17 @@ export class EmployeeHandlers {
       projectIds?: readonly string[];
       labourCategoryId: string | null;
       roleId?: string;
+      additionalRoleIds?: readonly string[];
       gradeId?: string | null;
       gradeLevelId?: string | null;
     },
     previous?: Pick<
       EmployeeDetails,
-      "labourCategoryId" | "roleId" | "gradeId" | "gradeLevelId"
+      | "labourCategoryId"
+      | "roleId"
+      | "additionalRoleIds"
+      | "gradeId"
+      | "gradeLevelId"
     >,
   ): Promise<void> {
     if (
@@ -319,18 +337,31 @@ export class EmployeeHandlers {
       if (refs.gradeLevelId != null && !levels.has(refs.gradeLevelId))
         throw employeeGradeLevelNotFound();
     }
-    if (refs.roleId != null && refs.roleId !== previous?.roleId) {
-      const roles = await this.directories.roles.find(
-        workspaceId,
-        previous == null ? [refs.roleId] : [refs.roleId, previous.roleId],
-      );
-      const role = roles.get(refs.roleId);
-      if (role == null) throw employeeRoleNotFound();
+    const held = previous == null ? [] : heldRoleIds(previous);
+    const given =
+      refs.roleId == null
+        ? []
+        : heldRoleIds({
+            roleId: refs.roleId,
+            additionalRoleIds: refs.additionalRoleIds ?? [],
+          }).filter((id) => !held.includes(id));
+    if (given.length > 0) {
+      const fieldOf = (id: string): RoleField =>
+        id === refs.roleId
+          ? { field: "roleId" }
+          : { field: "additionalRoleIds", roleId: id };
+      const roles = await this.directories.roles.find(workspaceId, [
+        ...given,
+        ...held,
+      ]);
+      const missing = given.find((id) => !roles.has(id));
+      if (missing != null) throw employeeRoleNotFound(fieldOf(missing));
       if (previous != null && roles.get(previous.roleId)?.isOwner === true)
         throw ownerEmployeeRefused(
           "The Owner's Employee keeps the Owner Role. Transfer ownership to move it.",
         );
-      if (role.isOwner) throw ownerRoleRefused();
+      const owners = given.find((id) => roles.get(id)?.isOwner === true);
+      if (owners != null) throw ownerRoleRefused(fieldOf(owners));
     }
     if (refs.projectIds != null && refs.projectIds.length > 0) {
       const projects = await this.directories.projects.find(
@@ -461,6 +492,7 @@ export class EmployeeHandlers {
       projectIds,
       labourCategoryId: details.labourCategoryId,
       roleId: details.roleId,
+      additionalRoleIds: details.additionalRoleIds,
       gradeId: details.gradeId,
       gradeLevelId: details.gradeLevelId,
     });
@@ -524,6 +556,7 @@ export class EmployeeHandlers {
     const details = employeeDetails(
       {
         ...patch,
+        additionalRoleIds: patch.additionalRoleIds ?? current.additionalRoleIds,
         gradeId,
         gradeLevelId:
           patch.gradeLevelId === undefined && gradeId !== current.gradeId
@@ -567,6 +600,7 @@ export class EmployeeHandlers {
         projectIds: wantedProjects?.filter((id) => !employee.isOn(id)),
         labourCategoryId: details.labourCategoryId,
         roleId: details.roleId,
+        additionalRoleIds: details.additionalRoleIds,
         gradeId: details.gradeId,
         gradeLevelId: details.gradeLevelId,
       },

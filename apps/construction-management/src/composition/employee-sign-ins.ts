@@ -128,7 +128,7 @@ type Made = { member: TeamMemberWithPassword | null };
  * Employees and their optional sign-in (ADR CM-0055 §4, CM-0062): the only
  * way a sign-in is made, changed or removed. The labour context holds the
  * Employee; the organization context the membership, which follows the
- * Employee: their Role, name, mobile and email, and their Projects
+ * Employee: their Roles, name, mobile and email, and their Projects
  * (`employee_projects`), so they see what they work on. Turning "Can sign
  * in" off, or deleting the Employee, removes it.
  *
@@ -241,6 +241,7 @@ export class EmployeeSignInHandlers {
       memberType,
       projectIds: memberType === "hrms" ? [] : [...employee.projectIds],
       roleId: details.roleId,
+      additionalRoleIds: details.additionalRoleIds,
       invite: inviting,
       password,
     });
@@ -316,7 +317,7 @@ export class EmployeeSignInHandlers {
 
   /**
    * Edit Employee. "Can sign in" turned on makes a sign-in (as on Add);
-   * left on, the sign-in takes the new Role, name, mobile and email (a new
+   * left on, the sign-in takes the new Roles, name, mobile and email (a new
    * mobile moves it, 409 `MOBILE_IN_USE` / `MOBILE_LOCKED`, ADR CM-0053
    * §3), its Member Type when given (the plan's seats checked) and the
    * Employee's Projects; turned off, it is removed. 409 `EMPLOYEE_CHANGED`
@@ -355,7 +356,7 @@ export class EmployeeSignInHandlers {
             await this.follow(
               input,
               had,
-              current.details.roleId,
+              current.details,
               employee,
               signIn.memberType,
             );
@@ -380,13 +381,13 @@ export class EmployeeSignInHandlers {
   }
 
   /**
-   * The sign-in takes the Employee's Role, name, mobile and email, and the
+   * The sign-in takes the Employee's Roles, name, mobile and email, and the
    * Member Type when given. The Owner's keeps no Role (ADR CM-0062 §3).
    */
   private async follow(
     input: { workspaceId: string; by: string; grantor: MemberAccess },
     memberId: string,
-    roleBefore: string,
+    before: Pick<EmployeeReadModel["details"], "roleId" | "additionalRoleIds">,
     employee: Employee,
     memberType: MemberType | undefined,
   ): Promise<void> {
@@ -394,13 +395,17 @@ export class EmployeeSignInHandlers {
     if (details.mobile == null && details.email == null)
       throw memberContactRequired();
     const member = await this.members.get(input.workspaceId, memberId);
-    if (details.roleId !== roleBefore && !member.isOwner)
-      await this.members.setRole({
+    const rolesChanged =
+      details.roleId !== before.roleId ||
+      !sameSet(details.additionalRoleIds, before.additionalRoleIds);
+    if (rolesChanged && !member.isOwner)
+      await this.members.setRoles({
         workspaceId: input.workspaceId,
         id: memberId,
         by: input.by,
         grantor: input.grantor,
         roleId: details.roleId,
+        additionalRoleIds: details.additionalRoleIds,
       });
     await this.members.update({
       workspaceId: input.workspaceId,

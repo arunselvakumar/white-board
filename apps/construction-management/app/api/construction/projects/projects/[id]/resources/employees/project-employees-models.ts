@@ -17,7 +17,7 @@ const teamFilterFields = {
     .union([z.uuid(), z.literal(OTHER_ROLES)])
     .optional()
     .describe(
-      "The Teams tab (ADR CM-0067): a Role's id, or `other` for Employees whose Role is not under the Project and Execution Department. Left out: every Employee.",
+      "The Teams tab (ADR CM-0067): a Role's id, or `other` for Employees none of whose Roles is under the Project and Execution Department. Left out: every Employee.",
     ),
   labourCategoryId: z
     .uuid()
@@ -59,7 +59,11 @@ export const ConstructionProjectsProjectEmployeeParamsModel = z.object({
 
 const roleModel = z
   .object({ id: z.uuid(), name: z.string() })
-  .describe("Their Role (ADR CM-0055 §2).");
+  .describe("Their Role (ADR CM-0055 §2); with several, the main one.");
+
+const additionalRolesModel = z
+  .array(z.object({ id: z.uuid(), name: z.string() }))
+  .describe("The Roles they hold besides `role` (ADR CM-0070).");
 
 const categoryModel = z
   .object({ id: z.uuid(), name: z.string() })
@@ -72,6 +76,7 @@ export const ConstructionProjectsProjectEmployeeResponseModel = z.object({
   name: z.string(),
   employeeCode: z.string().nullable().describe("The Company's Employee Id."),
   role: roleModel,
+  additionalRoles: additionalRolesModel,
   labourCategory: categoryModel,
   since: date.describe("Their first day on this Project."),
   isActive: z.boolean(),
@@ -114,6 +119,7 @@ export const ConstructionProjectsProjectEmployeeOptionResponseModel = z.object({
   name: z.string(),
   employeeCode: z.string().nullable(),
   role: roleModel,
+  additionalRoles: additionalRolesModel,
   labourCategory: categoryModel,
   joiningDate: date.describe("The earliest From date they can be added on."),
 });
@@ -172,6 +178,7 @@ export function toProjectEmployeeResponse(
     name: item.name,
     employeeCode: item.employeeCode,
     role: item.role,
+    additionalRoles: item.additionalRoles,
     labourCategory: item.labourCategory,
     since: item.since,
     isActive: item.isActive,
@@ -188,6 +195,7 @@ export function toProjectEmployeeOptionsResponse(page: {
       name: item.name,
       employeeCode: item.employeeCode,
       role: item.role,
+      additionalRoles: item.additionalRoles,
       labourCategory: item.labourCategory,
       joiningDate: item.joiningDate,
     })),

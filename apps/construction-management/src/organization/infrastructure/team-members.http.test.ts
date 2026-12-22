@@ -107,7 +107,7 @@ describe("Team Members on Postgres (CM-108)", () => {
       roleId: roleId("Site Engineer"),
     });
     await expect(
-      handlers.setRole({
+      handlers.setRoles({
         workspaceId,
         id: member.id,
         by: userId,
@@ -236,7 +236,7 @@ describe("Team Members on Postgres (CM-108)", () => {
       userId: memberUser,
       role: "member",
     });
-    expect(access.roleId).toBe(roleId("Site Engineer"));
+    expect(access.roleIds).toEqual([roleId("Site Engineer")]);
     expect(
       can(access, "site_work.daily_worksheet", "create", {
         projectId: "project-a",

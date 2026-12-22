@@ -305,6 +305,11 @@ export function fakeQueries(
       panMasked: pan == null ? null : `XXXXXX${pan.slice(-4)}`,
       bankAccountLast4: bankAccountNumber?.slice(-4) ?? null,
       role: { id: details.roleId, name: details.roleId },
+      additionalRoles: details.additionalRoleIds.map((roleId) => ({
+        id: roleId,
+        name: roleId,
+        department: null,
+      })),
       isOwner: false,
       department: null,
       grade:

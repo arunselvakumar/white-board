@@ -5,6 +5,7 @@ import {
   calendarDateToDb,
   type CalendarDate,
 } from "@/src/shared-kernel/calendar-date";
+import { heldRoleIds } from "@/src/shared-kernel/access";
 import type { ListCursor, NameCursor } from "@/src/shared-kernel/list-cursor";
 
 import {
@@ -56,6 +57,16 @@ type RoleLine = {
 
 /** Shown for a Role whose row is gone. */
 const DELETED_ROLE = "Deleted Role";
+
+/** Holds any of these Roles, as the main one or besides it (ADR CM-0070). */
+function holdingAny(roleIds: string[]): Where {
+  return {
+    OR: [
+      { roleId: { in: roleIds } },
+      { additionalRoleIds: { hasSome: roleIds } },
+    ],
+  };
+}
 
 /** The Employee record's reads, with names of other contexts' records by id. */
 export class PrismaEmployeeQueries implements EmployeeQueries {
@@ -144,11 +155,11 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     if (filter.active != null) filters.push({ isActive: filter.active });
     if (filter.labourCategoryId != null)
       filters.push({ labourCategoryId: filter.labourCategoryId });
-    if (filter.roleId != null) filters.push({ roleId: filter.roleId });
+    if (filter.roleId != null) filters.push(holdingAny([filter.roleId]));
     if (filter.gradeId != null) filters.push({ gradeId: filter.gradeId });
     if (filter.otherRoles === true) {
       const roles = await this.projectTeamRoles(filter.workspaceId);
-      filters.push({ roleId: { notIn: roles.map((role) => role.id) } });
+      filters.push({ NOT: holdingAny(roles.map((role) => role.id)) });
     }
     if (filter.departmentId != null) {
       const roles = await this.db.constructionOrganizationRole.findMany({
@@ -158,7 +169,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         },
         select: { id: true },
       });
-      filters.push({ roleId: { in: roles.map((role) => role.id) } });
+      filters.push(holdingAny(roles.map((role) => role.id)));
     }
     const search = filter.search?.trim() ?? "";
     if (search.length > 0)
@@ -200,10 +211,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
           },
           select: { id: true, name: true },
         }),
-        this.roleLines(
-          workspaceId,
-          rows.map((row) => row.roleId),
-        ),
+        this.roleLines(workspaceId, rows.flatMap(heldRoleIds)),
         this.db.constructionLabourEmployee.findMany({
           where: {
             workspaceId,
@@ -230,6 +238,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
           name: row.name,
           employeeCode: row.employeeCode,
           roleId: row.roleId,
+          additionalRoleIds: row.additionalRoleIds,
           gradeId: row.gradeId,
           gradeLevelId: row.gradeLevelId,
           fatherName: row.fatherName,
@@ -266,6 +275,10 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         panMasked: masked(row.panLast4, 10),
         bankAccountLast4: row.bankAccountLast4,
         role: { id: role.id, name: role.name },
+        additionalRoles: row.additionalRoleIds.map((roleId) => {
+          const { id, name, department } = this.roleOf(roles, roleId);
+          return { id, name, department };
+        }),
         isOwner: role.isOwner,
         department: role.department,
         grade: row.grade,
@@ -425,6 +438,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         name: true,
         employeeCode: true,
         roleId: true,
+        additionalRoleIds: true,
         labourCategoryId: true,
         isActive: true,
         projects: {
@@ -442,10 +456,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         filter.workspaceId,
         rows.map((row) => row.labourCategoryId),
       ),
-      this.roleLines(
-        filter.workspaceId,
-        rows.map((row) => row.roleId),
-      ),
+      this.roleLines(filter.workspaceId, rows.flatMap(heldRoleIds)),
     ]);
     return {
       items: rows.map((row) => ({
@@ -453,6 +464,9 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         name: row.name,
         employeeCode: row.employeeCode,
         role: this.roleRef(roles, row.roleId),
+        additionalRoles: row.additionalRoleIds.map((id) =>
+          this.roleRef(roles, id),
+        ),
         labourCategory:
           row.labourCategoryId == null
             ? null
@@ -469,7 +483,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     const [roles, groups] = await Promise.all([
       this.projectTeamRoles(workspaceId),
       this.db.constructionLabourEmployee.groupBy({
-        by: ["roleId", "labourCategoryId"],
+        by: ["roleId", "additionalRoleIds", "labourCategoryId"],
         where: { AND: await this.whereOf({ workspaceId, projectId }) },
         _count: { _all: true },
       }),
@@ -501,9 +515,15 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
       everyone: countOf(groups),
       roles: roles.map((role) => ({
         ...role,
-        ...countOf(groups.filter((group) => group.roleId === role.id)),
+        ...countOf(
+          groups.filter((group) => heldRoleIds(group).includes(role.id)),
+        ),
       })),
-      other: countOf(groups.filter((group) => !tabs.has(group.roleId))),
+      other: countOf(
+        groups.filter(
+          (group) => !heldRoleIds(group).some((id) => tabs.has(id)),
+        ),
+      ),
     };
   }
 
@@ -529,6 +549,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         name: true,
         employeeCode: true,
         roleId: true,
+        additionalRoleIds: true,
         labourCategoryId: true,
         joiningDate: true,
       },
@@ -539,10 +560,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         input.workspaceId,
         kept.map((row) => row.labourCategoryId),
       ),
-      this.roleLines(
-        input.workspaceId,
-        kept.map((row) => row.roleId),
-      ),
+      this.roleLines(input.workspaceId, kept.flatMap(heldRoleIds)),
     ]);
     return {
       items: kept.map((row) => ({
@@ -550,6 +568,9 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
         name: row.name,
         employeeCode: row.employeeCode,
         role: this.roleRef(roles, row.roleId),
+        additionalRoles: row.additionalRoleIds.map((id) =>
+          this.roleRef(roles, id),
+        ),
         labourCategory:
           row.labourCategoryId == null
             ? null

@@ -1,4 +1,8 @@
-import { PermissionSet, type MemberAccess } from "@/src/shared-kernel/access";
+import {
+  PermissionSet,
+  additionalOf,
+  type MemberAccess,
+} from "@/src/shared-kernel/access";
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import {
   DomainError,
@@ -135,6 +139,17 @@ export class TeamMemberHandlers {
     return role;
   }
 
+  /** What these Roles grant together (ADR CM-0070); each must be givable. */
+  private async cellsOf(
+    workspaceId: string,
+    ids: readonly string[],
+  ): Promise<PermissionSet> {
+    const roles = await Promise.all(
+      ids.map((id) => this.role(workspaceId, id)),
+    );
+    return PermissionSet.union(roles.map((role) => role.permissions));
+  }
+
   private async lookups(
     workspaceId: string,
     members: readonly TeamMember[],
@@ -180,6 +195,7 @@ export class TeamMemberHandlers {
         status: member.status,
         projectIds: member.projectIds,
         roleId: member.roleId,
+        additionalRoleIds: member.additionalRoleIds,
         salary: member.salary,
       },
     };
@@ -248,7 +264,7 @@ export class TeamMemberHandlers {
    * - `invite` false: a record only, to invite later.
    *
    * Omitting `invite` invites when an invitation can reach them (seeds,
-   * tests). The grantor must hold every cell of the Role (403
+   * tests). The grantor must hold every cell of every Role given (403
    * `CANNOT_GRANT`); without a Role the member can do nothing.
    */
   async invite(input: {
@@ -265,16 +281,21 @@ export class TeamMemberHandlers {
     memberType: MemberType;
     projectIds?: readonly string[];
     roleId?: string | null;
+    /** Roles besides `roleId` (ADR CM-0070); ignored without it. */
+    additionalRoleIds?: readonly string[];
     invite?: boolean;
     password?: string | null;
   }): Promise<TeamMemberWithPassword> {
     const now = this.clock();
     const details = teamMemberDetails(input.details);
     const salary = staffSalary(input.salary ?? {});
-    const role =
-      input.roleId == null
-        ? null
-        : await this.role(input.workspaceId, input.roleId);
+    const roleId = input.roleId ?? null;
+    const additionalRoleIds =
+      roleId == null ? [] : additionalOf(roleId, input.additionalRoleIds ?? []);
+    const cells = await this.cellsOf(
+      input.workspaceId,
+      roleId == null ? [] : [roleId, ...additionalRoleIds],
+    );
     const password = input.password ?? null;
     if (password != null) {
       assertPassword(password);
@@ -284,8 +305,7 @@ export class TeamMemberHandlers {
       input.workspaceId,
       input.memberType === "hrms" ? "hrms_member" : "team_member",
     );
-    if (input.grantor != null && role != null)
-      assertCanGrant(input.grantor, role.permissions);
+    if (input.grantor != null) assertCanGrant(input.grantor, cells);
     const member = TeamMember.invite({
       id: newId(now.getTime()),
       workspaceId: input.workspaceId,
@@ -293,7 +313,8 @@ export class TeamMemberHandlers {
       salary,
       memberType: input.memberType,
       projectIds: input.memberType === "hrms" ? [] : (input.projectIds ?? []),
-      roleId: role?.id ?? null,
+      roleId,
+      additionalRoleIds,
       by: input.by,
       now,
     });
@@ -459,26 +480,41 @@ export class TeamMemberHandlers {
   }
 
   /**
-   * Gives the member another Role (ADR CM-0030). 409 `OWNER_HAS_NO_ROLE`
-   * for the Owner; 400 `OWNER_ROLE` for the Owner Role; 403 `OWN_ROLE` for
-   * the grantor's own record and `CANNOT_GRANT` for a cell of the Role the
-   * grantor lacks.
+   * Replaces the member's Roles (ADR CM-0030, CM-0070): the main one and any
+   * besides it. 409 `OWNER_HAS_NO_ROLE` for the Owner; 400 `OWNER_ROLE` for
+   * the Owner Role; 403 `OWN_ROLE` for the grantor's own record and
+   * `CANNOT_GRANT` for a cell the grantor lacks of a Role newly given. A
+   * Role the member already holds is not given again, so keeping it, or
+   * making it the main one, needs nothing.
    */
-  async setRole(input: {
+  async setRoles(input: {
     workspaceId: string;
     id: string;
     by: string;
     grantor?: MemberAccess;
     roleId: string;
+    additionalRoleIds?: readonly string[];
   }): Promise<TeamMemberReadModel> {
     const member = await this.load(input.workspaceId, input.id);
-    const role = await this.role(input.workspaceId, input.roleId);
+    const additional = additionalOf(
+      input.roleId,
+      input.additionalRoleIds ?? [],
+    );
+    const given = await this.cellsOf(
+      input.workspaceId,
+      [input.roleId, ...additional].filter(
+        (id) => !member.roleIds.includes(id),
+      ),
+    );
     if (input.grantor != null && !member.isOwner) {
       assertNotOwnRole(input.grantor, { userId: member.userId });
-      assertCanGrant(input.grantor, role.permissions);
+      assertCanGrant(input.grantor, given);
     }
-    const before = { roleId: member.roleId };
-    member.setRole(role.id, input.by, this.clock());
+    const before = {
+      roleId: member.roleId,
+      additionalRoleIds: member.additionalRoleIds,
+    };
+    member.setRoles(input.roleId, additional, input.by, this.clock());
     await this.members.save(
       member,
       this.audit(member, input.by, "team_member.role_changed", before),
@@ -510,12 +546,13 @@ export class TeamMemberHandlers {
       // already hold everything that person can do, and it is never their
       // own (they use Change password).
       assertNotOwnRole(input.grantor, { userId: member.userId });
-      if (member.roleId != null)
-        assertCanGrant(
-          input.grantor,
-          (await this.roles.findById(input.workspaceId, member.roleId))
-            ?.permissions ?? PermissionSet.empty(),
-        );
+      const held = await Promise.all(
+        member.roleIds.map((id) => this.roles.findById(input.workspaceId, id)),
+      );
+      assertCanGrant(
+        input.grantor,
+        PermissionSet.union(held.flatMap((role) => role?.permissions ?? [])),
+      );
     }
     assertPassword(input.password);
     const { accounts } = this.passwordAccounts();

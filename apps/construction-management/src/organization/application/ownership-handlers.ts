@@ -125,7 +125,9 @@ export class OwnershipHandlers {
       .map((member) => ({
         id: member.id,
         name: member.details.name,
-        role: member.roleId == null ? null : (names.get(member.roleId) ?? null),
+        role:
+          member.roleIds.flatMap((id) => names.get(id) ?? []).join(", ") ||
+          null,
       }))
       .sort((a, b) => a.name.localeCompare(b.name, "en-IN"));
   }
@@ -199,6 +201,7 @@ export class OwnershipHandlers {
       to: {
         isOwner: false,
         roleId: to.roleId,
+        additionalRoleIds: to.additionalRoleIds,
       },
     };
     to.becomeOwner(input.by, now);

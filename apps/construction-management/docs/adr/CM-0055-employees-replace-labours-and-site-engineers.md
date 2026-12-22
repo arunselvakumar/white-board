@@ -4,6 +4,7 @@
 - Date: 2026-11-27
 - Supersedes: the Labour and Site Engineer pages and records of [CM-0036](CM-0036-one-staff-group-and-site-engineers.md), [CM-0037](CM-0037-site-engineer-page-sign-in-and-default-roles.md), [CM-0041](CM-0041-labour-site-engineers-come-from-the-project.md) and [CM-0053](CM-0053-site-engineers-sign-in-with-mobile.md); the "for show, not saved" Role assignment card of [CM-0054](CM-0054-hr-default-roles.md) §3 (for Labour and Site Engineer)
 - Amends: [CM-0033](CM-0033-one-page-staff-no-designations-labours-on-many-projects.md) (a Labour's Projects and transfers are now an Employee's), [CM-0035](CM-0035-labour-reports-to-and-labour-categories-in-masters.md) (Reports To), [CM-0042](CM-0042-project-resources-become-teams.md) (the Teams sections), [CM-0043](CM-0043-site-check-in.md) (who checks in)
+- Amended by: [CM-0070](CM-0070-an-employee-may-hold-several-roles.md) (§2: an Employee may hold several Roles)
 - Relates to: [CM-0030](CM-0030-users-and-roles.md) (Roles and sign-in), [CM-0050](CM-0050-role-department.md) (a Role is under a Department), [CM-0052](CM-0052-staff-forms-photo-first-no-projects.md) (staff forms open with the photo)
 
 ## Context
