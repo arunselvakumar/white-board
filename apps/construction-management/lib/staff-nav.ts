@@ -106,6 +106,11 @@ export function rolePath(id: string): AppHref {
   return pageHref("/app/staff/roles/[id]", { id });
 }
 
+/** Add Role filled in from another Role, for Duplicate (ADR CM-0066). */
+export function duplicateRolePath(id: string): AppHref {
+  return `/app/staff/roles/new?from=${encodeURIComponent(id)}`;
+}
+
 /** "1 Employee", "3 Employees": list totals and Role counts (ADR CM-0062 §1). */
 export function employeeCount(count: number): string {
   return count === 1 ? "1 Employee" : `${String(count)} Employees`;

@@ -43,12 +43,14 @@ import {
 } from "@/src/queries/roles";
 import type { PermissionGrants } from "@/src/shared-kernel/access";
 
+const NAME_MAX = 100;
+
 const schema = z.object({
   name: z
     .string()
     .trim()
     .min(1, "Enter the Role name")
-    .max(100, "Use at most 100 characters"),
+    .max(NAME_MAX, "Use at most 100 characters"),
   description: z.string().trim().max(300, "Use at most 300 characters"),
   /** A Department id, or "" for none: the field is optional (ADR CM-0050). */
   departmentId: z.string(),
@@ -76,6 +78,22 @@ function valuesOf(role: Role | null): Values {
     departmentId: role?.department?.id ?? "",
     permissions: role?.permissions ?? {},
   };
+}
+
+/** "Accountant" → "Accountant copy", cut to fit the name limit (ADR CM-0066). */
+export function copyNameOf(name: string): string {
+  const suffix = " copy";
+  return `${name.slice(0, NAME_MAX - suffix.length).trimEnd()}${suffix}`;
+}
+
+/**
+ * Add Role filled in from a Role being duplicated: its name with " copy",
+ * its Department, description and matrix. The Owner Role has no matrix to
+ * copy (ADR CM-0062 §3), so the form starts blank for it.
+ */
+function copyValuesOf(source: Role): Values {
+  if (source.isOwner) return valuesOf(null);
+  return { ...valuesOf(source), name: copyNameOf(source.name) };
 }
 
 function inputOf(values: Values): RoleInput {
@@ -343,16 +361,36 @@ function FormPage({
 
 /** Add Role (ADR CM-0030). */
 export function NewRoleScreen() {
+  return (
+    <AddRoleForm
+      values={valuesOf(null)}
+      meta="Give it to Employees on Add Employee or an Employee's page."
+    />
+  );
+}
+
+/**
+ * Duplicate: Add Role filled in from another Role, saved only when the
+ * user adds it (ADR CM-0066). Suspends while the Role loads.
+ */
+export function DuplicateRoleScreen({ fromId }: { fromId: string }) {
+  const { data } = useSuspenseQuery(roleQuery(fromId));
+  return (
+    <AddRoleForm
+      values={copyValuesOf(data)}
+      meta={`A copy of ${data.name}. Change what you need, then add it.`}
+    />
+  );
+}
+
+function AddRoleForm({ values, meta }: { values: Values; meta: string }) {
   const create = useCreateRole();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: valuesOf(null),
+    defaultValues: values,
   });
   return (
-    <FormPage
-      title="Add Role"
-      meta="Give it to Employees on Add Employee or an Employee's page."
-    >
+    <FormPage title="Add Role" meta={meta}>
       <RoleForm
         form={form}
         role={null}

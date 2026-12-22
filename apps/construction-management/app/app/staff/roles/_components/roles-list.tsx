@@ -38,14 +38,14 @@ import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
 import { MasterListPageSkeleton } from "@/app/app/_components/masters/masters-skeletons";
 import { fieldForCode } from "@/lib/server-errors";
-import { ROLES_PATH, employeeCount, rolePath } from "@/lib/staff-nav";
-import { QueryHttpError } from "@/src/queries/http";
 import {
-  rolesQuery,
-  useDeleteRole,
-  useDuplicateRole,
-  type Role,
-} from "@/src/queries/roles";
+  ROLES_PATH,
+  duplicateRolePath,
+  employeeCount,
+  rolePath,
+} from "@/lib/staff-nav";
+import { QueryHttpError } from "@/src/queries/http";
+import { rolesQuery, useDeleteRole, type Role } from "@/src/queries/roles";
 
 import type { RoleActions } from "./role-actions";
 
@@ -83,14 +83,10 @@ function AddRoleLink() {
 function RoleRow({
   role,
   actions,
-  busy,
-  onDuplicate,
   onDelete,
 }: {
   role: Role;
   actions: RoleActions;
-  busy: boolean;
-  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const router = useRouter();
@@ -138,7 +134,6 @@ function RoleRow({
               type="button"
               variant="ghost"
               size="icon"
-              disabled={busy}
               aria-label={`Actions for ${role.name}`}
             />
           }
@@ -155,7 +150,14 @@ function RoleRow({
           </DropdownMenuItem>
           {/* The Owner Role is fixed and has no matrix to copy (ADR CM-0062 §3). */}
           {actions.create && !role.isOwner ? (
-            <DropdownMenuItem onClick={onDuplicate}>Duplicate</DropdownMenuItem>
+            // Opens Add Role filled in from this Role; nothing is saved yet (ADR CM-0066).
+            <DropdownMenuItem
+              onClick={() => {
+                router.push(duplicateRolePath(role.id));
+              }}
+            >
+              Duplicate
+            </DropdownMenuItem>
           ) : null}
           {actions.delete && !role.isOwner ? (
             <>
@@ -202,12 +204,10 @@ export function RolesList({ actions }: { actions: RoleActions }) {
 
 function RolesListContent({ actions }: { actions: RoleActions }) {
   const { data } = useSuspenseQuery(rolesQuery);
-  const duplicate = useDuplicateRole();
   const remove = useDeleteRole();
   const [query, setQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<Role | null>(null);
   const [deleteError, setDeleteError] = useState<string | undefined>();
-  const [listError, setListError] = useState<string | undefined>();
 
   const items = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -256,7 +256,6 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
                 }}
               />
             </InputGroup>
-            <FormAlert message={listError} />
             {items.length === 0 ? (
               <EmptyState
                 icon={MagnifyingGlassIcon}
@@ -274,17 +273,6 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
                     key={item.id}
                     role={item}
                     actions={actions}
-                    busy={
-                      duplicate.isPending && duplicate.variables === item.id
-                    }
-                    onDuplicate={() => {
-                      setListError(undefined);
-                      duplicate.mutate(item.id, {
-                        onError: (error) => {
-                          setListError(fieldForCode(error, {}).message);
-                        },
-                      });
-                    }}
                     onDelete={() => {
                       setDeleteError(undefined);
                       setPendingDelete(item);

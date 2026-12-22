@@ -246,12 +246,14 @@ rolesPageTest.describe("Role Management", () => {
     async ({ rolesPage, page }) => {
       await rolesPage.goto();
       await rolesPage.rowAction("Store Keeper", "Duplicate");
-      await rolesPage
-        .role("Store Keeper (copy)")
-        .getByRole("link", { name: "Store Keeper (copy)" })
-        .click();
 
+      // Duplicate opens Add Role filled in from Store Keeper; nothing is saved yet (ADR CM-0066).
       const roleForm = new RoleFormPage(page);
+      await expect(page).toHaveURL(/\/app\/staff\/roles\/new\?from=/);
+      await expect(roleForm.roleNameField).toHaveValue("Store Keeper copy");
+      await expect(roleForm.permission("View", "Project")).toBeChecked();
+      await expect(roleForm.permission("Add", "Project")).not.toBeChecked();
+
       const name = unique("Store Keeper North");
       await roleForm.roleNameField.fill(name);
       await roleForm.permission("Add", "Project").check();

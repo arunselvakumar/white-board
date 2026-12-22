@@ -83,23 +83,6 @@ export const roleOpenApiOperations: OpenApiOperation[] = [
   },
   {
     method: "post",
-    path: `${ITEM}/duplicate`,
-    summary:
-      'Copy a Role as "<name> (copy)", under the same Department, with nobody on it',
-    tags: ORGANIZATION,
-    params: ConstructionOrganizationRoleParamsModel,
-    successStatus: StatusCodes.CREATED,
-    successDescription: "The copy",
-    successSchema: ConstructionOrganizationRoleResponseModel,
-    errors: [
-      StatusCodes.BAD_REQUEST,
-      ...SESSION_ERRORS,
-      StatusCodes.NOT_FOUND,
-      StatusCodes.CONFLICT,
-    ],
-  },
-  {
-    method: "post",
     path: `${ITEM}/delete`,
     summary:
       "Delete a Role (409 ROLE_IS_DEFAULT for a default Role or the Owner Role; 409 ROLE_IN_USE with `{ employeeCount }` while Employees are on it)",
