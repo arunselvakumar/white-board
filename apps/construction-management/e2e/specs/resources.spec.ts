@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { createEmployee } from "../api/labour";
+import { createRole } from "../api/organization";
 import { resourcesPageTest } from "../helpers/resourcesPageTest";
 import { EmployeePage } from "../pages/EmployeePage";
 import { ProjectActivityPage } from "../pages/ProjectActivityPage";
@@ -8,7 +9,7 @@ import { ProjectsPage } from "../pages/ProjectsPage";
 
 resourcesPageTest.describe("Project Teams", () => {
   resourcesPageTest(
-    "should let a Site Engineer who signs in see the Project, when the Owner adds them under its Site Engineers",
+    "should let a Site Engineer who signs in see the Project, when the Owner adds them on the Site Engineer tab",
     async ({ resourcesPage, project, newMember }) => {
       const member = await newMember({ roleName: "Site Engineer" });
       const memberPage = await member.page();
@@ -16,30 +17,76 @@ resourcesPageTest.describe("Project Teams", () => {
       await memberProjects.goto();
       await expect(memberProjects.projectCard(project.name)).toHaveCount(0);
 
-      // Their Projects are their sign-in's (ADR CM-0055 §4, CM-0062 §1),
-      // and Site Engineers have a section of their own (ADR CM-0063).
+      // Their Projects are their sign-in's (ADR CM-0055 §4, CM-0062 §1).
       await resourcesPage.goto();
-      await expect(resourcesPage.section("Site Engineers")).toBeVisible();
-      await expect(resourcesPage.section("Employees")).toBeVisible();
-      await expect(
-        resourcesPage.currentPage.getByRole("region", {
-          name: /^Team Members/,
-        }),
-      ).toHaveCount(0);
       await resourcesPage.addEmployees(
         [member.name],
         undefined,
-        "Site Engineers",
+        "Site Engineer",
       );
-      await expect(resourcesPage.section("Site Engineers")).toContainText(
+      await expect(resourcesPage.section("Site Engineer")).toContainText(
         member.name,
       );
-      await expect(resourcesPage.section("Employees")).not.toContainText(
-        member.name,
+      await resourcesPage.roleTab("Labour").click();
+      await expect(resourcesPage.section("Labour")).toContainText(
+        "No Labour on this Project",
       );
 
       await memberProjects.goto();
       await expect(memberProjects.projectCard(project.name)).toBeVisible();
+    },
+  );
+
+  resourcesPageTest(
+    "should give a Role the Company added under Project and Execution its own tab, when the Owner opens Teams",
+    { tag: ["@mobile"] },
+    async ({ resourcesPage, owner, page }) => {
+      const role = await createRole(
+        owner.api,
+        {},
+        "Safety Engineer",
+        "Project and Execution",
+      );
+      const [safety, labour] = await Promise.all([
+        createEmployee(owner.api, { projectId: null, role: role.name }),
+        createEmployee(owner.api, { projectId: null }),
+      ]);
+
+      await resourcesPage.goto();
+      // Empty Roles have a tab too; Other has none until someone is under it.
+      await expect(resourcesPage.roleTab("Safety Engineer")).toContainText("0");
+      await expect(resourcesPage.roleTab("Other")).toHaveCount(0);
+      await resourcesPage.roleTab("Safety Engineer").click();
+      await resourcesPage.button("Add Safety Engineer").click();
+      await expect(
+        resourcesPage.dialog.getByRole("checkbox", {
+          name: new RegExp(safety.name),
+        }),
+      ).toBeVisible();
+      await expect(
+        resourcesPage.dialog.getByRole("checkbox", {
+          name: new RegExp(labour.name),
+        }),
+      ).toHaveCount(0);
+      await resourcesPage.dialog
+        .getByRole("button", { name: "Cancel" })
+        .click();
+
+      await resourcesPage.addEmployees([safety.name], undefined, role.name);
+      await expect(resourcesPage.roleTab("Safety Engineer")).toContainText("1");
+      await expect(page).toHaveURL(new RegExp(`[?&]role=${role.id}`));
+
+      // The address keeps the tab.
+      await page.reload();
+      await expect(resourcesPage.section("Safety Engineer")).toContainText(
+        safety.name,
+      );
+      await expect(resourcesPage.roleTab("Safety Engineer")).toBeInViewport({
+        ratio: 1,
+      });
+      await resourcesPage.tab("Vendors").click();
+      await expect(resourcesPage.section("Vendors")).toBeVisible();
+      await expect(page).toHaveURL(/[?&]tab=vendors/);
     },
   );
 
@@ -56,11 +103,12 @@ resourcesPageTest.describe("Project Teams", () => {
       await resourcesPage.addEmployees(
         [employee.name],
         "Slab work",
-        "Site Engineers",
+        "Site Engineer",
       );
-      const engineers = resourcesPage.section("Site Engineers");
-      await expect(engineers).toContainText(employee.name);
-      await expect(engineers).toContainText("Site Engineer");
+      await resourcesPage.roleTab("All").click();
+      const everyone = resourcesPage.section("Employees");
+      await expect(everyone).toContainText(employee.name);
+      await expect(everyone).toContainText("Site Engineer");
 
       const projectActivity = new ProjectActivityPage(page, project.id);
       await projectActivity.goto();

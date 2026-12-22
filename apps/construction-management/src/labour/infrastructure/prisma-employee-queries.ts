@@ -8,7 +8,7 @@ import {
 import type { ListCursor, NameCursor } from "@/src/shared-kernel/list-cursor";
 
 import {
-  SITE_ENGINEER_ROLE,
+  PROJECT_TEAM_DEPARTMENT,
   type EmployeeListFilter,
   type EmployeeListPage,
   type EmployeeLookups,
@@ -17,7 +17,9 @@ import {
   type EmployeeReadModel,
   type ProjectEmployeeChoice,
   type ProjectEmployeePage,
-  type ProjectTeamSection,
+  type ProjectTeam,
+  type ProjectTeamCount,
+  type ProjectTeamFilter,
 } from "../application/employee-ports";
 import type { BloodGroup } from "../domain/employee";
 import { sortByName } from "../domain/grade";
@@ -110,6 +112,26 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     return { id, name };
   }
 
+  /** The live Roles under Project and Execution, by name (ADR CM-0067). */
+  private async projectTeamRoles(
+    workspaceId: string,
+  ): Promise<{ id: string; name: string }[]> {
+    const roles = await this.db.constructionOrganizationRole.findMany({
+      where: {
+        workspaceId,
+        deletedAt: null,
+        // A Company's own Department kept its spelling (ADR CM-0065).
+        department: {
+          isSystem: true,
+          deletedAt: null,
+          name: { equals: PROJECT_TEAM_DEPARTMENT, mode: "insensitive" },
+        },
+      },
+      select: { id: true, name: true },
+    });
+    return sortByName(roles);
+  }
+
   /** The list filters as Prisma conditions; a Department means its Roles. */
   private async whereOf(filter: EmployeeListFilter): Promise<Where[]> {
     const filters: Where[] = [
@@ -122,22 +144,9 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
       filters.push({ labourCategoryId: filter.labourCategoryId });
     if (filter.roleId != null) filters.push({ roleId: filter.roleId });
     if (filter.gradeId != null) filters.push({ gradeId: filter.gradeId });
-    if (filter.section != null) {
-      const siteEngineerRoles = (
-        await this.db.constructionOrganizationRole.findMany({
-          where: {
-            workspaceId: filter.workspaceId,
-            isSeed: true,
-            name: SITE_ENGINEER_ROLE,
-          },
-          select: { id: true },
-        })
-      ).map((role) => role.id);
-      filters.push(
-        filter.section === "site_engineers"
-          ? { roleId: { in: siteEngineerRoles } }
-          : { roleId: { notIn: siteEngineerRoles } },
-      );
+    if (filter.otherRoles === true) {
+      const roles = await this.projectTeamRoles(filter.workspaceId);
+      filters.push({ roleId: { notIn: roles.map((role) => role.id) } });
     }
     if (filter.departmentId != null) {
       const roles = await this.db.constructionOrganizationRole.findMany({
@@ -370,21 +379,17 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     return new Map(rows.map((row) => [row.id, row]));
   }
 
-  async onProject(filter: {
-    workspaceId: string;
-    projectId: string;
-    section?: ProjectTeamSection;
-    search?: string;
-    limit: number;
-    after?: NameCursor;
-    before?: NameCursor;
-  }): Promise<ProjectEmployeePage> {
-    const filters = await this.whereOf({
-      workspaceId: filter.workspaceId,
-      projectId: filter.projectId,
-      ...(filter.section == null ? {} : { section: filter.section }),
-      ...(filter.search == null ? {} : { search: filter.search }),
-    });
+  async onProject(
+    filter: ProjectTeamFilter & {
+      workspaceId: string;
+      projectId: string;
+      limit: number;
+      after?: NameCursor;
+      before?: NameCursor;
+    },
+  ): Promise<ProjectEmployeePage> {
+    const { limit: _limit, after: _after, before: _before, ...wanted } = filter;
+    const filters = await this.whereOf(wanted);
     // By name; `after` pages forward, `before` pages back.
     const backwards = filter.before != null;
     const cursor = filter.after ?? filter.before;
@@ -457,39 +462,61 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
     };
   }
 
-  async countOnProject(
-    workspaceId: string,
-    projectId: string,
-    section?: ProjectTeamSection,
-  ): Promise<number> {
-    return this.db.constructionLabourEmployee.count({
-      where: {
-        AND: await this.whereOf({
-          workspaceId,
-          projectId,
-          ...(section == null ? {} : { section }),
-        }),
-      },
-    });
+  async teamOf(workspaceId: string, projectId: string): Promise<ProjectTeam> {
+    const [roles, groups] = await Promise.all([
+      this.projectTeamRoles(workspaceId),
+      this.db.constructionLabourEmployee.groupBy({
+        by: ["roleId", "labourCategoryId"],
+        where: { AND: await this.whereOf({ workspaceId, projectId }) },
+        _count: { _all: true },
+      }),
+    ]);
+    const categories = await this.categoryNames(
+      workspaceId,
+      groups.map((group) => group.labourCategoryId),
+    );
+    const countOf = (rows: typeof groups): ProjectTeamCount => {
+      const totals = new Map<string, number>();
+      for (const row of rows)
+        if (row.labourCategoryId != null)
+          totals.set(
+            row.labourCategoryId,
+            (totals.get(row.labourCategoryId) ?? 0) + row._count._all,
+          );
+      return {
+        total: rows.reduce((sum, row) => sum + row._count._all, 0),
+        labourCategories: sortByName(
+          [...totals].flatMap(([id, total]) => {
+            const category = categories.get(id);
+            return category == null ? [] : [{ ...category, total }];
+          }),
+        ),
+      };
+    };
+    const tabs = new Set(roles.map((role) => role.id));
+    return {
+      everyone: countOf(groups),
+      roles: roles.map((role) => ({
+        ...role,
+        ...countOf(groups.filter((group) => group.roleId === role.id)),
+      })),
+      other: countOf(groups.filter((group) => !tabs.has(group.roleId))),
+    };
   }
 
-  async addableToProject(input: {
-    workspaceId: string;
-    projectId: string;
-    section?: ProjectTeamSection;
-    search?: string;
-    limit: number;
-  }): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
+  async addableToProject(
+    input: ProjectTeamFilter & {
+      workspaceId: string;
+      projectId: string;
+      limit: number;
+    },
+  ): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
+    const { projectId, limit: _limit, ...wanted } = input;
     const rows = await this.db.constructionLabourEmployee.findMany({
       where: {
         AND: [
-          ...(await this.whereOf({
-            workspaceId: input.workspaceId,
-            active: true,
-            ...(input.section == null ? {} : { section: input.section }),
-            ...(input.search == null ? {} : { search: input.search }),
-          })),
-          { projects: { none: { projectId: input.projectId } } },
+          ...(await this.whereOf({ ...wanted, active: true })),
+          { projects: { none: { projectId } } },
         ],
       },
       orderBy: [{ name: "asc" }, { id: "asc" }],

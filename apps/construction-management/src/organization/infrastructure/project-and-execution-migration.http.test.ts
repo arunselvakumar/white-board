@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { PROJECT_AND_EXECUTION_DEPARTMENT } from "../domain/department";
 import { createCompanyHandlers } from "./create-company-handlers";
-import { LABOUR_ROLE } from "./role-seeds";
+import { LABOUR_ROLE, SITE_ENGINEER_ROLE } from "./role-seeds";
 
 const MIGRATION = join(
   __dirname,
@@ -50,12 +50,17 @@ async function labour(workspaceId: string) {
 
 /**
  * A Company as it stood before ADR CM-0065: no Project and Execution
- * Department, and the default Labour Role under Human Resources.
+ * Department, and the default Labour and Site Engineer Roles under Human
+ * Resources.
  */
 async function asBefore(workspaceId: string): Promise<void> {
   const hr = await department(workspaceId, "Human Resources");
   await prisma.constructionOrganizationRole.updateMany({
-    where: { workspaceId, name: LABOUR_ROLE, isSeed: true },
+    where: {
+      workspaceId,
+      name: { in: [LABOUR_ROLE, SITE_ENGINEER_ROLE] },
+      isSeed: true,
+    },
     data: { departmentId: hr.id },
   });
   await prisma.constructionOrganizationDepartment.deleteMany({

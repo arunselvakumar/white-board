@@ -6,7 +6,10 @@ export const DEPARTMENT_NAME_MAX = 100;
 /** The system Department the Owner Role is under (ADR CM-0062 §3). */
 export const MANAGEMENT_DEPARTMENT = "Management";
 
-/** The system Department the default Labour Role is under (ADR CM-0065). */
+/**
+ * The system Department the default Labour and Site Engineer Roles are under
+ * (ADR CM-0065, CM-0067). Its Roles are the tabs of a Project's Teams.
+ */
 export const PROJECT_AND_EXECUTION_DEPARTMENT = "Project and Execution";
 
 /**

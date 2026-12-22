@@ -1,6 +1,6 @@
 # CM-0065 — The default Labour Role is under a new system Department, Project and Execution
 
-- Status: accepted (2026-12-21, the owner asked for it)
+- Status: accepted (2026-12-21, the owner asked for it); §2 amended by [CM-0067](CM-0067-teams-tab-per-role.md) (Site Engineer is under it too)
 - Date: 2026-12-21
 - Amends: [CM-0054](CM-0054-hr-default-roles.md) §1–2 (Labour started under Human Resources), [CM-0055](CM-0055-employees-replace-labours-and-site-engineers.md) §2 (Add Employee started on Human Resources → Labour)
 - Relates to: [CM-0049](CM-0049-manage-departments.md) (system Departments), [CM-0050](CM-0050-role-department.md) (a Role is under one Department or none), [CM-0062](CM-0062-office-staff-become-employees.md) §3 (Management, the last system Department added)

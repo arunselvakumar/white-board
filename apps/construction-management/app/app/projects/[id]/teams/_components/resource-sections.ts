@@ -13,8 +13,10 @@ export type ResourceSectionInfo = {
   key: ResourceSection;
   title: string;
   singular: string;
-  /** Under the section title. */
+  /** Under the tabs. */
   description: string;
+  /** What the search matches: the name and the row's second line. */
+  searchPlaceholder: string;
   /** The page where this kind of party is added. */
   addPath: AppHref;
   /** The main-menu area that page is in, for the empty states. */
@@ -26,13 +28,14 @@ export type ResourceSectionInfo = {
   tone: EmptyStateTone;
 };
 
-/** The party sections of a Project's Teams, in screen order (ADR CM-0062 §1). */
+/** The party tabs of a Project's Teams, in screen order (ADR CM-0062 §1, CM-0067). */
 export const RESOURCE_SECTIONS: readonly ResourceSectionInfo[] = [
   {
     key: "contractors",
     title: "Contractors",
     singular: "Contractor",
     description: "Parties that execute work on this Project.",
+    searchPlaceholder: "Search name or contact person",
     addPath: "/app/masters/contractors/new",
     pagePath: (id) => pageHref("/app/masters/contractors/[id]", { id }),
     area: "Masters",
@@ -44,6 +47,7 @@ export const RESOURCE_SECTIONS: readonly ResourceSectionInfo[] = [
     title: "Suppliers",
     singular: "Supplier",
     description: "Parties that sell material for this Project.",
+    searchPlaceholder: "Search name or contact person",
     addPath: "/app/masters/suppliers/new",
     pagePath: (id) => pageHref("/app/masters/suppliers/[id]", { id }),
     area: "Masters",
@@ -56,6 +60,7 @@ export const RESOURCE_SECTIONS: readonly ResourceSectionInfo[] = [
     singular: "Vendor",
     description:
       "Labour gangs on this Project; they appear on its attendance screen.",
+    searchPlaceholder: "Search name or mobile",
     addPath: "/app/staff/vendors/new",
     pagePath: (id) => pageHref("/app/staff/vendors/[id]", { id }),
     area: "Human Resources",

@@ -1,41 +1,49 @@
 import { ProjectPage } from "./ProjectPage";
 
-/** The Employee sections of a Project's Teams (ADR CM-0063). */
-type EmployeeSection = "Site Engineers" | "Employees";
+type Party = "Contractors" | "Suppliers" | "Vendors";
 
+/** A Project's Teams, in tabs (ADR CM-0067). */
 export class ResourcesPage extends ProjectPage {
   public get url() {
     return `${this.base}/teams`;
   }
 
-  public section(
-    name: EmployeeSection | "Contractors" | "Suppliers" | "Vendors",
-  ) {
-    return this.page.getByRole("region", { name: new RegExp(`^${name} \\d+`) });
+  /** Employees, Contractors, Suppliers or Vendors. */
+  public tab(name: "Employees" | Party) {
+    return this.page
+      .getByRole("tablist", { name: "Teams" })
+      .getByRole("tab", { name: new RegExp(`^${name} ?\\d+$`) });
   }
 
-  public editButton(name: "Contractors" | "Suppliers" | "Vendors") {
+  /** All, a Role's name, or Other. */
+  public roleTab(name: string) {
+    return this.page
+      .getByRole("tablist", { name: "Employees by Role" })
+      .getByRole("tab", { name: new RegExp(`^${name} ?\\d+$`) });
+  }
+
+  /** The open tab's list: "Employees" under All, else the Role or party. */
+  public section(name: string) {
+    return this.page.getByRole("region", { name, exact: true });
+  }
+
+  public editButton(name: Party) {
     return this.button(`Edit ${name}`);
   }
 
-  /** Ticks one in a section's Edit dialog (Contractors, Vendors…) and saves. */
-  public async assign(
-    section: "Contractors" | "Suppliers" | "Vendors",
-    name: string,
-  ) {
+  /** Opens a party tab, ticks one in its Edit dialog and saves. */
+  public async assign(section: Party, name: string) {
+    await this.tab(section).click();
     await this.editButton(section).click();
     await this.dialog.getByRole("checkbox", { name: new RegExp(name) }).check();
     await this.dialog.getByRole("button", { name: /Save/ }).click();
     await this.dialog.waitFor({ state: "hidden" });
   }
 
-  /** Ticks Employees in Add Employees (or Add Site Engineers) and saves them from today. */
-  public async addEmployees(
-    names: string[],
-    remark?: string,
-    section: EmployeeSection = "Employees",
-  ) {
-    await this.button(`Add ${section}`).click();
+  /** Opens a Role's tab, or All, ticks Employees in its Add dialog and saves them from today. */
+  public async addEmployees(names: string[], remark?: string, role?: string) {
+    await this.roleTab(role ?? "All").click();
+    await this.button(`Add ${role ?? "Employees"}`).click();
     for (const name of names)
       await this.dialog
         .getByRole("checkbox", { name: new RegExp(name) })
@@ -44,7 +52,7 @@ export class ResourcesPage extends ProjectPage {
     await this.dialog
       .getByRole("button", {
         name:
-          names.length > 1 ? `Add ${String(names.length)} ${section}` : "Add",
+          names.length > 1 ? `Add ${String(names.length)} Employees` : "Add",
         exact: true,
       })
       .click();

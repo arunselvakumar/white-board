@@ -1,9 +1,19 @@
 "use client";
 
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ListChecks, Pencil } from "lucide-react";
+import {
+  Hammer,
+  ListChecks,
+  Pencil,
+  Search,
+  Store,
+  Truck,
+  UsersRound,
+} from "lucide-react";
+import { MagnifyingGlassIcon } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
-import { useState } from "react";
+import { parseAsString, parseAsStringLiteral, useQueryState } from "nuqs";
+import { Suspense, useEffect, useRef, useState } from "react";
 import {
   Alert,
   AlertAction,
@@ -13,25 +23,46 @@ import {
 import { Badge } from "@repo/ui/components/badge";
 import { Button, buttonVariants } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
+import { FilterTabs } from "@repo/ui/components/filter-tabs";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+} from "@repo/ui/components/input-group";
+import {
+  Tabs,
+  TabsContent,
+  TabsCount,
+  TabsList,
+  TabsTrigger,
+} from "@repo/ui/components/tabs";
 
 import { projectPath } from "@/app/app/projects/_components/projects-home";
 import {
+  ALL_ROLES,
   projectResourcesQuery,
   type ProjectResources,
   type ResourceSection,
 } from "@/src/queries/project-resources";
 
-import { EMPLOYEE_SECTIONS } from "./employee-sections";
 import { EmployeesSection } from "./employees-section";
 import { ResourcePickerDialog } from "./resource-picker-dialog";
 import {
   RESOURCE_SECTIONS,
   type ResourceSectionInfo,
 } from "./resource-sections";
+import { EmployeeRowsSkeleton } from "./resources-skeletons";
 import { TeamRow } from "./team-row";
+import { pickRoleTab, roleTabs, TEAM_TABS, type TeamTab } from "./team-tabs";
 import type { AppHref } from "@/lib/page-href";
 
 type Line = ProjectResources["contractors"][number];
+
+const SECTION_ICONS: Record<ResourceSection, typeof Hammer> = {
+  contractors: Hammer,
+  suppliers: Truck,
+  vendors: Store,
+};
 
 function StepBanner({
   projectId,
@@ -45,8 +76,8 @@ function StepBanner({
       <ListChecks aria-hidden="true" />
       <AlertTitle>Step 2 of 2 · Teams</AlertTitle>
       <AlertDescription>
-        Choose the Site Engineers, Employees, Contractors, Suppliers and Vendors
-        on this Project. You can change them any time from Teams.
+        Choose the Employees, Contractors, Suppliers and Vendors on this
+        Project. You can change them any time from Teams.
       </AlertDescription>
       <AlertAction className="static col-span-full mt-2 sm:absolute sm:top-2.5 sm:right-3 sm:mt-0">
         <Link
@@ -92,22 +123,20 @@ function ResourceCard({
   canAdd: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const headingId = `resources-${section.key}`;
+  const [search, setSearch] = useState("");
+  const wanted = search.trim().toLowerCase();
+  const shown = lines.filter((line) =>
+    `${line.name} ${line.detail ?? ""}`.toLowerCase().includes(wanted),
+  );
   return (
     <section
-      aria-labelledby={headingId}
+      aria-label={section.title}
       className="bg-card w-full space-y-4 rounded-xl border p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <h2 id={headingId} className="font-semibold">
-            {section.title}{" "}
-            <span className="text-muted-foreground font-normal">
-              {lines.length}
-            </span>
-          </h2>
-          <p className="text-muted-foreground text-sm">{section.description}</p>
-        </div>
+        <p className="text-muted-foreground min-w-0 flex-1 basis-64 text-sm">
+          {section.description}
+        </p>
         {canEdit && (
           <Button
             type="button"
@@ -123,6 +152,22 @@ function ResourceCard({
           </Button>
         )}
       </div>
+      {lines.length > 0 && (
+        <InputGroup className="sm:max-w-sm">
+          <InputGroupAddon>
+            <Search aria-hidden="true" />
+          </InputGroupAddon>
+          <InputGroupInput
+            type="search"
+            aria-label={`Search ${section.title} on this Project`}
+            placeholder={section.searchPlaceholder}
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+            }}
+          />
+        </InputGroup>
+      )}
       {lines.length === 0 ? (
         <EmptyState
           className="bg-card border"
@@ -148,12 +193,21 @@ function ResourceCard({
             ) : null
           }
         />
+      ) : shown.length === 0 ? (
+        <EmptyState
+          className="bg-card border"
+          icon={MagnifyingGlassIcon}
+          tone="neutral"
+          size="md"
+          title={`No ${section.title} match “${search.trim()}”`}
+          description={`${section.searchPlaceholder}.`}
+        />
       ) : (
         <ul
           aria-label={section.title}
           className="bg-card divide-y overflow-hidden rounded-lg border"
         >
-          {lines.map((line) => (
+          {shown.map((line) => (
             <ResourceLine
               key={line.id}
               line={line}
@@ -193,13 +247,71 @@ export type ResourcesAccess = {
   canTransfer?: boolean;
 };
 
+/** The Employees tab: a tab for each Role, then the picked one's list. */
+function EmployeesPanel({
+  projectId,
+  data,
+  canEdit,
+  canReadEmployees,
+  canTransfer,
+}: {
+  projectId: string;
+  data: ProjectResources;
+  canEdit: boolean;
+  canReadEmployees: boolean;
+  canTransfer: boolean;
+}) {
+  const [role, setRole] = useQueryState("role", parseAsString);
+  const tabs = roleTabs(data.employees);
+  const tab = pickRoleTab(tabs, role);
+  const tabRow = useRef<HTMLDivElement>(null);
+  // On a phone the row scrolls sideways, and the address may open a tab
+  // beyond its edge.
+  useEffect(() => {
+    tabRow.current
+      ?.querySelector('[role="tab"][aria-selected="true"]')
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [tab.key]);
+  return (
+    <div ref={tabRow} className="space-y-4">
+      <FilterTabs
+        aria-label="Employees by Role"
+        listClassName="sm:flex-wrap"
+        items={tabs.map(({ key, label, total }) => ({
+          value: key,
+          label,
+          count: total,
+        }))}
+        value={tab.key}
+        onValueChange={(next) => {
+          void setRole(next === ALL_ROLES ? null : next);
+        }}
+      />
+      <Suspense
+        key={tab.key}
+        fallback={<EmployeeRowsSkeleton label={tab.title} />}
+      >
+        <EmployeesSection
+          projectId={projectId}
+          tab={tab}
+          today={data.today}
+          canEdit={canEdit}
+          canPickEmployees={canReadEmployees}
+          canOpenEmployees={canReadEmployees}
+          canTransfer={canTransfer}
+        />
+      </Suspense>
+    </div>
+  );
+}
+
 /**
- * A Project's Teams: who works on it. Its Site Engineers come first, then
- * its other Employees (ADR CM-0038, CM-0055 §5, CM-0063), then Contractors,
- * Suppliers and Vendors, each edited in its own dialog and saved on its
- * own (ADR CM-0062 §1 took the Team Members section away). Opened with `?step=resources` right after Add
- * Project, as the wizard's second step; the Project is saved by then, so
- * every section works there too.
+ * A Project's Teams: who works on it, in tabs kept in the address (ADR
+ * CM-0067). Employees has a tab for each Role the Company put under Project
+ * and Execution (`?role=`); Contractors, Suppliers and Vendors (`?tab=`) are
+ * each edited in their own dialog and saved on their own. Opened with
+ * `?step=teams` right after Add Project, as the wizard's second step; the
+ * Project is saved by then, so every tab works there too.
  */
 export function ProjectResourcesPage({
   projectId,
@@ -215,6 +327,10 @@ export function ProjectResourcesPage({
   wizard?: boolean;
 }) {
   const { data } = useSuspenseQuery(projectResourcesQuery(projectId));
+  const [tab, setTab] = useQueryState(
+    "tab",
+    parseAsStringLiteral(TEAM_TABS).withDefault("employees"),
+  );
   const assignedAny =
     data.employees.total > 0 ||
     data.contractors.length > 0 ||
@@ -223,36 +339,56 @@ export function ProjectResourcesPage({
   return (
     <div className="w-full max-w-5xl space-y-6 p-6">
       {wizard && <StepBanner projectId={projectId} assignedAny={assignedAny} />}
-      <div className="grid w-full gap-6 lg:grid-cols-2">
-        {EMPLOYEE_SECTIONS.map((section) => (
-          <EmployeesSection
-            key={section.key}
+      <Tabs
+        value={tab}
+        onValueChange={(next: TeamTab) => {
+          void setTab(next === "employees" ? null : next);
+        }}
+        className="min-w-0"
+      >
+        <TabsList aria-label="Teams">
+          <TabsTrigger value="employees">
+            <UsersRound aria-hidden="true" />
+            Employees
+            <TabsCount>{data.employees.total}</TabsCount>
+          </TabsTrigger>
+          {RESOURCE_SECTIONS.map((section) => {
+            const Icon = SECTION_ICONS[section.key];
+            return (
+              <TabsTrigger key={section.key} value={section.key}>
+                <Icon aria-hidden="true" />
+                {section.title}
+                <TabsCount>{data[section.key].length}</TabsCount>
+              </TabsTrigger>
+            );
+          })}
+        </TabsList>
+        <TabsContent value="employees" className="min-w-0 pt-2">
+          <EmployeesPanel
             projectId={projectId}
-            section={section}
-            total={
-              section.key === "site_engineers"
-                ? data.siteEngineers.total
-                : data.employees.total - data.siteEngineers.total
-            }
-            today={data.today}
+            data={data}
             canEdit={canEdit}
-            canPickEmployees={canReadEmployees}
-            canOpenEmployees={canReadEmployees}
+            canReadEmployees={canReadEmployees}
             canTransfer={canTransfer}
           />
-        ))}
+        </TabsContent>
         {RESOURCE_SECTIONS.map((section) => (
-          <ResourceCard
+          <TabsContent
             key={section.key}
-            projectId={projectId}
-            section={section}
-            lines={data[section.key]}
-            canEdit={canEdit}
-            canOpen={canOpenSections[section.key] ?? false}
-            canAdd={canAddToSections[section.key] ?? false}
-          />
+            value={section.key}
+            className="min-w-0 pt-2"
+          >
+            <ResourceCard
+              projectId={projectId}
+              section={section}
+              lines={data[section.key]}
+              canEdit={canEdit}
+              canOpen={canOpenSections[section.key] ?? false}
+              canAdd={canAddToSections[section.key] ?? false}
+            />
+          </TabsContent>
         ))}
-      </div>
+      </Tabs>
     </div>
   );
 }

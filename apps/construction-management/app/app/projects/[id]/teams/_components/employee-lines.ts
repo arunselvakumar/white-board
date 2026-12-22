@@ -1,13 +1,19 @@
 import { formatCalendarDate } from "@/app/app/_components/projects/project-status";
 
-/** "Labour · E-001 · Mason": their Role, Employee Id and Labour Category. */
-export function employeeDetail(employee: {
-  role: { name: string };
-  employeeCode: string | null;
-  labourCategory: { name: string } | null;
-}): string {
+/**
+ * "Labour · E-001 · Mason": their Role, Employee Id and Labour Category.
+ * Without `showRole`, in a list of one Role, "E-001 · Mason".
+ */
+export function employeeDetail(
+  employee: {
+    role: { name: string };
+    employeeCode: string | null;
+    labourCategory: { name: string } | null;
+  },
+  { showRole = true }: { showRole?: boolean } = {},
+): string {
   return [
-    employee.role.name,
+    showRole ? employee.role.name : null,
     employee.employeeCode,
     employee.labourCategory?.name,
   ]

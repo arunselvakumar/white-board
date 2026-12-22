@@ -180,7 +180,10 @@ accessTest.describe("Masters, as the Role allows", () => {
 
       const teams = new ResourcesPage(page, project.id);
       await teams.goto();
+      await teams.tab("Suppliers").click();
       await expect(teams.link("Add a Supplier")).toBeVisible();
+      await teams.tab("Contractors").click();
+      await expect(teams.button("Edit Contractors")).toBeVisible();
       await expect(teams.link("Add a Contractor")).toHaveCount(0);
       await teams.button("Edit Contractors").click();
       await expect(teams.dialog.getByText("No Contractors yet")).toBeVisible();

@@ -11,13 +11,14 @@ import { projectEmployees } from "../handlers";
 import {
   ListConstructionProjectsProjectEmployeeOptionsRequestModel,
   toProjectEmployeeOptionsResponse,
+  toProjectTeamFilter,
 } from "../project-employees-models";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Active Employees not on the Project, by name, for Add Employees and Add
- * Site Engineers (ADR CM-0063).
+ * Active Employees not on the Project, by name, for the Add dialog of each
+ * Teams tab (ADR CM-0067).
  * Project menu Update and Employees Read (their names and Employee Ids).
  */
 export async function GET(
@@ -45,10 +46,7 @@ export async function GET(
       toProjectEmployeeOptionsResponse(
         await projectEmployees.options(session.access, id, {
           limit: model.limit,
-          ...(model.section == null ? {} : { section: model.section }),
-          ...(model.search == null || model.search === ""
-            ? {}
-            : { search: model.search }),
+          ...toProjectTeamFilter(model),
         }),
       ),
     );

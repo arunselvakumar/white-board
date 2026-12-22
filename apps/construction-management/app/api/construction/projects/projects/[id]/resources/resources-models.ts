@@ -35,6 +35,17 @@ export type ConstructionProjectsProjectResourceResponseModel = z.infer<
   typeof ConstructionProjectsProjectResourceResponseModel
 >;
 
+const teamCountFields = {
+  total: z.int().describe("How many Employees."),
+  labourCategories: z
+    .array(z.object({ id: z.uuid(), name: z.string(), total: z.int() }))
+    .describe(
+      "The Labour Categories among them by name, with how many are in each.",
+    ),
+};
+
+const teamCountModel = z.object(teamCountFields);
+
 /** A Project's Resources, each kind by name. */
 export const ConstructionProjectsProjectResourcesResponseModel = z.object({
   today: z.iso
@@ -43,14 +54,19 @@ export const ConstructionProjectsProjectResourcesResponseModel = z.object({
       "Today in the Company's time zone: the default From and Last day.",
     ),
   employees: z
-    .object({ total: z.int() })
+    .object({
+      ...teamCountFields,
+      roles: z
+        .array(z.object({ id: z.uuid(), name: z.string(), ...teamCountFields }))
+        .describe(
+          "Every Role under the Project and Execution Department by name, those with nobody on the Project too (ADR CM-0067); the list is GET …/resources/employees?role=<id>.",
+        ),
+      other: teamCountModel.describe(
+        "The Employees on any other Role; the list is GET …/resources/employees?role=other.",
+      ),
+    })
     .describe(
       "How many Employees are on the Project; the list is GET …/resources/employees.",
-    ),
-  siteEngineers: z
-    .object({ total: z.int() })
-    .describe(
-      "How many of those Employees are on the default Site Engineer Role (ADR CM-0063); the list is GET …/resources/employees?section=site_engineers.",
     ),
   contractors: z.array(ConstructionProjectsProjectResourceResponseModel),
   suppliers: z.array(ConstructionProjectsProjectResourceResponseModel),
@@ -101,8 +117,11 @@ export function toResourcesResponse(
 ): ConstructionProjectsProjectResourcesResponseModel {
   return {
     today: resources.today,
-    employees: { total: resources.employees.total },
-    siteEngineers: { total: resources.siteEngineers.total },
+    employees: {
+      ...resources.employees.everyone,
+      roles: resources.employees.roles,
+      other: resources.employees.other,
+    },
     contractors: resources.contractors.map(toResource),
     suppliers: resources.suppliers.map(toResource),
     vendors: resources.vendors.map(toResource),

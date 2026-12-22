@@ -92,7 +92,7 @@ describe("createCompany on Postgres (CM-104)", () => {
       stored.map((role) => [role.name, role.department?.name ?? null]),
     );
     expect(departmentOf).toMatchObject({
-      "Site Engineer": "Human Resources",
+      "Site Engineer": "Project and Execution",
       Labour: "Project and Execution",
       Vendor: "Human Resources",
       Admin: null,

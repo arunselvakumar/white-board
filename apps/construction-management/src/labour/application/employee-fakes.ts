@@ -325,7 +325,7 @@ export function fakeQueries(
     all: () => Promise.reject(new Error("not in fakes")),
     options: () => Promise.reject(new Error("not in fakes")),
     onProject: () => Promise.reject(new Error("not in fakes")),
-    countOnProject: () => Promise.reject(new Error("not in fakes")),
+    teamOf: () => Promise.reject(new Error("not in fakes")),
     addableToProject: () => Promise.reject(new Error("not in fakes")),
   };
 }

@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "source": "Default Roles every new Company starts with (ADR CM-0030). The first eight are the Permission Templates the Designation seeds carried before Roles; Admin holds every supported cell (\"ALL\"); HRMS Staff is the HRMS default set. Companies edit their own copy. Marketing is the Marketing Person's Role (ADR CM-0040): Visits, Follow-ups and Companies, their own only.",
   "roles": [
     {
@@ -182,7 +182,7 @@
     {
       "name": "Site Engineer",
       "description": "Daily worksheets, labour and attendance, tasks, issues and inspections on their Projects.",
-      "department": "Human Resources",
+      "department": "Project and Execution",
       "permissions": {
         "projects.project": ["read"],
         "site_work.daily_worksheet": [
