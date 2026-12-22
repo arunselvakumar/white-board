@@ -279,6 +279,64 @@ rolesPageTest.describe("Role Management", () => {
   );
 
   rolesPageTest(
+    "should mark an added Role New only until the list is left, and show an edited one under its new Department",
+    async ({ rolesPage, page }) => {
+      await rolesPage.goto();
+      await rolesPage.departmentAddRoleLink("Marketing").click();
+      const roleForm = new RoleFormPage(page);
+      const name = unique("Field Executive");
+      await roleForm.roleNameField.fill(name);
+      await roleForm.saveButton.click();
+      await expect(rolesPage.role(name)).toContainText("New");
+
+      await rolesPage.role(name).getByRole("link", { name }).click();
+      await expect(roleForm.roleNameField).toHaveValue(name);
+      await roleForm.departmentSelect.click();
+      await page.getByRole("option", { name: "Human Resources" }).click();
+      await roleForm.saveButton.click();
+
+      await expect(page).toHaveURL(rolesPage.url);
+      const moved = rolesPage
+        .department("Human Resources")
+        .getByRole("listitem")
+        .filter({ hasText: name });
+      await expect(moved).toBeInViewport();
+      await expect(moved).not.toContainText("New");
+      await expect(rolesPage.department("Marketing")).toContainText(
+        "No Roles under Marketing yet.",
+      );
+    },
+  );
+
+  rolesPageTest(
+    "should keep what was typed on Add Role, when the Departments cannot be read",
+    async ({ rolesPage, page }) => {
+      await page.route(
+        "**/api/construction/organization/departments",
+        (route) =>
+          route.fulfill({
+            status: 403,
+            json: { code: "PERMISSION_DENIED", message: "Refused" },
+          }),
+      );
+      await page.goto(
+        "/app/staff/roles/new?department=00000000-0000-4000-8000-000000000000",
+      );
+      const roleForm = new RoleFormPage(page);
+      const name = unique("Field Executive");
+      await roleForm.roleNameField.fill(name);
+      await expect(
+        page.getByText("Your departments did not load"),
+      ).toBeVisible();
+      await expect(roleForm.roleNameField).toHaveValue(name);
+      await roleForm.saveButton.click();
+
+      await expect(page).toHaveURL(rolesPage.url);
+      await expect(rolesPage.role(name)).toBeVisible();
+    },
+  );
+
+  rolesPageTest(
     "should start Add Role with no Department, when it is opened from the top of the page",
     async ({ rolesPage, page }) => {
       await rolesPage.goto();

@@ -66,10 +66,11 @@ import { QueryHttpError, isPermissionDenied } from "@/src/queries/http";
 import { rolesQuery, useDeleteRole, type Role } from "@/src/queries/roles";
 
 import {
-  NO_DEPARTMENT_KEY,
+  departmentKeyOf,
   setDepartmentOpen,
   setOpenDepartments,
   takeScrollTo,
+  useForgetSavedRoleOnLeave,
   useRolesView,
 } from "./open-departments";
 import type { RoleActions } from "./role-actions";
@@ -120,9 +121,8 @@ function RoleRow({
   const blocked = deleteBlockedReason(role);
   const row = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (takeScrollTo(role.id))
-      row.current?.scrollIntoView({ block: "nearest" });
-  }, [role.id]);
+    if (takeScrollTo(role)) row.current?.scrollIntoView({ block: "nearest" });
+  }, [role]);
   return (
     <li ref={row} className="flex scroll-my-6 items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1 space-y-1">
@@ -341,6 +341,7 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
   const { data } = useSuspenseQuery(rolesQuery);
   const departments = useQuery(departmentsQuery);
   const view = useRolesView();
+  useForgetSavedRoleOnLeave();
   const remove = useDeleteRole();
   const [query, setQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<Role | null>(null);
@@ -351,13 +352,18 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
     [data, departments.data, query],
   );
   const searching = query.trim() !== "";
-  const keys = groups.map((group) => group.department?.id ?? NO_DEPARTMENT_KEY);
+  const keys = groups.map((group) => departmentKeyOf(group.department));
   const allOpen = keys.every((key) => view.open.has(key));
 
   const addLink = actions.create ? <AddRoleLink /> : null;
 
-  // Once a read has failed, the Roles show while it is tried again.
-  if (departments.isPending && departments.failureCount === 0)
+  // Once a read has failed, the Roles show while it is tried again. A new
+  // try, as Retry makes, is pending again with no failures counted.
+  if (
+    departments.isPending &&
+    departments.failureCount === 0 &&
+    !departments.isFetchedAfterMount
+  )
     return (
       <RolesListSkeleton meta={ROLES_META} actions={addLink ?? undefined} />
     );
@@ -441,7 +447,7 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
               />
             ) : (
               groups.map((group) => {
-                const key = group.department?.id ?? NO_DEPARTMENT_KEY;
+                const key = departmentKeyOf(group.department);
                 return (
                   <DepartmentSection
                     key={key}

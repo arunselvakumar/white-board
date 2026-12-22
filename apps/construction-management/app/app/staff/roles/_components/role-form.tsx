@@ -404,7 +404,10 @@ export function NewDepartmentRoleScreen({
   departmentId: string;
 }) {
   const query = useQuery(departmentsQuery);
-  if (query.isPending) return <RoleFormSkeleton />;
+  // Only the first read holds the form back. After a failed one, the
+  // Department field reads the list again, which is pending once more.
+  if (query.isPending && !query.isFetchedAfterMount)
+    return <RoleFormSkeleton />;
   const department =
     query.data?.items.find((item) => item.id === departmentId) ?? null;
   return (
