@@ -1,3 +1,5 @@
+import { expect } from "@playwright/test";
+
 import { BasePage } from "./BasePage";
 
 /**
@@ -43,12 +45,18 @@ export abstract class AppShellPage extends BasePage {
     if (await trigger.isVisible()) await trigger.click();
   }
 
+  /**
+   * The row is in the server's HTML, so on a page just loaded a click can
+   * land before React handles it and do nothing: click until the modal opens.
+   */
   public async switchCompany(name: string) {
-    await this.switchCompanyRow.click();
-    await this.page
-      .getByRole("dialog", { name: "Switch Company" })
-      .getByRole("button", { name })
-      .click();
+    const modal = this.page.getByRole("dialog", { name: "Switch Company" });
+    await expect(async () => {
+      if (!(await modal.isVisible()))
+        await this.switchCompanyRow.click({ timeout: 1_000 });
+      await expect(modal).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    await modal.getByRole("button", { name }).click();
   }
 
   public async signOut() {

@@ -1,9 +1,10 @@
 import { prisma } from "@repo/construction-db";
 import ExcelJS from "exceljs";
 import { StatusCodes } from "http-status-codes";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
+import { PrismaEmployeeRepository } from "@/src/labour/infrastructure/prisma-employee-repository";
 import { calendarDateToDb } from "@/src/shared-kernel/calendar-date";
 import type { Flag } from "@/src/shared-kernel/access";
 import { newId } from "@/src/shared-kernel/ids";
@@ -41,6 +42,11 @@ const XLSX =
 const VALID_AADHAAR = "234123412346";
 
 type Employee = {
+  previousExperience: {
+    companyName: string;
+    startDate: string;
+    endDate: string;
+  }[];
   id: string;
   name: string;
   employeeCode: string | null;
@@ -417,6 +423,161 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     const stale = await update(company.cookie, labour, { name: "Old copy" });
     expect(stale.status).toBe(StatusCodes.CONFLICT);
     expect(await codeOf(stale)).toBe("EMPLOYEE_CHANGED");
+  });
+
+  it("keeps Previous Experience, with the total from its dates (ADR CM-0068)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const balaji = {
+      companyName: "Sri Balaji Constructions",
+      startDate: "2018-01-01",
+      endDate: "2020-12-31",
+    };
+    const kcp = {
+      companyName: "KCP Infra",
+      startDate: "2021-02-01",
+      endDate: "2026-08-31",
+    };
+    const labour = await created(
+      company.cookie,
+      labourBody(tower, {
+        experienceYears: 2,
+        previousExperience: [balaji, kcp],
+      }),
+    );
+    expect(labour).toMatchObject({
+      experienceYears: null,
+      previousExperience: [kcp, balaji],
+      totalExperienceMonths: 36 + 67,
+    });
+
+    // Left out, they stay.
+    const renamed = await json<Employee>(
+      await update(company.cookie, labour, { name: "Dhuresh P" }),
+    );
+    expect(renamed.previousExperience).toEqual([kcp, balaji]);
+
+    const refused = await update(company.cookie, renamed, {
+      previousExperience: [balaji, { ...kcp, endDate: "2026-09-02" }],
+    });
+    expect(refused.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await refused.json()).toMatchObject({
+      code: "EXPERIENCE_AFTER_JOINING",
+      details: {
+        field: "previousExperience",
+        row: { index: 1, field: "endDate" },
+      },
+    });
+
+    const one = await json<Employee>(
+      await update(company.cookie, renamed, { previousExperience: [balaji] }),
+    );
+    expect(one).toMatchObject({
+      previousExperience: [balaji],
+      totalExperienceMonths: 36,
+    });
+    const register = (
+      await workbookOf(
+        await exportLabours(
+          jsonRequest(`${BASE}/export?projectId=${tower}`, company.cookie),
+        ),
+      )
+    ).worksheets[0];
+    const header = register?.getRow(1).values as unknown[];
+    expect(
+      register?.getRow(2).getCell(header.indexOf("Experience (Years)")).value,
+    ).toBe(3);
+
+    const typed = await json<Employee>(
+      await update(company.cookie, one, {
+        previousExperience: [],
+        experienceYears: 4,
+      }),
+    );
+    expect(typed).toMatchObject({
+      experienceYears: 4,
+      previousExperience: [],
+      totalExperienceMonths: 48,
+    });
+    expect(
+      await prisma.constructionLabourEmployeeExperience.count({
+        where: { employeeId: labour.id },
+      }),
+    ).toBe(0);
+  });
+
+  it("keeps what an edit saves while the Employee is made Inactive", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const kcp = {
+      companyName: "KCP Infra",
+      startDate: "2021-02-01",
+      endDate: "2022-03-31",
+    };
+    const labour = await created(company.cookie, labourBody(tower));
+    // The edit lands after the Employee was read, before Inactive is written.
+    const spy = vi
+      .spyOn(PrismaEmployeeRepository.prototype, "setActive")
+      .mockImplementationOnce(async function (
+        this: PrismaEmployeeRepository,
+        ...write
+      ) {
+        const edited = await update(company.cookie, labour, {
+          name: "Dhuresh P",
+          mobile: "9876500001",
+          wagePerDay: 90_000,
+          previousExperience: [kcp],
+        });
+        expect(edited.status).toBe(StatusCodes.OK);
+        await this.setActive(...write);
+      });
+    try {
+      const response = await deactivateLabour(
+        jsonRequest(`${BASE}/${labour.id}/deactivate`, company.cookie, {}),
+        params(labour.id),
+      );
+      expect(response.status).toBe(StatusCodes.OK);
+      // Held for the edit, then passed on.
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(await get(company.cookie, labour.id)).toMatchObject({
+      isActive: false,
+      name: "Dhuresh P",
+      mobile: "+919876500001",
+      wagePerDay: 90_000,
+      previousExperience: [kcp],
+    });
+  });
+
+  it("does not make Inactive an Employee deleted meanwhile", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const labour = await created(company.cookie, labourBody(tower));
+    const spy = vi
+      .spyOn(PrismaEmployeeRepository.prototype, "setActive")
+      .mockImplementationOnce(async function (
+        this: PrismaEmployeeRepository,
+        ...write
+      ) {
+        const deleted = await deleteLabour(
+          jsonRequest(`${BASE}/${labour.id}/delete`, company.cookie, {}),
+          params(labour.id),
+        );
+        expect(deleted.ok).toBe(true);
+        await this.setActive(...write);
+      });
+    try {
+      const response = await deactivateLabour(
+        jsonRequest(`${BASE}/${labour.id}/deactivate`, company.cookie, {}),
+        params(labour.id),
+      );
+      expect(response.status).toBe(StatusCodes.NOT_FOUND);
+      expect(await codeOf(response)).toBe("EMPLOYEE_NOT_FOUND");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("switches wage type and clears the other wage", async () => {

@@ -2,7 +2,7 @@ import type { MemberAccess } from "@/src/shared-kernel/access";
 import { PermissionSet } from "@/src/shared-kernel/access";
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
-import { conflict } from "@/src/shared-kernel/domain-error";
+import { conflict, notFound } from "@/src/shared-kernel/domain-error";
 
 import { Employee, type ProjectChanges } from "../domain/employee";
 import type { EmployeeDirectories } from "./employee-handlers";
@@ -26,7 +26,10 @@ export class FakeEmployeeRepository implements EmployeeRepository {
   readonly payments = new Set<string>();
   readonly audits: AuditEvent[] = [];
 
-  private copy(employee: Employee): Employee {
+  private copy(
+    employee: Employee,
+    changes: Partial<Parameters<typeof Employee.reconstitute>[0]> = {},
+  ): Employee {
     return Employee.reconstitute({
       id: employee.id,
       workspaceId: employee.workspaceId,
@@ -39,6 +42,7 @@ export class FakeEmployeeRepository implements EmployeeRepository {
       createdBy: employee.createdBy,
       updatedBy: employee.updatedBy,
       deletedAt: employee.deletedAt,
+      ...changes,
     });
   }
 
@@ -117,17 +121,14 @@ export class FakeEmployeeRepository implements EmployeeRepository {
 
   update(input: {
     employee: Employee;
-    expectedUpdatedAt: Date | null;
+    expectedUpdatedAt: Date;
     opening: number | null;
     joiningDateChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void> {
     const stored = this.employees.get(input.employee.id);
-    if (
-      input.expectedUpdatedAt != null &&
-      stored?.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()
-    )
+    if (stored?.updatedAt.getTime() !== input.expectedUpdatedAt.getTime())
       return Promise.reject(conflict("EMPLOYEE_CHANGED", "Changed."));
     this.employees.set(input.employee.id, this.copy(input.employee));
     const history = this.history.get(input.employee.id) ?? [];
@@ -153,6 +154,25 @@ export class FakeEmployeeRepository implements EmployeeRepository {
       this.ledger.set(input.employee.id, [...entries, -live, input.opening]);
     }
     this.audits.push(input.audit);
+    return Promise.resolve();
+  }
+
+  setActive(employee: Employee, audit: AuditEvent): Promise<void> {
+    const stored = this.employees.get(employee.id);
+    if (
+      stored?.workspaceId !== employee.workspaceId ||
+      stored.deletedAt != null
+    )
+      return Promise.reject(notFound("EMPLOYEE_NOT_FOUND", "Not found."));
+    this.employees.set(
+      employee.id,
+      this.copy(stored, {
+        isActive: employee.isActive,
+        updatedAt: employee.updatedAt,
+        updatedBy: employee.updatedBy,
+      }),
+    );
+    this.audits.push(audit);
     return Promise.resolve();
   }
 

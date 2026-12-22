@@ -734,7 +734,19 @@ describe("backups: full Company (CM-906)", () => {
     });
     await prisma.constructionLabourEmployee.update({
       where: { id: await seedEmployee({ workspaceId: owner.workspaceId }) },
-      data: { gradeId: grade?.id, gradeLevelId: grade?.levels[1]?.id },
+      data: {
+        gradeId: grade?.id,
+        gradeLevelId: grade?.levels[1]?.id,
+        experience: {
+          create: {
+            id: randomUUID(),
+            workspaceId: owner.workspaceId,
+            companyName: "KCP Infra",
+            startDate: new Date("2021-02-01T00:00:00Z"),
+            endDate: new Date("2022-03-31T00:00:00Z"),
+          },
+        },
+      },
     });
     const site = await siteOf(owner);
     await rentedSheet(owner, site.projectId, site.contractorId);
@@ -783,6 +795,9 @@ describe("backups: full Company (CM-906)", () => {
     const register = csvLines(files, "masters/employees/employees.csv");
     expect(register[0]).toContain("Role,Grade,Level");
     expect(register.join("\n")).toContain("Labour,G1,L2");
+    expect(register.join("\n")).toContain(
+      "KCP Infra (2021-02-01 to 2022-03-31)",
+    );
     const employees = csvLines(files, "hrms/employees/hrms_employees.csv");
     expect(employees[0]).toContain("Employee,Member Type");
     expect(employees.length).toBeGreaterThan(1);

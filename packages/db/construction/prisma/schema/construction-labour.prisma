@@ -109,6 +109,8 @@ model ConstructionLabourEmployee {
   address              String?
   emergencyContact     String?                    @map("emergency_contact")
   qualification        String?
+  /// Whole years before joining, typed when the companies are not known;
+  /// null once any are listed in `experience` (ADR CM-0068).
   experienceYears      Int?                       @map("experience_years")
   /// Civil, steel / PEB, MEP …; free text.
   specialisation       String?
@@ -151,19 +153,39 @@ model ConstructionLabourEmployee {
   deletedAt            DateTime?                  @map("deleted_at") @db.Timestamptz(3)
   deletedBy            String?                    @map("deleted_by")
 
-  grade      ConstructionLabourGrade?             @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  gradeLevel ConstructionLabourGradeLevel?        @relation(fields: [gradeLevelId, gradeId], references: [id, gradeId], onDelete: Restrict)
-  reportsTo  ConstructionLabourEmployee?          @relation("EmployeeReportsTo", fields: [reportsToId], references: [id], onDelete: SetNull)
-  reports    ConstructionLabourEmployee[]         @relation("EmployeeReportsTo")
+  grade      ConstructionLabourGrade?               @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  gradeLevel ConstructionLabourGradeLevel?          @relation(fields: [gradeLevelId, gradeId], references: [id, gradeId], onDelete: Restrict)
+  reportsTo  ConstructionLabourEmployee?            @relation("EmployeeReportsTo", fields: [reportsToId], references: [id], onDelete: SetNull)
+  reports    ConstructionLabourEmployee[]           @relation("EmployeeReportsTo")
   projects   ConstructionLabourEmployeeProject[]
   transfers  ConstructionLabourEmployeeTransfer[]
   attendance ConstructionLabourAttendance[]
+  experience ConstructionLabourEmployeeExperience[]
 
   @@index([workspaceId, name])
   @@index([workspaceId, roleId])
   @@index([workspaceId, gradeId])
   @@index([reportsToId])
   @@map("employees")
+  @@schema("construction_labour")
+}
+
+/// Where an Employee worked before joining (ADR CM-0068): one row per
+/// company and period, replaced as a set when the Employee is saved. Their
+/// total experience is worked out from these dates, never stored.
+model ConstructionLabourEmployeeExperience {
+  id          String   @id @db.Uuid
+  workspaceId String   @map("workspace_id")
+  employeeId  String   @map("employee_id") @db.Uuid
+  companyName String   @map("company_name") @db.VarChar(100)
+  startDate   DateTime @map("start_date") @db.Date
+  /// Their last day there; on or after `start_date` (check in the migration).
+  endDate     DateTime @map("end_date") @db.Date
+
+  employee ConstructionLabourEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("employee_experience")
   @@schema("construction_labour")
 }
 

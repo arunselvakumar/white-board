@@ -114,13 +114,20 @@ export function EmployeeFormSkeleton() {
             ]}
           />
         </FormSectionSkeleton>
+        <FormSectionSkeleton title="Experience">
+          <FormSkeleton
+            columns={2}
+            actions={0}
+            fields={[{ label: "Experience (years)" }]}
+          />
+        </FormSectionSkeleton>
         <FormSectionSkeleton title="Work">
           <FormSkeleton
             columns={2}
             actions={0}
             fields={[
               { label: "Qualification" },
-              { label: "Experience (years)" },
+              { label: "Specialisation" },
               { label: "Labour Category", control: "select" },
               { label: "Reports To", control: "select" },
             ]}

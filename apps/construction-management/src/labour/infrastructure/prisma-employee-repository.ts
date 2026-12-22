@@ -34,6 +34,7 @@ import {
   type BloodGroup,
   type ProjectChanges,
 } from "../domain/employee";
+import type { PreviousExperience } from "../domain/experience";
 import { workingHours, type Weekday } from "../domain/wages";
 import { lockLiveParties } from "./party-locks";
 import { guardGrades } from "./prisma-grade-repository";
@@ -42,16 +43,47 @@ import { prismaLedger } from "./prisma-ledger";
 
 type Tx = Prisma.TransactionClient;
 
-/** The Employee's Projects, oldest first (ADR CM-0033). */
-const WITH_PROJECTS = {
+/**
+ * The companies they worked for before joining, latest first (ADR
+ * CM-0068), in the order the domain keeps them.
+ */
+export const EXPERIENCE = {
+  select: { companyName: true, startDate: true, endDate: true },
+  orderBy: [{ endDate: "desc" }, { startDate: "desc" }, { companyName: "asc" }],
+} as const satisfies Prisma.ConstructionLabourEmployee$experienceArgs;
+
+export function experienceFromRows(
+  rows: readonly { companyName: string; startDate: Date; endDate: Date }[],
+): PreviousExperience[] {
+  return rows.map((row) => ({
+    companyName: row.companyName,
+    startDate: calendarDateFromDb(row.startDate),
+    endDate: calendarDateFromDb(row.endDate),
+  }));
+}
+
+function experienceRows(employee: Employee) {
+  return employee.details.previousExperience.map((row) => ({
+    id: newId(),
+    workspaceId: employee.workspaceId,
+    employeeId: employee.id,
+    companyName: row.companyName,
+    startDate: calendarDateToDb(row.startDate),
+    endDate: calendarDateToDb(row.endDate),
+  }));
+}
+
+/** The Employee's Projects, oldest first (ADR CM-0033), and experience. */
+const WITH_RELATIONS = {
   projects: {
     select: { projectId: true },
     orderBy: [{ since: "asc" }, { projectId: "asc" }],
   },
+  experience: EXPERIENCE,
 } as const satisfies Prisma.ConstructionLabourEmployeeInclude;
 
 export type EmployeeRow = Prisma.ConstructionLabourEmployeeGetPayload<{
-  include: typeof WITH_PROJECTS;
+  include: typeof WITH_RELATIONS;
 }>;
 
 /** An Employee row as the aggregate; Aadhaar, PAN and bank account decrypted. */
@@ -82,6 +114,7 @@ export function employeeFromRow(
       emergencyContact: row.emergencyContact,
       qualification: row.qualification,
       experienceYears: row.experienceYears,
+      previousExperience: experienceFromRows(row.experience),
       specialisation: row.specialisation,
       wageType: row.wageType,
       wagePerDay: row.wagePerDay,
@@ -262,7 +295,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
   async findById(workspaceId: string, id: string): Promise<Employee | null> {
     const row = await this.db.constructionLabourEmployee.findFirst({
       where: { id, workspaceId, deletedAt: null },
-      include: WITH_PROJECTS,
+      include: WITH_RELATIONS,
     });
     return row == null ? null : employeeFromRow(row, this.cipher);
   }
@@ -274,7 +307,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     if (ids.length === 0) return [];
     const rows = await this.db.constructionLabourEmployee.findMany({
       where: { workspaceId, id: { in: [...ids] }, deletedAt: null },
-      include: WITH_PROJECTS,
+      include: WITH_RELATIONS,
     });
     return rows.map((row) => employeeFromRow(row, this.cipher));
   }
@@ -332,6 +365,9 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
               ...this.columns(employee),
             })),
           });
+          await tx.constructionLabourEmployeeExperience.createMany({
+            data: items.flatMap(({ employee }) => experienceRows(employee)),
+          });
           // On each Project from the joining date, with its first history row.
           const joined = items.flatMap(({ employee }) =>
             employee.projectIds.map((projectId) => ({ employee, projectId })),
@@ -378,7 +414,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
 
   async update(input: {
     employee: Employee;
-    expectedUpdatedAt: Date | null;
+    expectedUpdatedAt: Date;
     opening: number | null;
     joiningDateChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
@@ -402,16 +438,17 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
             id: employee.id,
             workspaceId: employee.workspaceId,
             deletedAt: null,
-            ...(input.expectedUpdatedAt == null
-              ? {}
-              : { updatedAt: input.expectedUpdatedAt }),
+            updatedAt: input.expectedUpdatedAt,
           },
           data: this.columns(employee),
         });
-        if (written.count === 0) {
-          if (input.expectedUpdatedAt == null) throw employeeNotFound();
-          throw employeeChanged();
-        }
+        if (written.count === 0) throw employeeChanged();
+        await tx.constructionLabourEmployeeExperience.deleteMany({
+          where: { employeeId: employee.id },
+        });
+        await tx.constructionLabourEmployeeExperience.createMany({
+          data: experienceRows(employee),
+        });
         if (joinedOn != null) {
           // The rows written with the Employee, onto a Project on the old
           // joining date, move to the new one, and so do those Projects.
@@ -500,6 +537,25 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
       if (isCodeClash(error)) throw employeeCodeTaken();
       throw error;
     }
+  }
+
+  async setActive(employee: Employee, audit: AuditEvent): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      const written = await tx.constructionLabourEmployee.updateMany({
+        where: {
+          id: employee.id,
+          workspaceId: employee.workspaceId,
+          deletedAt: null,
+        },
+        data: {
+          isActive: employee.isActive,
+          updatedAt: employee.updatedAt,
+          updatedBy: employee.updatedBy,
+        },
+      });
+      if (written.count === 0) throw employeeNotFound();
+      await recordAudit(tx, audit);
+    });
   }
 
   async delete(

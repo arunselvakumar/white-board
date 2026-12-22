@@ -13,6 +13,7 @@ import {
 } from "../application/employee-columns";
 import type { EmployeeReadModel } from "../application/employee-ports";
 import { BLOOD_GROUPS } from "../domain/employee";
+import { totalExperienceMonths } from "../domain/experience";
 import { gradeLabel } from "../domain/grade";
 
 export const XLSX_CONTENT_TYPE =
@@ -188,6 +189,7 @@ export async function employeeExport(
     value == null ? null : value.charAt(0).toUpperCase() + value.slice(1);
   for (const employee of employees) {
     const { details } = employee;
+    const experience = totalExperienceMonths(details);
     const values: Record<EmployeeColumnKey, EmployeeCell> = {
       name: details.name,
       employeeCode: details.employeeCode,
@@ -219,7 +221,7 @@ export async function employeeExport(
       address: details.address,
       emergencyContact: details.emergencyContact,
       qualification: details.qualification,
-      experienceYears: details.experienceYears,
+      experienceYears: experience == null ? null : Math.floor(experience / 12),
       specialisation: details.specialisation,
       uanNumber: details.uanNumber,
       esicNumber: details.esicNumber,

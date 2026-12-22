@@ -7,6 +7,7 @@ import {
 } from "@/src/composition/employee-sign-ins";
 import type { EmployeeReadModel } from "@/src/labour/application/employee-ports";
 import { BLOOD_GROUPS, GENDERS } from "@/src/labour/domain/employee";
+import { totalExperienceMonths } from "@/src/labour/domain/experience";
 import { MEMBER_TYPES } from "@/src/organization/domain/team-member";
 import {
   PASSWORD_MAX,
@@ -85,7 +86,29 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
   address: z.string().nullable(),
   emergencyContact: z.string().nullable(),
   qualification: z.string().nullable(),
-  experienceYears: z.int().nullable(),
+  experienceYears: z
+    .int()
+    .nullable()
+    .describe(
+      "Whole years before joining, typed when the companies are not known; null when `previousExperience` has any.",
+    ),
+  previousExperience: z
+    .array(
+      z.object({
+        companyName: z.string(),
+        startDate: calendarDate,
+        endDate: calendarDate,
+      }),
+    )
+    .describe(
+      "The companies they worked for before joining, latest first (ADR CM-0068).",
+    ),
+  totalExperienceMonths: z
+    .int()
+    .nullable()
+    .describe(
+      "Whole months before joining: from `previousExperience`, time at two companies at once counted once, else `experienceYears` × 12; null when neither is known.",
+    ),
   specialisation: z.string().nullable(),
   wageType: z.enum(["daily", "monthly"]),
   /** Null without Financial, or for a monthly wage. */
@@ -172,6 +195,8 @@ export function toEmployeeResponse(
     emergencyContact: details.emergencyContact,
     qualification: details.qualification,
     experienceYears: details.experienceYears,
+    previousExperience: details.previousExperience,
+    totalExperienceMonths: totalExperienceMonths(details),
     specialisation: details.specialisation,
     wageType: details.wageType,
     wagePerDay: money(details.wagePerDay),
@@ -280,7 +305,29 @@ const employeeFields = {
   address: optionalText,
   emergencyContact: optionalText,
   qualification: optionalText,
-  experienceYears: z.int().min(0).max(60).nullable().optional(),
+  experienceYears: z
+    .int()
+    .min(0)
+    .max(60)
+    .nullable()
+    .optional()
+    .describe("Not kept when `previousExperience` has any."),
+  previousExperience: z
+    .array(
+      z.object({
+        companyName: z.string(),
+        startDate: z.string().describe("Calendar date, YYYY-MM-DD."),
+        endDate: z
+          .string()
+          .describe(
+            "Calendar date, YYYY-MM-DD; on or before the joining date.",
+          ),
+      }),
+    )
+    .optional()
+    .describe(
+      "Every company they worked for before joining (ADR CM-0068), at most 30. A refused one is 400 EXPERIENCE_COMPANY_REQUIRED, EXPERIENCE_COMPANY_TOO_LONG, EXPERIENCE_START_INVALID, EXPERIENCE_END_INVALID or EXPERIENCE_AFTER_JOINING, with `details.row`. Omit on update to keep them; an empty list removes them.",
+    ),
   specialisation: optionalText,
   wageType: z.enum(["daily", "monthly"]),
   weeklyHolidays: z.array(z.int()).max(7).optional(),

@@ -60,9 +60,9 @@ export type CreateEmployeeInput = EmployeeDetailsInput & {
  * never sees them, and screens hold only masks); `null` removes them.
  * Working hours left out or `null` keep theirs. A Grade or Level left out
  * keeps its own, but a new Grade without a Level clears the Level (ADR
- * CM-0056). Projects left out keep
- * theirs; the ones ticked or unticked are on or off from today (ADR
- * CM-0033).
+ * CM-0056). Previous Experience left out keeps its companies (ADR
+ * CM-0068). Projects left out keep theirs; the ones ticked or unticked are
+ * on or off from today (ADR CM-0033).
  */
 export type UpdateEmployeeInput = Omit<
   EmployeeDetailsInput,
@@ -542,6 +542,10 @@ export class EmployeeHandlers {
             : patch.workingHoursPerDay,
         aadhaar: kept("aadhaar", patch.aadhaar),
         pan: kept("pan", patch.pan),
+        previousExperience:
+          patch.previousExperience === undefined
+            ? current.previousExperience
+            : patch.previousExperience,
         bankAccountHolder: kept("bankAccountHolder", patch.bankAccountHolder),
         bankAccountNumber: kept("bankAccountNumber", patch.bankAccountNumber),
         bankIfsc: kept("bankIfsc", patch.bankIfsc),
@@ -627,32 +631,6 @@ export class EmployeeHandlers {
   }
 
   /**
-   * Records or clears the Employee's sign-in membership (ADR CM-0055 §4),
-   * for the sign-in composition when it had to undo or redo one.
-   */
-  async setSignIn(input: {
-    workspaceId: string;
-    id: string;
-    teamMemberId: string | null;
-    by: string;
-  }): Promise<void> {
-    const employee = await this.load(input.workspaceId, input.id);
-    if (employee.teamMemberId === input.teamMemberId) return;
-    const before = { teamMemberId: employee.teamMemberId };
-    employee.setSignIn(input.teamMemberId, input.by, this.clock());
-    await this.employees.update({
-      employee,
-      expectedUpdatedAt: null,
-      opening: null,
-      joiningDateChanged: false,
-      audit: this.audit(employee, input.by, "employee.sign_in_changed", {
-        before,
-        after: { teamMemberId: input.teamMemberId },
-      }),
-    });
-  }
-
-  /**
    * A joining date may not pass the first later change of Projects (a
    * transfer, or a Project ticked or unticked on Edit) or the first
    * attendance day. The rows written with the Employee move with it.
@@ -711,12 +689,9 @@ export class EmployeeHandlers {
       const now = this.clock();
       if (input.active) employee.activate(input.by, now);
       else employee.deactivate(input.by, now);
-      await this.employees.update({
+      await this.employees.setActive(
         employee,
-        expectedUpdatedAt: null,
-        opening: null,
-        joiningDateChanged: false,
-        audit: this.audit(
+        this.audit(
           employee,
           input.by,
           input.active ? "employee.activated" : "employee.deactivated",
@@ -725,7 +700,7 @@ export class EmployeeHandlers {
             after: { isActive: input.active },
           },
         ),
-      });
+      );
     }
     return this.view(input.workspaceId, employee.id);
   }
