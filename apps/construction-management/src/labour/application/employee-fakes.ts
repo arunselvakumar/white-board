@@ -26,7 +26,10 @@ export class FakeEmployeeRepository implements EmployeeRepository {
   readonly payments = new Set<string>();
   readonly audits: AuditEvent[] = [];
 
-  private copy(employee: Employee): Employee {
+  private copy(
+    employee: Employee,
+    changes: Partial<Parameters<typeof Employee.reconstitute>[0]> = {},
+  ): Employee {
     return Employee.reconstitute({
       id: employee.id,
       workspaceId: employee.workspaceId,
@@ -39,6 +42,7 @@ export class FakeEmployeeRepository implements EmployeeRepository {
       createdBy: employee.createdBy,
       updatedBy: employee.updatedBy,
       deletedAt: employee.deletedAt,
+      ...changes,
     });
   }
 
@@ -155,11 +159,19 @@ export class FakeEmployeeRepository implements EmployeeRepository {
 
   setActive(employee: Employee, audit: AuditEvent): Promise<void> {
     const stored = this.employees.get(employee.id);
-    if (stored == null || stored.deletedAt != null)
+    if (
+      stored?.workspaceId !== employee.workspaceId ||
+      stored.deletedAt != null
+    )
       return Promise.reject(notFound("EMPLOYEE_NOT_FOUND", "Not found."));
-    if (employee.isActive)
-      stored.activate(employee.updatedBy, employee.updatedAt);
-    else stored.deactivate(employee.updatedBy, employee.updatedAt);
+    this.employees.set(
+      employee.id,
+      this.copy(stored, {
+        isActive: employee.isActive,
+        updatedAt: employee.updatedAt,
+        updatedBy: employee.updatedBy,
+      }),
+    );
     this.audits.push(audit);
     return Promise.resolve();
   }
