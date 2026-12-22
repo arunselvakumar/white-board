@@ -107,9 +107,9 @@ function inputOf(values: Values): RoleInput {
 
 /**
  * The Department a Role is under: optional, so the list starts with "No
- * department" (ADR CM-0050). The Role's own Department is offered while
- * the list loads, so Edit shows it at once, and stays offered with a
- * Retry when the list fails to load.
+ * department" (ADR CM-0050). The Department the form starts on is
+ * offered while the list loads, so Edit and Duplicate show it at once,
+ * and stays offered with a Retry when the list fails to load.
  */
 function DepartmentField({
   form,
@@ -197,6 +197,7 @@ function DepartmentField({
 /** Name, Department, description and the Permission Matrix; Save adds or updates. */
 function RoleForm({
   role,
+  department,
   readOnly,
   onSave,
   saving,
@@ -204,6 +205,8 @@ function RoleForm({
   form,
 }: {
   role: Role | null;
+  /** The Department the form starts on, offered before the list loads. */
+  department: Role["department"];
   readOnly: boolean;
   onSave: (input: RoleInput) => Promise<unknown>;
   saving: boolean;
@@ -266,7 +269,7 @@ function RoleForm({
           </div>
           <DepartmentField
             form={form}
-            current={role?.department ?? null}
+            current={department}
             readOnly={readOnly}
           />
           <div className="space-y-1.5">
@@ -364,6 +367,7 @@ export function NewRoleScreen() {
   return (
     <AddRoleForm
       values={valuesOf(null)}
+      department={null}
       meta="Give it to Employees on Add Employee or an Employee's page."
     />
   );
@@ -378,12 +382,21 @@ export function DuplicateRoleScreen({ fromId }: { fromId: string }) {
   return (
     <AddRoleForm
       values={copyValuesOf(data)}
+      department={data.isOwner ? null : data.department}
       meta={`A copy of ${data.name}. Change what you need, then add it.`}
     />
   );
 }
 
-function AddRoleForm({ values, meta }: { values: Values; meta: string }) {
+function AddRoleForm({
+  values,
+  department,
+  meta,
+}: {
+  values: Values;
+  department: Role["department"];
+  meta: string;
+}) {
   const create = useCreateRole();
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -394,6 +407,7 @@ function AddRoleForm({ values, meta }: { values: Values; meta: string }) {
       <RoleForm
         form={form}
         role={null}
+        department={department}
         readOnly={false}
         saving={create.isPending}
         onSave={(input) => create.mutateAsync(input)}
@@ -448,6 +462,7 @@ export function EditRoleScreen({
       <RoleForm
         form={form}
         role={data}
+        department={data.department}
         readOnly={!canEdit}
         saving={update.isPending}
         onSave={async (input) => {
