@@ -4,12 +4,40 @@ import { expect } from "@playwright/test";
 import { createEmployee, todayInIndia } from "../api/labour";
 import { createProject } from "../api/projects";
 import { unique } from "../api/session";
+import { FIXTURES } from "../fixtures";
 import { employeesPageTest } from "../helpers/employeesPageTest";
 import { AddEmployeePage } from "../pages/AddEmployeePage";
 import { EmployeeAttendancePage } from "../pages/EmployeeAttendancePage";
+import { EmployeePage } from "../pages/EmployeePage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 
 employeesPageTest.describe("Employee records", () => {
+  employeesPageTest(
+    "should open the photo large, when the Owner clicks it on the Employee's page",
+    async ({ owner, page, project }) => {
+      const employee = await createEmployee(owner.api, {
+        projectId: project.id,
+      });
+      const employeePage = new EmployeePage(page, employee.id);
+      await employeePage.goto();
+      await expect(employeePage.button("Upload photo")).toBeVisible();
+      await expect(employeePage.openPhotoButton).toHaveCount(0);
+
+      await employeePage.upload("Choose photo file", FIXTURES.logo);
+      await expect(employeePage.openPhotoButton).toHaveCSS("cursor", "pointer");
+      await employeePage.openPhotoButton.click();
+      await expect(
+        employeePage.dialog.getByRole("heading", { name: employee.name }),
+      ).toBeVisible();
+      const photo = employeePage.dialog.getByRole("img");
+      await expect(photo).toBeVisible();
+      await expect(photo).not.toHaveJSProperty("naturalWidth", 0);
+
+      await page.keyboard.press("Escape");
+      await expect(employeePage.dialog).toHaveCount(0);
+    },
+  );
+
   employeesPageTest(
     "should move the Employee and keep the history, when the Owner transfers them to another Project",
     async ({ employeesPage, owner, project }) => {

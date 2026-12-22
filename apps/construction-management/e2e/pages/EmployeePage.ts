@@ -22,6 +22,11 @@ export class EmployeePage extends AppShellPage {
     return this.page.getByRole("main").getByRole("paragraph").first();
   }
 
+  /** The photo itself, once there is one. */
+  public get openPhotoButton() {
+    return this.button("Open the photo");
+  }
+
   public get roleSelect() {
     return this.page.getByRole("combobox", { name: "Role" });
   }

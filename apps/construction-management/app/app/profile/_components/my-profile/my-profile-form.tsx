@@ -216,6 +216,7 @@ export function MyProfileForm({ profile }: { profile: MyProfileModel }) {
           noun="photo"
           shape="circle"
           camera
+          title={profile.name}
           imageUrl={profile.photoUrl}
           fallback={initials(profile.name) || "?"}
           hint="PNG, JPEG or WebP, up to 10 MB."
