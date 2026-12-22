@@ -288,7 +288,7 @@ export class LeaveRequestHandlers {
     if (!can(access, MENU, "view_all"))
       throw forbidden(
         "PERMISSION_DENIED",
-        "You can apply for leave only for yourself. Applying for someone else needs View All on Leave Management.",
+        "You can apply for leave only for yourself. Applying for someone else needs View All on Leave.",
       );
     const member = (
       await this.employees.find(access.workspaceId, [memberId])

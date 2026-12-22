@@ -46,8 +46,8 @@ projectTest.describe("Masters", () => {
         name: engineer,
         mobile: newMobile().slice(3),
         joiningDate: todayInIndia(-1),
-        // Site Engineer stays under Human Resources (ADR CM-0065 §2).
-        department: "Human Resources",
+        // Site Engineer is under Project and Execution too (ADR CM-0067 §4).
+        department: "Project and Execution",
         role: "Site Engineer",
         wagePerDay: "1200",
       });

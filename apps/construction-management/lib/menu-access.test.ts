@@ -123,6 +123,23 @@ describe("HRMS tabs", () => {
     ]);
   });
 
+  it("shows All Employees only with both Attendance menus (ADR CM-0071)", () => {
+    const attendance = (grants: MenuAccess["grants"]) =>
+      hrmsSections(role(grants)).flatMap((section) =>
+        section.pages.map((page) => page.label),
+      );
+    expect(attendance({ "labour.attendance": ["read"] })).toEqual([]);
+    expect(attendance({ "hrms.attendance": ["read"] })).toEqual([
+      "My Attendance",
+    ]);
+    expect(
+      attendance({
+        "labour.attendance": ["read"],
+        "hrms.attendance": ["read"],
+      }),
+    ).toEqual(["My Attendance", "All Employees"]);
+  });
+
   it("opens a section on the first page the Role opens", () => {
     expect(hrmsSectionHome(STAFF, "configuration")).toBe(
       "/app/hrms/configuration/holidays",

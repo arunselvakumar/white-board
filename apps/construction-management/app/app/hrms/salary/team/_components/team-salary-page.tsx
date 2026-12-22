@@ -156,7 +156,7 @@ function Month({ month, today }: { month: string; today: string }) {
         tone="neutral"
         orbit={false}
         title="Team salary is not shared with you"
-        description="Seeing everyone's salary needs View All on Salary Management. Your own payslips are in My Salary."
+        description="Seeing everyone's salary needs View All on Salary. Your own payslips are in My Salary."
       />
     );
   return <MonthSalaries data={data} month={month} today={today} />;

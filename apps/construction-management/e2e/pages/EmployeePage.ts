@@ -31,7 +31,7 @@ export class EmployeePage extends AppShellPage {
     return this.page.getByRole("combobox", { name: "Role" });
   }
 
-  public memberType(name: "Normal" | "HRMS only") {
+  public memberType(name: "Normal" | "Human Resources only") {
     return this.page.getByRole("radio", { name });
   }
 

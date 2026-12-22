@@ -115,7 +115,7 @@ export function LeaveApprovalsPage({
           <Nothing
             noAccess
             title="Approvals are not shared with you"
-            description="Deciding leave needs Approve or Reject on Leave Management in your Permission Matrix."
+            description="Deciding leave needs Approve or Reject on Leave in your Permission Matrix."
           />
         )}
       </div>

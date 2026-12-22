@@ -120,7 +120,9 @@ function Breakdown({ slip }: { slip: SalaryBreakdown }) {
           </li>
         ) : null}
         {snapshot.pt.applicable && snapshot.pt.basis === "none" ? (
-          <li>No professional tax state is chosen in HRMS Settings.</li>
+          <li>
+            No professional tax state is chosen in Human Resources Settings.
+          </li>
         ) : null}
       </ul>
     </div>

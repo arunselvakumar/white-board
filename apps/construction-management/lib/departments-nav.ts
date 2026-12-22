@@ -1,3 +1,4 @@
+import type { AccessDepartment } from "@/src/shared-kernel/access";
 import {
   BriefcaseBusiness,
   Megaphone,
@@ -40,20 +41,22 @@ export type DepartmentCardGroup = {
   sections: readonly DepartmentCard[];
 };
 
-export type DepartmentKey = "humanResources" | "marketing";
-
 export type Department = DepartmentCard & {
-  key: DepartmentKey;
+  /** As a Role switches it on or off (ADR CM-0072). */
+  key: AccessDepartment;
   /** The addresses of the department's screens, for the sidebar's highlight. */
   areas: readonly string[];
 };
 
+/** Named as in the Permission Matrix (ADR CM-0072). */
+export const ATTENDANCE_LEAVE_SALARY = "Attendance, leave and salary";
+
 export const HUMAN_RESOURCES: Department = {
-  key: "humanResources",
+  key: "human_resources",
   href: "/app/departments/human-resources",
   label: "Human Resources",
   description:
-    "Your Employees and their Roles, your Vendors, and HRMS for attendance, leave and salary.",
+    "Your Employees and their Roles, your Vendors, and attendance, leave and salary.",
   icon: UsersRound,
   areas: [STAFF_AREA_PATH, HRMS_PATH],
 };
@@ -92,8 +95,8 @@ function card({
 }
 
 /**
- * Human Resources' cards the viewer's Role opens: Staff, then HRMS, one
- * card per HRMS area with a page they may open (ADR CM-0059). A group with
+ * Human Resources' cards the viewer's Role opens: Staff, then attendance,
+ * leave and salary, one card per area with a page they may open (ADR CM-0059). A group with
  * no card is left out.
  */
 export function humanResourcesGroups(
@@ -106,7 +109,7 @@ export function humanResourcesGroups(
       sections: staffSections(access).map(card),
     },
     {
-      label: "HRMS",
+      label: ATTENDANCE_LEAVE_SALARY,
       icon: BriefcaseBusiness,
       sections: hrmsSections(access).map(card),
     },

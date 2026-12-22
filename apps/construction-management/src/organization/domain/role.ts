@@ -1,4 +1,8 @@
-import { PermissionSet } from "@/src/shared-kernel/access";
+import {
+  PermissionSet,
+  cleanDepartments,
+  type AccessDepartment,
+} from "@/src/shared-kernel/access";
 import { DomainError } from "@/src/shared-kernel/domain-error";
 
 export const ROLE_NAME_MAX = 100;
@@ -43,7 +47,10 @@ export type RoleProps = {
   isOwner: boolean;
   /** The Department the Role is under, or none (ADR CM-0050). */
   departmentId: string | null;
+  /** The cells ticked, those of a switched-off department too. */
   permissions: PermissionSet;
+  /** Departments this Role does not open, whatever is ticked (ADR CM-0072). */
+  offDepartments: readonly AccessDepartment[];
   createdAt: Date;
   updatedAt: Date;
   createdBy: string;
@@ -70,6 +77,7 @@ export class Role {
     description?: string | null;
     departmentId?: string | null;
     permissions: PermissionSet;
+    offDepartments?: readonly string[];
     isSeed?: boolean;
     isOwner?: boolean;
     by: string;
@@ -84,6 +92,7 @@ export class Role {
       isOwner: input.isOwner ?? false,
       departmentId: input.departmentId ?? null,
       permissions: input.permissions,
+      offDepartments: cleanDepartments(input.offDepartments ?? []),
       createdAt: input.now,
       updatedAt: input.now,
       createdBy: input.by,
@@ -120,6 +129,13 @@ export class Role {
   get permissions(): PermissionSet {
     return this.props.permissions;
   }
+  get offDepartments(): readonly AccessDepartment[] {
+    return this.props.offDepartments;
+  }
+  /** What people on the Role may do: nothing in a department it has off. */
+  get access(): PermissionSet {
+    return this.props.permissions.without(this.props.offDepartments);
+  }
   get createdAt(): Date {
     return this.props.createdAt;
   }
@@ -138,7 +154,8 @@ export class Role {
 
   /**
    * Replaces the name, description, Department (kept when `departmentId`
-   * is left out; `null` takes the Role out of it) and the whole matrix. 400
+   * is left out; `null` takes the Role out of it), the switched-off
+   * departments (kept when left out) and the whole matrix. 400
    * `ROLE_DEFAULT_NAME_LOCKED` when the name of a default Role changes; 409
    * `ROLE_OWNER_LOCKED` when the Owner Role's name, Department or matrix
    * would change (only its description may, ADR CM-0062 §3).
@@ -148,15 +165,21 @@ export class Role {
     description?: string | null;
     departmentId?: string | null;
     permissions: PermissionSet;
+    offDepartments?: readonly string[];
     by: string;
     now: Date;
   }): void {
     const name = cleanName(input.name);
+    const offDepartments =
+      input.offDepartments === undefined
+        ? this.props.offDepartments
+        : cleanDepartments(input.offDepartments);
     if (
       this.props.isOwner &&
       (name !== this.props.name ||
         (input.departmentId !== undefined &&
           input.departmentId !== this.props.departmentId) ||
+        offDepartments.length > 0 ||
         !input.permissions.equals(this.props.permissions))
     )
       throw new DomainError(
@@ -178,6 +201,7 @@ export class Role {
           ? this.props.departmentId
           : input.departmentId,
       permissions: input.permissions,
+      offDepartments,
       updatedAt: input.now,
       updatedBy: input.by,
     };

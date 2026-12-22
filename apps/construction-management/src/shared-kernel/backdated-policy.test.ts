@@ -55,7 +55,7 @@ describe("module catalogue", () => {
       Accounts: 5,
       "Labour & Vendor": 4,
       Sales: 2,
-      HRMS: 3,
+      "Human Resources": 3,
       Marketing: 1,
     });
     expect(new Set(BACKDATED_MODULES.map((item) => item.key)).size).toBe(31);

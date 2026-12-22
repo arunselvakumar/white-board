@@ -515,7 +515,7 @@ export class LeaveBalanceHandlers {
     if (!settings.leaveAccrualEnabled)
       throw conflict(
         "LEAVE_ACCRUAL_DISABLED",
-        "Monthly leave credit is off. Turn on “Credit leave every month” in HRMS Settings first.",
+        "Monthly leave credit is off. Turn on “Credit leave every month” in Human Resources Settings first.",
       );
     return this.accrueCompany(
       access.workspaceId,

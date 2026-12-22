@@ -55,7 +55,7 @@ export function LeaveBalancesPage() {
             tone="neutral"
             orbit={false}
             title="Team balances are not shared with you"
-            description="Seeing everyone's balances needs View All on Leave Management. Your own balances are on My Leaves."
+            description="Seeing everyone's balances needs View All on Leave. Your own balances are on My Leaves."
             className="bg-card border"
           />
         </div>

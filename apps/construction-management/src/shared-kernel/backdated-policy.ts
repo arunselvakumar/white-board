@@ -30,7 +30,7 @@ export const BACKDATED_MODULE_GROUPS = [
   { key: "accounts", label: "Accounts" },
   { key: "labour_vendor", label: "Labour & Vendor" },
   { key: "sales", label: "Sales" },
-  { key: "hrms", label: "HRMS" },
+  { key: "hrms", label: "Human Resources" },
   { key: "marketing", label: "Marketing" },
 ] as const;
 

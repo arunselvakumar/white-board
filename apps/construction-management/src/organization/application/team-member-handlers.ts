@@ -147,7 +147,7 @@ export class TeamMemberHandlers {
     const roles = await Promise.all(
       ids.map((id) => this.role(workspaceId, id)),
     );
-    return PermissionSet.union(roles.map((role) => role.permissions));
+    return PermissionSet.union(roles.map((role) => role.access));
   }
 
   private async lookups(
@@ -551,7 +551,7 @@ export class TeamMemberHandlers {
       );
       assertCanGrant(
         input.grantor,
-        PermissionSet.union(held.flatMap((role) => role?.permissions ?? [])),
+        PermissionSet.union(held.flatMap((role) => role?.access ?? [])),
       );
     }
     assertPassword(input.password);

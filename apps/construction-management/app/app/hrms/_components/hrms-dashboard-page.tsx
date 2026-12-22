@@ -892,11 +892,11 @@ function Dashboard() {
 export function HrmsDashboardPage() {
   return (
     <HrmsPage
-      title="HRMS Dashboard"
+      title="Human Resources Dashboard"
       description="Who is in today, who is on leave, and what waits for you."
       wide
     >
-      <AttendanceRead what="the HRMS Dashboard">
+      <AttendanceRead what="the Human Resources Dashboard">
         <Dashboard />
       </AttendanceRead>
     </HrmsPage>

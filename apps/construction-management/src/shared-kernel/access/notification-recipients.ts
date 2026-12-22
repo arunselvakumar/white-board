@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@repo/construction-db";
 
+import { isSwitchedOff } from "./departments";
 import { flagBit, type Flag } from "./flags";
 import { menuByKey, type MenuKey } from "./menus";
 import { heldRoleIds } from "./role-ids";
@@ -36,7 +37,8 @@ export type NotificationRecipientsQuery = {
  * `flag`, and — when the menu is Project-scoped and a Project is given —
  * are assigned to that Project, never `exceptUserId`. The Owner passes the
  * matrix and the assignment check, as in `can()`. A flag counts
- * from any of the member's Roles (ADR CM-0030, CM-0070). Reads the organization context's grant
+ * from any of the member's Roles (ADR CM-0030, CM-0070) that has the
+ * menu's department on (ADR CM-0072). Reads the organization context's grant
  * tables directly, like `loadMemberAccess`.
  */
 export async function notificationRecipients(
@@ -74,9 +76,17 @@ export async function notificationRecipients(
       menu: query.menu,
       role: { deletedAt: null },
     },
-    select: { roleId: true, flags: true },
+    select: {
+      roleId: true,
+      flags: true,
+      role: { select: { offDepartments: true } },
+    },
   });
-  const flagsOf = new Map(grants.map((grant) => [grant.roleId, grant.flags]));
+  const flagsOf = new Map(
+    grants
+      .filter((grant) => !isSwitchedOff(query.menu, grant.role.offDepartments))
+      .map((grant) => [grant.roleId, grant.flags]),
+  );
   const recipients = new Set<string>();
   for (const member of members) {
     if (member.userId == null || member.userId === query.exceptUserId) continue;

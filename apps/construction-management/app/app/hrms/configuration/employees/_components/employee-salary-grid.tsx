@@ -553,7 +553,7 @@ function MemberRow({
         </div>
         <div className="flex flex-wrap gap-1.5">
           {item.memberType === "hrms" ? (
-            <Badge variant="outline">HRMS</Badge>
+            <Badge variant="outline">Human Resources only</Badge>
           ) : null}
           {item.active ? null : (
             <Badge variant="outline">Joining Pending</Badge>
@@ -570,7 +570,7 @@ function MemberRow({
         <p className="text-muted-foreground text-sm">
           {financial
             ? "Not set."
-            : "Not set. Someone with Financial access on Employee Management sets the first salary."}
+            : "Not set. Someone with Financial access on Employee Salary Set-up sets the first salary."}
         </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

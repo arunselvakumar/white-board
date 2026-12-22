@@ -80,9 +80,7 @@ export function toTeamMemberReadModel(
   const permissions = member.isOwner
     ? PermissionSet.everything()
     : PermissionSet.union(
-        member.roleIds.flatMap(
-          (id) => lookups.roles.get(id)?.permissions ?? [],
-        ),
+        member.roleIds.flatMap((id) => lookups.roles.get(id)?.access ?? []),
       );
   return {
     id: member.id,

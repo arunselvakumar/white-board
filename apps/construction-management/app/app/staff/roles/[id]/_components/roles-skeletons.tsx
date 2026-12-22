@@ -10,6 +10,7 @@ export function RoleFormSkeleton() {
     <FormPageSkeleton
       back={{ label: "Role Management", href: ROLES_PATH }}
       meta
+      className="max-w-7xl"
     >
       <div className="space-y-6">
         <div className="bg-card rounded-xl border p-4 sm:p-5">
@@ -22,7 +23,9 @@ export function RoleFormSkeleton() {
         </div>
         <section className="space-y-2">
           <h2 className="font-semibold">Permission Matrix</h2>
-          <PermissionMatrixSkeleton label="Loading the Role's permissions" />
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+            <PermissionMatrixSkeleton label="Loading the Role's permissions" />
+          </div>
         </section>
       </div>
     </FormPageSkeleton>

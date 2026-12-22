@@ -19,6 +19,15 @@ export {
   type MenuKey,
 } from "./menus";
 export {
+  ACCESS_DEPARTMENTS,
+  ACCESS_DEPARTMENT_KEYS,
+  cleanDepartments,
+  departmentOfCategory,
+  departmentOfMenu,
+  isSwitchedOff,
+  type AccessDepartment,
+} from "./departments";
+export {
   HRMS_DEFAULT_GRANTS,
   PermissionSet,
   hrmsDefaultPermissions,

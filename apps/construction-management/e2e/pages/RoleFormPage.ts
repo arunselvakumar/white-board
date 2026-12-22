@@ -41,6 +41,17 @@ export class RoleFormPage extends AppShellPage {
     });
   }
 
+  /** A department's switch (ADR CM-0072); its cells show once it is on. */
+  public departmentSwitch(department: "Human Resources" | "Marketing") {
+    return this.matrix.getByRole("switch", { name: department });
+  }
+
+  public get menuPreview() {
+    return this.page.getByRole("complementary", {
+      name: "What this Role sees",
+    });
+  }
+
   public get grantedCount() {
     return this.matrix.getByText(/permissions? granted/);
   }

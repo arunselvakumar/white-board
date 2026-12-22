@@ -21,6 +21,7 @@ function snapshot(role: Role) {
     description: role.description,
     departmentId: role.departmentId,
     permissions: role.permissions.toGrants(),
+    offDepartments: role.offDepartments,
   };
 }
 
@@ -119,6 +120,7 @@ export class RoleHandlers {
     description?: string | null;
     departmentId?: string | null;
     permissions: Grants;
+    offDepartments?: readonly string[];
   }): Promise<RoleReadModel> {
     const now = this.clock();
     const permissions = PermissionSet.fromGrants(input.permissions);
@@ -130,6 +132,7 @@ export class RoleHandlers {
       description: input.description,
       departmentId: input.departmentId,
       permissions,
+      offDepartments: input.offDepartments,
       by: input.by,
       now,
     });
@@ -153,6 +156,7 @@ export class RoleHandlers {
     description?: string | null;
     departmentId?: string | null;
     permissions: Grants;
+    offDepartments?: readonly string[];
     updatedAt: Date;
   }): Promise<RoleReadModel> {
     const role = await this.load(input.workspaceId, input.id);
@@ -169,6 +173,14 @@ export class RoleHandlers {
         input.grantor,
         changedCells(role.permissions, permissions),
       );
+      // A switch changes what its ticks do, so they must hold those too.
+      assertCanGrant(
+        input.grantor,
+        changedCells(
+          role.access,
+          permissions.without(input.offDepartments ?? role.offDepartments),
+        ),
+      );
     }
     const before = snapshot(role);
     role.update({
@@ -176,6 +188,7 @@ export class RoleHandlers {
       description: input.description,
       departmentId: input.departmentId,
       permissions,
+      offDepartments: input.offDepartments,
       by: input.by,
       now: this.clock(),
     });

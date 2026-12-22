@@ -59,6 +59,16 @@ export abstract class AppShellPage extends BasePage {
     await modal.getByRole("button", { name }).click();
   }
 
+  /**
+   * The menu's link to a screen inside Departments, Workspace or Masters: the
+   * main menu lists those only while it is searched (ADR CM-0060). Opening one
+   * clears the search.
+   */
+  public async searchedMenuLink(name: string) {
+    await this.page.getByRole("searchbox", { name: "Search menu" }).fill(name);
+    return this.menuLink(name);
+  }
+
   public async signOut() {
     await this.accountMenuButton.click();
     await this.menuItem("Sign out").click();

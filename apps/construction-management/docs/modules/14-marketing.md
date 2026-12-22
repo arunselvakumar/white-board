@@ -309,7 +309,7 @@ Each section also needs read on its own menu (Visits, Follow-ups, Companies) and
 
 ## Permissions
 
-Five Company-level menus in a new **Marketing** category, after Project Management in the Permission Matrix (ADR CM-0040 §2). None is Project-scoped.
+Five Company-level menus in a new **Marketing** category, under Departments in the Permission Matrix, behind the Marketing switch (ADR CM-0040 §2, CM-0072). None is Project-scoped.
 
 | Menu                   | Label      | Flags      | What the flags allow                                                                                                                                                        |
 | ---------------------- | ---------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -3,6 +3,7 @@
 - Status: accepted (2026-12-20, the owner asked for it)
 - Date: 2026-12-20
 - Amends: [CM-0055](CM-0055-employees-replace-labours-and-site-engineers.md) §3 (a day needed a Project), [CM-0051](CM-0051-attendance-tab-on-people-pages.md) §3 and §5 (a day may have no Project)
+- Amended by: [CM-0071](CM-0071-all-employees-needs-both-attendance-menus.md) (§3: the page needs HRMS Attendance Read too)
 - Relates to: [CM-0004](CM-0004-ledger-first-balances.md) (the wage ledger), [CM-0011](CM-0011-attendance-check-in-out-and-working-hours.md) (times and overtime), [CM-0033](CM-0033-one-page-staff-no-designations-labours-on-many-projects.md) (many Projects), [CM-0034](CM-0034-hr-main-menu.md) (Human Resources)
 
 ## Context

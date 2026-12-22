@@ -44,7 +44,7 @@ A named Permission Matrix in a Company (Admin, Site Engineer, HRMS Staff…), se
 _Avoid_: designation, job title, permission template, group
 
 **Permission Matrix**:
-Per Role, per Menu, a set of Flags. Decides what the Team Members on that Role see and do.
+Per Role, per Menu, a set of Flags. Decides what the Team Members on that Role see and do. Human Resources and Marketing each have a **switch** in it: while a department is off, the Role gives nothing there, and its ticks are kept (ADR CM-0072).
 _Avoid_: ACL, RBAC
 
 **Menu**:
@@ -224,7 +224,7 @@ _Avoid_: address, position (in UI copy)
 The cross-project area of the app: Central Store, Central Inventory, Central Payment, Party Balance, Central Reports. A main-menu area. HRMS was here until ADR CM-0034. Not the tenant — that is the Company.
 
 **Human Resources (area)**:
-The main-menu area for everyone the Company employs (ADR CM-0034), in two groups: Staff (Employees, Vendor, Grades, Role Management; ADR CM-0036, CM-0055, CM-0062) and HRMS (attendance, leave and salary for Employees who sign in). Written out in the menu, never shortened. It opens on Employees.
+The main-menu area for everyone the Company employs (ADR CM-0034), in two groups: Staff (Employees, Vendor, Grades, Role Management; ADR CM-0036, CM-0055, CM-0062) and Attendance, leave and salary (for Employees who sign in; called HRMS until ADR CM-0072). Written out in the menu, never shortened. It opens on Employees.
 _Avoid_: HR, People, Team (for the area)
 
 ### Marketing
@@ -304,7 +304,7 @@ _Avoid_: license, package
 ### Employee attendance and wages
 
 **Attendance**:
-Employee attendance is one status per Employee per day (Present, Half Day, Absent, On Leave, Holiday) in the Project they were on that day, or under **No Project** when they were on none (ADR CM-0057). It is marked on a Project's Attendance, or for everyone on HRMS → Attendance → **All Employees**: its **List** shows who came when and takes one Employee's attendance with a photo or by hand, and **Mark many** marks many in one save (ADR CM-0058). Vendor attendance is a headcount per shift and Labour Category (Full day, Half day, OT hours).
+Employee attendance is one status per Employee per day (Present, Half Day, Absent, On Leave, Holiday) in the Project they were on that day, or under **No Project** when they were on none (ADR CM-0057). It is marked on a Project's Attendance, or for everyone on Human Resources → Attendance → **All Employees**: its **List** shows who came when and takes one Employee's attendance with a photo or by hand, and **Mark many** marks many in one save (ADR CM-0058). Vendor attendance is a headcount per shift and Labour Category (Full day, Half day, OT hours).
 _Avoid_: muster (for the daily entry)
 
 **Check-In** (a Project's):
@@ -350,15 +350,15 @@ _Avoid_: attendance sheet
 ### HRMS (staff attendance, leave and salary)
 
 **HRMS**:
-The HRMS group of the Human Resources area, for the Company's own salaried staff: check-in attendance, shifts, holidays, leave and monthly salary ([`modules/10`](./docs/modules/10-hrms.md)). Separate from Employee attendance and wages; the two registers never mix, though All Employees, the page that marks every Employee's day, is in its Attendance tabs (ADR CM-0057). Spelt in capitals.
+The **Attendance, leave and salary** group of the Human Resources area, which is what screens call it (ADR CM-0072); HRMS stays in code, addresses and these docs, for the Company's own salaried staff: check-in attendance, shifts, holidays, leave and monthly salary ([`modules/10`](./docs/modules/10-hrms.md)). Separate from Employee attendance and wages; the two registers never mix, though All Employees, the page that marks every Employee's day, is in its Attendance tabs (ADR CM-0057). Spelt in capitals.
 _Avoid_: HR (that is the Human Resources area, written out), payroll (for the whole module), Hrms
 
-**Employee Management** (HRMS):
-The HRMS page of each Team Member's salary set-up: a monthly salary, attendance on their own phone (ADR CM-0012 §18). It is about Team Members, not the **Employee** record (ADR CM-0055); say Team Member or member there.
+**Employee Salary Set-up** (HRMS; "Employee Management" before ADR CM-0072):
+The page of each Team Member's salary set-up: a monthly salary, attendance on their own phone (ADR CM-0012 §18). It is about Team Members, not the **Employee** record (ADR CM-0055); say Team Member or member there.
 _Avoid_: Employees (for this page)
 
 **HRMS Team Member**:
-A Team Member whose Member Type is HRMS: attendance, leave and salary only, no Projects. Counts against the plan's HRMS seats; the Projects home sends them to Human Resources → HRMS.
+A Team Member whose Member Type is HRMS: attendance, leave and salary only, no Projects. Counts against the plan's HRMS seats; the Projects home sends them to Human Resources. The Sign-in card calls the type **Human Resources only**.
 _Avoid_: HRMS user, HRMS employee
 
 **Branch**:

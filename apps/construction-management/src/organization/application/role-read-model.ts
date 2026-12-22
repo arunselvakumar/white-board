@@ -1,4 +1,7 @@
-import type { PermissionGrants } from "@/src/shared-kernel/access";
+import type {
+  AccessDepartment,
+  PermissionGrants,
+} from "@/src/shared-kernel/access";
 
 import type { Role } from "../domain/role";
 
@@ -11,7 +14,10 @@ export type RoleReadModel = {
   isOwner: boolean;
   /** The Department the Role is under, or none (ADR CM-0050). */
   department: { id: string; name: string } | null;
+  /** The cells ticked, those of a switched-off department too. */
   permissions: PermissionGrants;
+  /** Departments the Role does not open (ADR CM-0072). */
+  offDepartments: AccessDepartment[];
   /** Live Employees on the Role (ADR CM-0055 §2, CM-0062 §1). */
   employeeCount: number;
   createdAt: Date;
@@ -39,6 +45,7 @@ export function toRoleReadModel(
         ? null
         : { id: role.departmentId, name: departmentName },
     permissions: role.permissions.toGrants(),
+    offDepartments: [...role.offDepartments],
     employeeCount: counts.employees,
     createdAt: role.createdAt,
     updatedAt: role.updatedAt,

@@ -72,7 +72,7 @@ export function tidyAccountNumber(value: string): string {
 export const SIGN_IN_METHODS = ["password", "invite"] as const;
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
-/** Normal, or HRMS only (ADR CM-0062 §2). */
+/** Normal, or Human Resources only (ADR CM-0062 §2). */
 export const MEMBER_TYPES = ["normal", "hrms"] as const;
 
 export const CONTACT_REQUIRED_MESSAGE =
@@ -200,7 +200,7 @@ const employeeObject = z.object({
   signInMethod: z.enum(SIGN_IN_METHODS),
   /** A first password; blank when none is typed. */
   password: z.union([z.literal(""), temporaryPassword]),
-  /** Normal, or HRMS only. */
+  /** Normal, or Human Resources only. */
   memberType: z.enum(MEMBER_TYPES),
 });
 

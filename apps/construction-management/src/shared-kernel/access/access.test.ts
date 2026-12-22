@@ -6,6 +6,8 @@ import {
   PermissionSet,
   additionalOf,
   can,
+  cleanDepartments,
+  departmentOfMenu,
   financialValue,
   fromMask,
   heldRoleIds,
@@ -93,7 +95,7 @@ describe("the menu catalogue", () => {
   it("labels the Labour keys Employees", () => {
     const label = (key: string) =>
       MENUS.find((menu) => menu.key === key)?.label;
-    expect(label("masters.labours")).toBe("Employees");
+    expect(label("masters.labours")).toBe("Employees and Grades");
     expect(label("labour.labour")).toBe("Employees");
   });
 
@@ -109,6 +111,42 @@ describe("PermissionSet", () => {
       "nope.menu": ["read"],
     });
     expect(set.toGrants()).toEqual({ "projects.gallery": ["read"] });
+  });
+});
+
+describe("departments (ADR CM-0072)", () => {
+  it("puts every Human Resources and Marketing menu behind its department, and no other", () => {
+    for (const menu of MENUS)
+      expect(departmentOfMenu(menu.key), menu.key).toBe(
+        menu.category === "marketing"
+          ? "marketing"
+          : menu.category === "human_resources" || menu.category === "hrms"
+            ? "human_resources"
+            : null,
+      );
+    // Attendance inside a Project, and the list of departments itself.
+    expect(departmentOfMenu("labour.attendance")).toBeNull();
+    expect(departmentOfMenu("organization.departments")).toBeNull();
+  });
+
+  it("drops only the switched-off department's cells", () => {
+    const set = PermissionSet.fromGrants({
+      "masters.labours": ["read"],
+      "hrms.attendance": ["read"],
+      "marketing.visits": ["read"],
+      "labour.attendance": ["read"],
+    });
+    expect(set.without(["human_resources"]).toGrants()).toEqual({
+      "marketing.visits": ["read"],
+      "labour.attendance": ["read"],
+    });
+    expect(set.without([])).toBe(set);
+  });
+
+  it("keeps known departments once, in order", () => {
+    expect(cleanDepartments(["marketing", "nope", "marketing"])).toEqual([
+      "marketing",
+    ]);
   });
 });
 
