@@ -29,6 +29,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { fieldForCode } from "@/lib/server-errors";
 import {
+  MAX_TEAM_SELECTION,
   projectEmployeeOptionsQuery,
   useAddProjectEmployees,
   type ProjectEmployeeOption,
@@ -36,6 +37,7 @@ import {
 
 import { ResourcePickerSkeleton } from "./resources-skeletons";
 import { employeeDetail } from "./employee-lines";
+import { SelectAllRow } from "./select-all-row";
 import type { RoleTab } from "./team-tabs";
 
 const schema = z.object({
@@ -57,61 +59,77 @@ function Choices({
   tab,
   search,
   chosen,
+  disabled,
   onToggle,
 }: {
   projectId: string;
   tab: RoleTab;
   search: string;
   chosen: ReadonlyMap<string, ProjectEmployeeOption>;
-  onToggle: (item: ProjectEmployeeOption, checked: boolean) => void;
+  /** While an Add is saving: a tick then would be lost. */
+  disabled: boolean;
+  onToggle: (items: readonly ProjectEmployeeOption[], checked: boolean) => void;
 }) {
+  const id = useId();
   const { data } = useSuspenseQuery(
     projectEmployeeOptionsQuery(projectId, tab.key, search),
   );
   return (
     <>
-      <ul
-        aria-label={`${tab.title} not on this Project`}
-        className="bg-card -mx-1 max-h-64 divide-y overflow-y-auto rounded-lg border"
-      >
-        {data.items.map((item) => {
-          const id = `add-employee-${item.id}`;
-          const detail = employeeDetail(item);
-          return (
-            <li key={item.id}>
-              <label
-                htmlFor={id}
-                className="hover:bg-muted/50 flex cursor-pointer items-center gap-3 px-3 py-2.5"
-              >
-                <Checkbox
-                  id={id}
-                  checked={chosen.has(item.id)}
-                  onCheckedChange={(checked) => {
-                    onToggle(item, checked);
-                  }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {item.name}
-                  </span>
-                  {detail !== "" && (
-                    <span className="text-muted-foreground block truncate text-xs">
-                      {detail}
+      <div className="bg-card -mx-1 divide-y overflow-hidden rounded-lg border">
+        <SelectAllRow
+          listed={data.items}
+          chosen={chosen}
+          isPartial={search.trim() !== "" || data.hasMore}
+          disabled={disabled}
+          onToggle={(checked) => {
+            onToggle(data.items, checked);
+          }}
+        />
+        <ul
+          aria-label={`${tab.title} not on this Project`}
+          className="max-h-64 divide-y overflow-y-auto"
+        >
+          {data.items.map((item) => {
+            const itemId = `${id}-${item.id}`;
+            const detail = employeeDetail(item);
+            return (
+              <li key={item.id}>
+                <label
+                  htmlFor={itemId}
+                  className="hover:bg-muted/50 flex cursor-pointer items-center gap-3 px-3 py-2.5"
+                >
+                  <Checkbox
+                    id={itemId}
+                    checked={chosen.has(item.id)}
+                    disabled={disabled}
+                    onCheckedChange={(checked) => {
+                      onToggle([item], checked);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {item.name}
                     </span>
-                  )}
-                </span>
-              </label>
+                    {detail !== "" && (
+                      <span className="text-muted-foreground block truncate text-xs">
+                        {detail}
+                      </span>
+                    )}
+                  </span>
+                </label>
+              </li>
+            );
+          })}
+          {data.items.length === 0 && (
+            <li className="text-muted-foreground px-3 py-6 text-center text-sm">
+              {search.trim() === ""
+                ? tab.nothingToAdd
+                : `No ${tab.title} match “${search.trim()}”.`}
             </li>
-          );
-        })}
-        {data.items.length === 0 && (
-          <li className="text-muted-foreground px-3 py-6 text-center text-sm">
-            {search.trim() === ""
-              ? tab.nothingToAdd
-              : `No ${tab.title} match “${search.trim()}”.`}
-          </li>
-        )}
-      </ul>
+          )}
+        </ul>
+      </div>
       {data.hasMore && (
         <p className="text-muted-foreground text-xs">
           Showing the first {data.items.length}. Search by name, Employee Id or
@@ -125,7 +143,8 @@ function Choices({
 /**
  * Add Employees to a Project from one Role tab, or from All (ADR CM-0038
  * §2, CM-0055 §5, CM-0067): tick active Employees of the tab not on it (search by
- * name, Employee Id or mobile; ticks survive a new search),
+ * name, Employee Id or mobile; ticks survive a new search, and Select all
+ * changes only the Employees listed),
  * choose the From date (the Company's today unless changed) and an
  * optional remark, and save them together. All or none: a refusal names
  * the Employee, and a date problem shows on the From field.
@@ -157,6 +176,7 @@ export function AddEmployeesDialog({
     defaultValues: { from: today, remark: "" },
   });
   const errors = form.formState.errors;
+  const tooMany = chosen.size - MAX_TEAM_SELECTION;
 
   const close = () => {
     form.reset({ from: today, remark: "" });
@@ -172,6 +192,7 @@ export function AddEmployeesDialog({
       setPickError("Tick at least one Employee.");
       return;
     }
+    if (tooMany > 0) return;
     try {
       await add.mutateAsync({
         employeeIds: [...chosen.keys()],
@@ -231,12 +252,15 @@ export function AddEmployeesDialog({
                   tab={tab}
                   search={deferredSearch}
                   chosen={chosen}
-                  onToggle={(item, checked) => {
+                  disabled={add.isPending}
+                  onToggle={(items, checked) => {
                     setPickError(undefined);
                     setChosen((was) => {
                       const next = new Map(was);
-                      if (checked) next.set(item.id, item);
-                      else next.delete(item.id);
+                      for (const item of items) {
+                        if (checked) next.set(item.id, item);
+                        else next.delete(item.id);
+                      }
                       return next;
                     });
                   }}
@@ -246,7 +270,13 @@ export function AddEmployeesDialog({
             <p className="text-muted-foreground text-sm" aria-live="polite">
               {chosen.size} selected
             </p>
-            <FieldError message={pickError} />
+            <FieldError
+              message={
+                tooMany > 0
+                  ? `Add at most ${String(MAX_TEAM_SELECTION)} Employees at a time. Untick ${String(tooMany)} to continue.`
+                  : pickError
+              }
+            />
           </fieldset>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">

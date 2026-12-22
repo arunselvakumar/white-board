@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-138 tests, 38 tagged @pr, 10 also on a phone.
+141 tests, 38 tagged @pr, 10 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -116,6 +116,9 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should keep a PDF and refuse a program, when the Owner uploads Project documents                                | **@pr** | `project-files.spec.ts` |
 | should list the report under its material, when the Owner uploads a testing report                              |         | `project-files.spec.ts` |
 | should let a Site Engineer who signs in see the Project, when the Owner adds them under its Site Engineers      |         | `resources.spec.ts`     |
+| should add everyone listed, when the Owner ticks Select all on a Role's tab                                     |         | `resources.spec.ts`     |
+| should put every party listed on the Project, when the Owner ticks Select all in a party's Edit pop-up          |         | `resources.spec.ts`     |
+| should hold an Add to 500 and lock the list while it saves, when the Owner ticks more Employees than that       |         | `resources.spec.ts`     |
 | should show an Employee with their Role in both Activity feeds, when the Owner adds them on the Project's Teams | **@pr** | `resources.spec.ts`     |
 
 ## Procurement and inventory

@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
-import { createEmployee } from "../api/labour";
+import { createEmployee, createVendor } from "../api/labour";
+import { createContractor, createSupplier } from "../api/masters";
 import { createRole } from "../api/organization";
 import { resourcesPageTest } from "../helpers/resourcesPageTest";
 import { EmployeePage } from "../pages/EmployeePage";
@@ -87,6 +88,181 @@ resourcesPageTest.describe("Project Teams", () => {
       await resourcesPage.tab("Vendors").click();
       await expect(resourcesPage.section("Vendors")).toBeVisible();
       await expect(page).toHaveURL(/[?&]tab=vendors/);
+    },
+  );
+
+  resourcesPageTest(
+    "should add everyone listed, when the Owner ticks Select all on a Role's tab",
+    async ({ resourcesPage, owner }) => {
+      const names = ["Ajay Arya", "Anup Murmu", "Babulal Mandi"];
+      await Promise.all([
+        ...names.map((name) =>
+          createEmployee(owner.api, { projectId: null, name }),
+        ),
+        ...["Site One", "Site Two"].map((name) =>
+          createEmployee(owner.api, {
+            projectId: null,
+            name,
+            role: "Site Engineer",
+          }),
+        ),
+      ]);
+      const { dialog } = resourcesPage;
+      const selectAll = dialog.getByRole("checkbox", { name: /^Select all/ });
+      const employee = (name: string) =>
+        dialog.getByRole("checkbox", { name: new RegExp(name) });
+
+      await resourcesPage.goto();
+      await resourcesPage.roleTab("Labour").click();
+      await resourcesPage.button("Add Labour").click();
+      await selectAll.check();
+      for (const name of names) await expect(employee(name)).toBeChecked();
+      await expect(dialog).toContainText("3 selected");
+
+      await employee("Anup Murmu").uncheck();
+      await expect(selectAll).toBeChecked({ indeterminate: true });
+      await selectAll.click();
+      await expect(dialog).toContainText("3 selected");
+
+      // While searching it changes only the Employees listed.
+      await dialog.getByRole("searchbox").fill("Ajay");
+      await expect(employee("Babulal Mandi")).toHaveCount(0);
+      await selectAll.uncheck();
+      await expect(dialog).toContainText("2 selected");
+      await dialog.getByRole("searchbox").fill("");
+      await expect(employee("Ajay Arya")).not.toBeChecked();
+      await expect(employee("Babulal Mandi")).toBeChecked();
+
+      await selectAll.click();
+      await dialog.getByRole("button", { name: "Add 3 Employees" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      await expect(resourcesPage.roleTab("Labour")).toContainText("3");
+
+      await resourcesPage.roleTab("Site Engineer").click();
+      await resourcesPage.button("Add Site Engineer").click();
+      await selectAll.check();
+      await dialog.getByRole("button", { name: "Add 2 Employees" }).click();
+      await dialog.waitFor({ state: "hidden" });
+      await expect(resourcesPage.roleTab("Site Engineer")).toContainText("2");
+    },
+  );
+
+  resourcesPageTest(
+    "should put every party listed on the Project, when the Owner ticks Select all in a party's Edit pop-up",
+    async ({ resourcesPage, project, owner }) => {
+      await Promise.all([
+        createContractor(owner.api, {
+          name: "Asha Builders",
+          projectIds: [project.id],
+        }),
+        createContractor(owner.api, { name: "Bala Works" }),
+        createContractor(owner.api, { name: "Chitra Civil" }),
+        ...["Supplier One", "Supplier Two"].map((name) =>
+          createSupplier(owner.api, { name }),
+        ),
+        ...["Vendor One", "Vendor Two"].map((name) =>
+          createVendor(owner.api, { name }),
+        ),
+      ]);
+      const { dialog } = resourcesPage;
+      const selectAll = dialog.getByRole("checkbox", { name: /^Select all/ });
+      const save = async () => {
+        await dialog.getByRole("button", { name: "Save" }).click();
+        await dialog.waitFor({ state: "hidden" });
+      };
+
+      await resourcesPage.goto();
+      await resourcesPage.tab("Contractors").click();
+      await resourcesPage.editButton("Contractors").click();
+      // Asha Builders is on the Project already.
+      await expect(selectAll).toBeChecked({ indeterminate: true });
+      await selectAll.click();
+      await expect(dialog).toContainText("3 selected");
+      // While searching it changes only the parties listed.
+      await dialog.getByRole("searchbox").fill("Bala");
+      await selectAll.uncheck();
+      await expect(dialog).toContainText("2 selected");
+      await save();
+      await expect(resourcesPage.tab("Contractors")).toContainText("2");
+      const contractors = resourcesPage.section("Contractors");
+      await expect(contractors).toContainText("Asha Builders");
+      await expect(contractors).toContainText("Chitra Civil");
+      await expect(contractors).not.toContainText("Bala Works");
+
+      for (const party of ["Suppliers", "Vendors"] as const) {
+        await resourcesPage.tab(party).click();
+        await resourcesPage.editButton(party).click();
+        await selectAll.check();
+        await save();
+        await expect(resourcesPage.tab(party)).toContainText("2");
+      }
+    },
+  );
+
+  resourcesPageTest(
+    "should hold an Add to 500 and lock the list while it saves, when the Owner ticks more Employees than that",
+    async ({ resourcesPage, page }) => {
+      // Creating 501 Employees would take minutes, so the lists are made up.
+      const option = (name: string) => ({
+        id: crypto.randomUUID(),
+        name,
+        employeeCode: null,
+        role: { id: crypto.randomUUID(), name: "Labour" },
+        additionalRoles: [],
+        labourCategory: null,
+        joiningDate: "2026-01-01",
+      });
+      const first = Array.from({ length: 500 }, (_, index) =>
+        option(`Worker ${String(index + 1).padStart(3, "0")}`),
+      );
+      const last = option("Zoya Khan");
+      await page.route(/\/resources\/employees\/options\?/, (route) => {
+        const searching = new URL(route.request().url()).searchParams.has(
+          "search",
+        );
+        return route.fulfill({
+          json: searching
+            ? { items: [last], hasMore: false }
+            : { items: first, hasMore: true },
+        });
+      });
+      let adds = 0;
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      await page.route(/\/resources\/employees$/, async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        adds += 1;
+        await answered;
+        return route.abort();
+      });
+      const { dialog } = resourcesPage;
+      const selectAll = dialog.getByRole("checkbox", { name: /^Select all/ });
+      const worker = dialog.getByRole("checkbox", { name: "Worker 001" });
+
+      await resourcesPage.goto();
+      await resourcesPage.button("Add Employees").click();
+      await dialog.getByRole("searchbox").fill("Zoya");
+      await dialog.getByRole("checkbox", { name: "Zoya Khan" }).check();
+      await dialog.getByRole("searchbox").fill("");
+      await expect(worker).toBeVisible();
+      await selectAll.check();
+      await expect(dialog).toContainText("501 selected");
+      await expect(dialog).toContainText("Untick 1 to continue");
+      await dialog.getByRole("button", { name: "Add 501 Employees" }).click();
+      await expect(dialog).toContainText("501 selected");
+      expect(adds).toBe(0);
+
+      await worker.uncheck();
+      await expect(dialog).not.toContainText("Untick 1 to continue");
+      await dialog.getByRole("button", { name: "Add 500 Employees" }).click();
+      await expect(selectAll).toBeDisabled();
+      await expect(worker).toBeDisabled();
+      answer();
+      await expect(selectAll).toBeEnabled();
+      await expect(dialog).toContainText("500 selected");
+      expect(adds).toBe(1);
     },
   );
 
