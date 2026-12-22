@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { OWNER_MENU_ACCESS, type MenuAccess } from "./menu-access";
 import {
   activeStaffSection,
+  addRolePath,
   employeeCount,
   employeePagePath,
+  roleCount,
   rolePath,
   staffSections,
 } from "./staff-nav";
@@ -64,6 +66,21 @@ describe("staffSections", () => {
       activeStaffSection("/app/masters/labour-categories"),
     ).toBeUndefined();
     expect(activeStaffSection("/app/masters")).toBeUndefined();
+  });
+});
+
+describe("addRolePath", () => {
+  it("carries the Department Add Role was clicked on (ADR CM-0069)", () => {
+    expect(addRolePath("d1")).toBe("/app/staff/roles/new?department=d1");
+    expect(addRolePath(null)).toBe("/app/staff/roles/new");
+  });
+});
+
+describe("roleCount", () => {
+  it("counts the Roles under a Department", () => {
+    expect(roleCount(0)).toBe("0 Roles");
+    expect(roleCount(1)).toBe("1 Role");
+    expect(roleCount(5)).toBe("5 Roles");
   });
 });
 

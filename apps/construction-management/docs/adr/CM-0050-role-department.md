@@ -2,7 +2,7 @@
 
 - Status: accepted (2026-11-26, the owner asked for it)
 - Date: 2026-11-26
-- Amended by: [CM-0054](CM-0054-hr-default-roles.md) (default Roles under Human Resources)
+- Amended by: [CM-0054](CM-0054-hr-default-roles.md) (default Roles under Human Resources), [CM-0069](CM-0069-roles-grouped-by-department.md) (Role Management lists Roles by Department, in place of the badge)
 - Amends: [CM-0049](CM-0049-manage-departments.md) §6 (a department was linked to nothing)
 - Relates to: [CM-0030](CM-0030-users-and-roles.md) (Roles and the Permission Matrix)
 

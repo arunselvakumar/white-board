@@ -111,6 +111,18 @@ export function duplicateRolePath(id: string): AppHref {
   return `/app/staff/roles/new?from=${encodeURIComponent(id)}`;
 }
 
+/** Add Role with its Department filled in, for a Department's own Add Role (ADR CM-0069). */
+export function addRolePath(departmentId: string | null): AppHref {
+  return departmentId == null
+    ? `${ROLES_PATH}/new`
+    : `${ROLES_PATH}/new?department=${encodeURIComponent(departmentId)}`;
+}
+
+/** "1 Role", "3 Roles". */
+export function roleCount(count: number): string {
+  return count === 1 ? "1 Role" : `${String(count)} Roles`;
+}
+
 /** "1 Employee", "3 Employees": list totals and Role counts (ADR CM-0062 §1). */
 export function employeeCount(count: number): string {
   return count === 1 ? "1 Employee" : `${String(count)} Employees`;

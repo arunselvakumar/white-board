@@ -21,6 +21,10 @@ export class RoleFormPage extends AppShellPage {
     return this.page.getByRole("textbox", { name: "Role name" });
   }
 
+  public get departmentSelect() {
+    return this.page.getByRole("combobox", { name: "Department" });
+  }
+
   public get descriptionField() {
     return this.page.getByRole("textbox", { name: "Description" });
   }

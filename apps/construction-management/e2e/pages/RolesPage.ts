@@ -13,8 +13,31 @@ export class RolesPage extends AppShellPage {
     return this.link("Add Role");
   }
 
+  /** The Roles of every open Department (ADR CM-0069). */
   public get roles() {
-    return this.page.getByRole("list", { name: "Roles" }).getByRole("listitem");
+    return this.page
+      .getByRole("list", { name: / Roles$/ })
+      .getByRole("listitem");
+  }
+
+  /** A Department's section, or "No department". */
+  public department(name: string) {
+    return this.page.getByRole("region", { name, exact: true });
+  }
+
+  /** The row that opens a Department onto its Roles. */
+  public departmentToggle(name: string) {
+    return this.department(name).getByRole("button", { name: /\d+ Roles?$/ });
+  }
+
+  public departmentAddRoleLink(name: string) {
+    return this.department(name).getByRole("link", {
+      name: `Add Role under ${name}`,
+    });
+  }
+
+  public get searchField() {
+    return this.page.getByRole("searchbox", { name: "Search Roles" });
   }
 
   public role(name: string) {

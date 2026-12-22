@@ -242,9 +242,117 @@ rolesPageTest.describe("Role Management", () => {
   );
 
   rolesPageTest(
+    "should add a Role under the Department its Add Role was clicked on, and return to it open",
+    async ({ rolesPage, page }) => {
+      await rolesPage.goto();
+      // Closed Departments name their Roles; an empty one is listed too (ADR CM-0069).
+      await expect(rolesPage.department("Project and Execution")).toContainText(
+        "Labour, Site Engineer",
+      );
+      await expect(rolesPage.department("Marketing")).toContainText(
+        "No Roles yet",
+      );
+      await expect(rolesPage.roles).toHaveCount(0);
+
+      await rolesPage.departmentAddRoleLink("Marketing").click();
+      const roleForm = new RoleFormPage(page);
+      await expect(page).toHaveURL(/\/app\/staff\/roles\/new\?department=/);
+      await expect(roleForm.departmentSelect).toContainText("Marketing");
+
+      const name = unique("Field Executive");
+      await roleForm.roleNameField.fill(name);
+      await roleForm.saveButton.click();
+      await expect(page).toHaveURL(rolesPage.url);
+      await expect(rolesPage.departmentToggle("Marketing")).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      );
+      await expect(rolesPage.roles).toHaveCount(1);
+      await expect(rolesPage.role(name)).toContainText("New");
+
+      // Search opens what it finds, whichever Department it is under.
+      await rolesPage.searchField.fill("engineer");
+      await expect(rolesPage.role("Site Engineer")).toBeVisible();
+      await expect(rolesPage.role("Structural Engineer")).toBeVisible();
+      await expect(rolesPage.department("Marketing")).toHaveCount(0);
+    },
+  );
+
+  rolesPageTest(
+    "should mark an added Role New only until the list is left, and show an edited one under its new Department",
+    async ({ rolesPage, page }) => {
+      await rolesPage.goto();
+      await rolesPage.departmentAddRoleLink("Marketing").click();
+      const roleForm = new RoleFormPage(page);
+      const name = unique("Field Executive");
+      await roleForm.roleNameField.fill(name);
+      await roleForm.saveButton.click();
+      await expect(rolesPage.role(name)).toContainText("New");
+
+      await rolesPage.role(name).getByRole("link", { name }).click();
+      await expect(roleForm.roleNameField).toHaveValue(name);
+      await roleForm.departmentSelect.click();
+      await page.getByRole("option", { name: "Human Resources" }).click();
+      await roleForm.saveButton.click();
+
+      await expect(page).toHaveURL(rolesPage.url);
+      const moved = rolesPage
+        .department("Human Resources")
+        .getByRole("listitem")
+        .filter({ hasText: name });
+      await expect(moved).toBeInViewport();
+      await expect(moved).not.toContainText("New");
+      await expect(rolesPage.department("Marketing")).toContainText(
+        "No Roles under Marketing yet.",
+      );
+    },
+  );
+
+  rolesPageTest(
+    "should keep what was typed on Add Role, when the Departments cannot be read",
+    async ({ rolesPage, page }) => {
+      await page.route(
+        "**/api/construction/organization/departments",
+        (route) =>
+          route.fulfill({
+            status: 403,
+            json: { code: "PERMISSION_DENIED", message: "Refused" },
+          }),
+      );
+      await page.goto(
+        "/app/staff/roles/new?department=00000000-0000-4000-8000-000000000000",
+      );
+      const roleForm = new RoleFormPage(page);
+      const name = unique("Field Executive");
+      await roleForm.roleNameField.fill(name);
+      await expect(
+        page.getByText("Your departments did not load"),
+      ).toBeVisible();
+      await expect(roleForm.roleNameField).toHaveValue(name);
+      await roleForm.saveButton.click();
+
+      await expect(page).toHaveURL(rolesPage.url);
+      await expect(rolesPage.role(name)).toBeVisible();
+    },
+  );
+
+  rolesPageTest(
+    "should start Add Role with no Department, when it is opened from the top of the page",
+    async ({ rolesPage, page }) => {
+      await rolesPage.goto();
+      await rolesPage.addRoleLink.click();
+      await expect(page).toHaveURL("/app/staff/roles/new");
+      await expect(new RoleFormPage(page).departmentSelect).toContainText(
+        "No department",
+      );
+    },
+  );
+
+  rolesPageTest(
     "should add a Role with the ticked permissions, when the Owner duplicates a seed Role and edits the copy",
     async ({ rolesPage, page }) => {
       await rolesPage.goto();
+      await rolesPage.departmentToggle("No department").click();
       await rolesPage.rowAction("Store Keeper", "Duplicate");
 
       // Duplicate opens Add Role filled in from Store Keeper; nothing is saved yet (ADR CM-0066).
@@ -275,6 +383,7 @@ rolesPageTest.describe("Role Management", () => {
       );
       const roles = new RolesPage(page);
       await roles.goto();
+      await roles.departmentToggle("No department").click();
       await roles.rowAction(role.name, "Delete");
       await roles.alertDialog.getByRole("button", { name: /Delete/ }).click();
       await expect(roles.role(role.name)).toHaveCount(0);
@@ -286,8 +395,11 @@ rolesPageTest.describe("Role Management", () => {
     async ({ rolesPage, page }) => {
       await rolesPage.goto();
       // The Owner's Employee is on it (ADR CM-0062 §3).
-      const owner = rolesPage.role("Owner");
-      await expect(owner).toContainText("Management");
+      await rolesPage.departmentToggle("Management").click();
+      const owner = rolesPage
+        .department("Management")
+        .getByRole("listitem")
+        .filter({ hasText: "Owner" });
       await expect(owner).toContainText("1 Employee");
       await page.getByRole("button", { name: "Actions for Owner" }).click();
       await expect(page.getByRole("menuitem")).toHaveText(["View"]);
