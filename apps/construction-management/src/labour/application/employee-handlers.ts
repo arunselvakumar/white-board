@@ -621,7 +621,6 @@ export class EmployeeHandlers {
       expectedUpdatedAt: patch.expectedUpdatedAt,
       opening: repost ? wanted : null,
       joiningDateChanged,
-      experienceChanged: patch.previousExperience !== undefined,
       projects,
       audit: this.audit(employee, input.by, "employee.updated", {
         before: { ...before, openingBalance: stored },
@@ -629,33 +628,6 @@ export class EmployeeHandlers {
       }),
     });
     return this.view(input.workspaceId, employee.id);
-  }
-
-  /**
-   * Records or clears the Employee's sign-in membership (ADR CM-0055 §4),
-   * for the sign-in composition when it had to undo or redo one.
-   */
-  async setSignIn(input: {
-    workspaceId: string;
-    id: string;
-    teamMemberId: string | null;
-    by: string;
-  }): Promise<void> {
-    const employee = await this.load(input.workspaceId, input.id);
-    if (employee.teamMemberId === input.teamMemberId) return;
-    const before = { teamMemberId: employee.teamMemberId };
-    employee.setSignIn(input.teamMemberId, input.by, this.clock());
-    await this.employees.update({
-      employee,
-      expectedUpdatedAt: null,
-      opening: null,
-      joiningDateChanged: false,
-      experienceChanged: false,
-      audit: this.audit(employee, input.by, "employee.sign_in_changed", {
-        before,
-        after: { teamMemberId: input.teamMemberId },
-      }),
-    });
   }
 
   /**
@@ -717,13 +689,9 @@ export class EmployeeHandlers {
       const now = this.clock();
       if (input.active) employee.activate(input.by, now);
       else employee.deactivate(input.by, now);
-      await this.employees.update({
+      await this.employees.setActive(
         employee,
-        expectedUpdatedAt: null,
-        opening: null,
-        joiningDateChanged: false,
-        experienceChanged: false,
-        audit: this.audit(
+        this.audit(
           employee,
           input.by,
           input.active ? "employee.activated" : "employee.deactivated",
@@ -732,7 +700,7 @@ export class EmployeeHandlers {
             after: { isActive: input.active },
           },
         ),
-      });
+      );
     }
     return this.view(input.workspaceId, employee.id);
   }

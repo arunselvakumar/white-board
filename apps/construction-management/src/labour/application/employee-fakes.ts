@@ -2,7 +2,7 @@ import type { MemberAccess } from "@/src/shared-kernel/access";
 import { PermissionSet } from "@/src/shared-kernel/access";
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
-import { conflict } from "@/src/shared-kernel/domain-error";
+import { conflict, notFound } from "@/src/shared-kernel/domain-error";
 
 import { Employee, type ProjectChanges } from "../domain/employee";
 import type { EmployeeDirectories } from "./employee-handlers";
@@ -117,18 +117,14 @@ export class FakeEmployeeRepository implements EmployeeRepository {
 
   update(input: {
     employee: Employee;
-    expectedUpdatedAt: Date | null;
+    expectedUpdatedAt: Date;
     opening: number | null;
     joiningDateChanged: boolean;
-    experienceChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void> {
     const stored = this.employees.get(input.employee.id);
-    if (
-      input.expectedUpdatedAt != null &&
-      stored?.updatedAt.getTime() !== input.expectedUpdatedAt.getTime()
-    )
+    if (stored?.updatedAt.getTime() !== input.expectedUpdatedAt.getTime())
       return Promise.reject(conflict("EMPLOYEE_CHANGED", "Changed."));
     this.employees.set(input.employee.id, this.copy(input.employee));
     const history = this.history.get(input.employee.id) ?? [];
@@ -154,6 +150,17 @@ export class FakeEmployeeRepository implements EmployeeRepository {
       this.ledger.set(input.employee.id, [...entries, -live, input.opening]);
     }
     this.audits.push(input.audit);
+    return Promise.resolve();
+  }
+
+  setActive(employee: Employee, audit: AuditEvent): Promise<void> {
+    const stored = this.employees.get(employee.id);
+    if (stored == null || stored.deletedAt != null)
+      return Promise.reject(notFound("EMPLOYEE_NOT_FOUND", "Not found."));
+    if (employee.isActive)
+      stored.activate(employee.updatedBy, employee.updatedAt);
+    else stored.deactivate(employee.updatedBy, employee.updatedAt);
+    this.audits.push(audit);
     return Promise.resolve();
   }
 

@@ -77,24 +77,26 @@ export type EmployeeRepository = {
     audits: readonly AuditEvent[],
   ): Promise<void>;
   /**
-   * Writes the Employee. `expectedUpdatedAt` (when given) must still match,
+   * Writes the Employee. `expectedUpdatedAt` must still match the stored one,
    * or `EMPLOYEE_CHANGED`. `opening` reverses the live opening entries and
    * posts this amount on the joining date; `joiningDateChanged` moves the
-   * first history rows to the new joining date. `experienceChanged` replaces
-   * the companies they worked for; without it the stored ones stay, even if
-   * another edit wrote them after this Employee was read. `projects` writes the
+   * first history rows to the new joining date. `projects` writes the
    * Projects ticked and unticked, each with a history row on `date`
    * (ADR CM-0033).
    */
   update(input: {
     employee: Employee;
-    expectedUpdatedAt: Date | null;
+    expectedUpdatedAt: Date;
     opening: number | null;
     joiningDateChanged: boolean;
-    experienceChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void>;
+  /**
+   * Writes only whether the Employee is Active, so an edit saved since they
+   * were read stays. `EMPLOYEE_NOT_FOUND` when they were deleted since.
+   */
+  setActive(employee: Employee, audit: AuditEvent): Promise<void>;
   /**
    * In one transaction: locks the live Employee row (`EMPLOYEE_NOT_FOUND`
    * when gone), and unless any live attendance or wage payment exists

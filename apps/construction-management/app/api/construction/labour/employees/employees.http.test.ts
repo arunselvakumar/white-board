@@ -506,7 +506,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     ).toBe(0);
   });
 
-  it("keeps the companies an edit saves while the Employee is made Inactive", async () => {
+  it("keeps what an edit saves while the Employee is made Inactive", async () => {
     const company = await ownerWithCompany();
     const { tower } = await fixtures(company);
     const kcp = {
@@ -517,16 +517,19 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     const labour = await created(company.cookie, labourBody(tower));
     // The edit lands after the Employee was read, before Inactive is written.
     const spy = vi
-      .spyOn(PrismaEmployeeRepository.prototype, "update")
+      .spyOn(PrismaEmployeeRepository.prototype, "setActive")
       .mockImplementationOnce(async function (
         this: PrismaEmployeeRepository,
-        input,
+        ...write
       ) {
         const edited = await update(company.cookie, labour, {
+          name: "Dhuresh P",
+          mobile: "9876500001",
+          wagePerDay: 90_000,
           previousExperience: [kcp],
         });
         expect(edited.status).toBe(StatusCodes.OK);
-        await this.update(input);
+        await this.setActive(...write);
       });
     try {
       const response = await deactivateLabour(
@@ -534,15 +537,47 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         params(labour.id),
       );
       expect(response.status).toBe(StatusCodes.OK);
-      // Inactive, the edit, then Inactive passed on.
-      expect(spy).toHaveBeenCalledTimes(3);
+      // Held for the edit, then passed on.
+      expect(spy).toHaveBeenCalledTimes(2);
     } finally {
       spy.mockRestore();
     }
     expect(await get(company.cookie, labour.id)).toMatchObject({
       isActive: false,
+      name: "Dhuresh P",
+      mobile: "+919876500001",
+      wagePerDay: 90_000,
       previousExperience: [kcp],
     });
+  });
+
+  it("does not make Inactive an Employee deleted meanwhile", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const labour = await created(company.cookie, labourBody(tower));
+    const spy = vi
+      .spyOn(PrismaEmployeeRepository.prototype, "setActive")
+      .mockImplementationOnce(async function (
+        this: PrismaEmployeeRepository,
+        ...write
+      ) {
+        const deleted = await deleteLabour(
+          jsonRequest(`${BASE}/${labour.id}/delete`, company.cookie, {}),
+          params(labour.id),
+        );
+        expect(deleted.ok).toBe(true);
+        await this.setActive(...write);
+      });
+    try {
+      const response = await deactivateLabour(
+        jsonRequest(`${BASE}/${labour.id}/deactivate`, company.cookie, {}),
+        params(labour.id),
+      );
+      expect(response.status).toBe(StatusCodes.NOT_FOUND);
+      expect(await codeOf(response)).toBe("EMPLOYEE_NOT_FOUND");
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it("switches wage type and clears the other wage", async () => {

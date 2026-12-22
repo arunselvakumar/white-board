@@ -414,10 +414,9 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
 
   async update(input: {
     employee: Employee;
-    expectedUpdatedAt: Date | null;
+    expectedUpdatedAt: Date;
     opening: number | null;
     joiningDateChanged: boolean;
-    experienceChanged: boolean;
     projects?: (ProjectChanges & { date: CalendarDate }) | null;
     audit: AuditEvent;
   }): Promise<void> {
@@ -439,24 +438,17 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
             id: employee.id,
             workspaceId: employee.workspaceId,
             deletedAt: null,
-            ...(input.expectedUpdatedAt == null
-              ? {}
-              : { updatedAt: input.expectedUpdatedAt }),
+            updatedAt: input.expectedUpdatedAt,
           },
           data: this.columns(employee),
         });
-        if (written.count === 0) {
-          if (input.expectedUpdatedAt == null) throw employeeNotFound();
-          throw employeeChanged();
-        }
-        if (input.experienceChanged) {
-          await tx.constructionLabourEmployeeExperience.deleteMany({
-            where: { employeeId: employee.id },
-          });
-          await tx.constructionLabourEmployeeExperience.createMany({
-            data: experienceRows(employee),
-          });
-        }
+        if (written.count === 0) throw employeeChanged();
+        await tx.constructionLabourEmployeeExperience.deleteMany({
+          where: { employeeId: employee.id },
+        });
+        await tx.constructionLabourEmployeeExperience.createMany({
+          data: experienceRows(employee),
+        });
         if (joinedOn != null) {
           // The rows written with the Employee, onto a Project on the old
           // joining date, move to the new one, and so do those Projects.
@@ -545,6 +537,25 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
       if (isCodeClash(error)) throw employeeCodeTaken();
       throw error;
     }
+  }
+
+  async setActive(employee: Employee, audit: AuditEvent): Promise<void> {
+    await this.db.$transaction(async (tx) => {
+      const written = await tx.constructionLabourEmployee.updateMany({
+        where: {
+          id: employee.id,
+          workspaceId: employee.workspaceId,
+          deletedAt: null,
+        },
+        data: {
+          isActive: employee.isActive,
+          updatedAt: employee.updatedAt,
+          updatedBy: employee.updatedBy,
+        },
+      });
+      if (written.count === 0) throw employeeNotFound();
+      await recordAudit(tx, audit);
+    });
   }
 
   async delete(
