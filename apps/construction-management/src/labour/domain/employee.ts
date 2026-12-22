@@ -12,6 +12,11 @@ import {
   normalizeAadhaar,
 } from "@/src/shared-kernel/tax-ids";
 
+import {
+  checkPreviousExperience,
+  type PreviousExperience,
+  type PreviousExperienceInput,
+} from "./experience";
 import { MAX_PAISE } from "./ledger";
 import {
   DEFAULT_WORKING_HOURS,
@@ -69,8 +74,13 @@ export type EmployeeDetails = {
   emergencyContact: string | null;
   /** B.E. Civil, Diploma in Civil Engineering … */
   qualification: string | null;
-  /** Whole years in the trade before joining, 0 to 60. */
+  /**
+   * Whole years in the trade before joining, 0 to 60, typed when the
+   * companies are not known; null when `previousExperience` has any.
+   */
   experienceYears: number | null;
+  /** The companies they worked for before joining, latest first (ADR CM-0068). */
+  previousExperience: PreviousExperience[];
   /** Civil, steel / PEB, MEP …; free text. */
   specialisation: string | null;
   wageType: WageType;
@@ -119,6 +129,7 @@ export type EmployeeDetailsInput = {
   emergencyContact?: string | null;
   qualification?: string | null;
   experienceYears?: number | null;
+  previousExperience?: readonly PreviousExperienceInput[] | null;
   specialisation?: string | null;
   wageType: string;
   wagePerDay?: number | null;
@@ -144,6 +155,8 @@ export type FieldProblem = {
   field: keyof EmployeeDetailsInput | "openingBalance" | "projectIds";
   code: string;
   message: string;
+  /** For `previousExperience`: the company, from 0, and which of its fields. */
+  row?: { index: number; field: keyof PreviousExperienceInput };
 };
 
 function optional(value: string | null | undefined): string | null {
@@ -398,6 +411,17 @@ export function checkEmployeeDetails(
       "EXPERIENCE_INVALID",
       "Experience is a whole number of years, 0 to 60.",
     );
+  const previous = checkPreviousExperience(input.previousExperience ?? [], {
+    joiningDate: joiningValid ? joiningDate : null,
+    dateOfBirth,
+  });
+  for (const { index, field, code, message } of previous.problems)
+    problems.push({
+      field: "previousExperience",
+      code,
+      message,
+      ...(index == null || field == null ? {} : { row: { index, field } }),
+    });
 
   const gender = optional(input.gender)?.toLowerCase() as Gender | null;
   if (gender != null && !GENDERS.includes(gender))
@@ -461,7 +485,9 @@ export function checkEmployeeDetails(
       address,
       emergencyContact,
       qualification,
-      experienceYears: experience,
+      // The companies' dates say it once any are listed (ADR CM-0068).
+      experienceYears: previous.experience.length > 0 ? null : experience,
+      previousExperience: previous.experience,
       specialisation,
       wageType,
       wagePerDay: wageType === "daily" ? (wage ?? null) : null,
@@ -493,7 +519,10 @@ export function employeeDetails(
   const [first] = checked.problems;
   if (first != null)
     throw new DomainError(first.code, first.message, {
-      details: { field: first.field },
+      details: {
+        field: first.field,
+        ...(first.row == null ? {} : { row: first.row }),
+      },
     });
   if (!("details" in checked)) throw new Error("unreachable");
   return checked.details;

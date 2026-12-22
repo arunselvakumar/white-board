@@ -21,6 +21,11 @@ import type {
   EmployeeResponse,
   EmployeeUpdateInput,
 } from "@/src/queries/employees";
+import { QueryHttpError } from "@/src/queries/http";
+import {
+  COMPANY_NAME_MAX,
+  checkPreviousExperience,
+} from "@/src/labour/domain/experience";
 import { isValidAadhaar, isValidPan } from "@/src/shared-kernel/tax-ids";
 
 import { NO_DEPARTMENT } from "./role-choices";
@@ -51,6 +56,11 @@ function upto(max: number) {
     .string()
     .trim()
     .max(max, `Use at most ${String(max)} characters`);
+}
+
+/** Blank, or whole years from 0 to 60. */
+function isExperienceYears(value: string): boolean {
+  return value === "" || (/^\d{1,2}$/.test(value) && Number(value) <= 60);
 }
 
 /** An account number as the bank prints it, spaces and hyphens dropped. */
@@ -139,15 +149,15 @@ const employeeObject = z.object({
     ),
 
   qualification: upto(100),
-  experienceYears: z
-    .string()
-    .trim()
-    .refine(
-      (value) =>
-        value === "" ||
-        (/^\d{1,2}$/.test(value) && Number(value) >= 0 && Number(value) <= 60),
-      { message: "A whole number of years, 0 to 60" },
-    ),
+  /** Checked and sent only while `previousExperience` is empty. */
+  experienceYears: z.string().trim(),
+  previousExperience: z.array(
+    z.object({
+      companyName: upto(COMPANY_NAME_MAX).min(1, "Enter the company's name"),
+      startDate: z.string().min(1, "Enter the start date"),
+      endDate: z.string().min(1, "Enter the end date"),
+    }),
+  ),
   specialisation: upto(100),
   labourCategoryId: z.string(),
   /** Another Employee's id, or "" for none (ADR CM-0035). */
@@ -246,6 +256,22 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
         ["joiningDate"],
         "The joining date must be after the date of birth",
       );
+    if (values.previousExperience.length === 0) {
+      if (!isExperienceYears(values.experienceYears))
+        issue(["experienceYears"], "A whole number of years, 0 to 60");
+    } else {
+      const { problems } = checkPreviousExperience(values.previousExperience, {
+        joiningDate: orNull(values.joiningDate),
+        dateOfBirth: orNull(values.dateOfBirth),
+      });
+      for (const { index, field, message } of problems)
+        issue(
+          index == null || field == null
+            ? ["previousExperience"]
+            : ["previousExperience", index, field],
+          message.replace(/\.$/, ""),
+        );
+    }
     if (!values.canSignIn) return;
     // The server's MEMBER_CONTACT_REQUIRED, MEMBER_EMAIL_REQUIRED and
     // PASSWORD_REQUIRED (ADR CM-0062 §2).
@@ -301,6 +327,7 @@ export function employeeFormDefaults(
     qualification: text(employee?.qualification),
     experienceYears:
       employee?.experienceYears == null ? "" : String(employee.experienceYears),
+    previousExperience: employee?.previousExperience ?? [],
     specialisation: text(employee?.specialisation),
     labourCategoryId: employee?.labourCategory?.id ?? "",
     reportsToId: employee?.reportsTo?.id ?? "",
@@ -353,7 +380,8 @@ function secret(
  */
 function details(values: EmployeeFormValues) {
   const wage = wagePayload(values.wage);
-  const experience = values.experienceYears.trim();
+  const listed = values.previousExperience.length > 0;
+  const years = values.experienceYears.trim();
   return {
     name: values.name.trim(),
     employeeCode: orNull(values.employeeCode),
@@ -370,7 +398,8 @@ function details(values: EmployeeFormValues) {
     address: orNull(values.address),
     emergencyContact: orNull(values.emergencyContact),
     qualification: orNull(values.qualification),
-    experienceYears: experience === "" ? null : Number(experience),
+    experienceYears: listed || years === "" ? null : Number(years),
+    previousExperience: values.previousExperience,
     specialisation: orNull(values.specialisation),
     wageType: wage.type,
     weeklyHolidays: wage.weeklyHolidays,
@@ -521,6 +550,29 @@ const EMPLOYEE_ERROR_FIELDS: Record<string, EmployeeField> = {
   PASSWORD_TOO_SHORT: "password",
   PASSWORD_TOO_LONG: "password",
 };
+
+const EXPERIENCE_FIELDS = ["companyName", "startDate", "endDate"] as const;
+
+/**
+ * An error about one company of Previous Experience, as its code's field:
+ * the server names the row in `details.row`.
+ */
+export function experienceErrorField(
+  error: unknown,
+): Record<string, EmployeeField> {
+  if (!(error instanceof QueryHttpError)) return {};
+  const parsed = z
+    .object({
+      row: z.object({
+        index: z.int().min(0),
+        field: z.enum(EXPERIENCE_FIELDS),
+      }),
+    })
+    .safeParse(error.details);
+  if (!parsed.success) return {};
+  const { index, field } = parsed.data.row;
+  return { [error.code]: `previousExperience.${index}.${field}` };
+}
 
 /** The field for a wage error depends on the wage type being saved. */
 export function employeeErrorFields(

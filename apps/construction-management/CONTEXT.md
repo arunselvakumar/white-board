@@ -95,6 +95,14 @@ _Avoid_: band, rank, pay scale, designation
 A step within one Grade, like L1, with the experience it usually needs as a guide. An Employee's Level is always one of their Grade's.
 _Avoid_: step, sub-grade
 
+**Previous Experience**:
+The companies an Employee worked for before joining, each with a name, a start date and an end date, on the Experience card of their form (ADR CM-0068). Here "company" is any outside firm, never a **Company** of this app.
+_Avoid_: work history, employment history, past jobs
+
+**Total Experience**:
+How long an Employee had worked before joining, from the dates of their Previous Experience: time at two companies at once counts once, and time with this Company is not in it. When the companies are not known, the whole years typed instead.
+_Avoid_: seniority, tenure
+
 **Labour Category**:
 The trade an Employee or a Vendor's headcount is booked under (Mason, Carpenter, Helper…). Seeded per Company; seed rows can be disabled, not renamed. Kept in Masters → Labour → Categories (ADR CM-0035), and addable from the Employee form.
 _Avoid_: skill, trade (for this list)

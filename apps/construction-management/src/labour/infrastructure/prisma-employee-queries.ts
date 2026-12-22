@@ -24,10 +24,11 @@ import {
 import type { BloodGroup } from "../domain/employee";
 import { sortByName } from "../domain/grade";
 import { workingHours, type Weekday } from "../domain/wages";
+import { EXPERIENCE, experienceFromRows } from "./prisma-employee-repository";
 import { prismaLedger } from "./prisma-ledger";
 import { companyToday } from "./prisma-labour-queries";
 
-/** The Employee's Projects, oldest first (ADR CM-0033), Grade and Level. */
+/** Projects, oldest first (ADR CM-0033), Grade, Level and experience. */
 const WITH_RELATIONS = {
   projects: {
     select: { projectId: true },
@@ -35,6 +36,7 @@ const WITH_RELATIONS = {
   },
   grade: { select: { id: true, name: true, description: true } },
   gradeLevel: { select: { id: true, name: true } },
+  experience: EXPERIENCE,
 } as const satisfies Prisma.ConstructionLabourEmployeeInclude;
 
 type Row = Prisma.ConstructionLabourEmployeeGetPayload<{
@@ -244,6 +246,7 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
           emergencyContact: row.emergencyContact,
           qualification: row.qualification,
           experienceYears: row.experienceYears,
+          previousExperience: experienceFromRows(row.experience),
           specialisation: row.specialisation,
           wageType: row.wageType,
           wagePerDay: row.wagePerDay,

@@ -6,6 +6,8 @@
 >
 > **Since [ADR CM-0058](../adr/CM-0058-attendance-list-and-check-in-without-a-project.md) (2026-12-20):** that page opens on a list of who came when; choosing an Employee takes their attendance with a photo or by hand, and an Employee on no Project can be checked in with a photo too.
 
+> **Since [ADR CM-0068](../adr/CM-0068-previous-experience.md) (2026-12-22):** an Employee's form has an Experience card: the companies they worked for before joining, with dates (`employee_experience`), and the total those add up to.
+
 This module covers the workers on site who are not team members: **Labour** (individual daily- or monthly-wage workers employed directly and assigned to a project) and **Vendor labour** (headcount supplied by a labour-supply vendor, a gang or piece-rate contractor, paid per category per shift). It records who turned up each day, overtime, shifts, and paid leave, and turns that into wages owed. The payments themselves are recorded in module 07 (Labour payments, Vendor payments).
 
 It is separate from **HRMS attendance** (module 10), which is geo-fenced check-in/check-out for team members on the payroll. Labour are records, not app users; they never log in.

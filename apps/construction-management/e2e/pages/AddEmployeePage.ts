@@ -72,6 +72,30 @@ export class AddEmployeePage extends AppShellPage {
       await this.choose("Labour Category", input.category);
   }
 
+  public get addExperienceButton() {
+    return this.button("Add Experience");
+  }
+
+  /** One company of the Experience card, from 1. */
+  public experience(number: number) {
+    return this.page.getByRole("listitem", {
+      name: `Experience ${String(number)}`,
+      exact: true,
+    });
+  }
+
+  public async fillExperience(
+    number: number,
+    input: { company: string; from: string; to: string },
+  ) {
+    const row = this.experience(number);
+    await row
+      .getByRole("textbox", { name: "Company name" })
+      .fill(input.company);
+    await row.getByLabel("Start date").fill(input.from);
+    await row.getByLabel("End date").fill(input.to);
+  }
+
   /** Turns "Can sign in" on and types their first password. */
   public async signIn(password: string) {
     await this.canSignInSwitch.click();

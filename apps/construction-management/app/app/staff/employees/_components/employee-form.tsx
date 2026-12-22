@@ -65,10 +65,12 @@ import {
   employeeErrorFields,
   employeeFormDefaults,
   employeeFormSchema,
+  experienceErrorField,
   type EmployeeField,
   type EmployeeFormMode,
   type EmployeeFormValues,
 } from "./employee-form-schema";
+import { ExperienceSection } from "./experience-section";
 import { LabourCategorySheet } from "./labour-category-sheet";
 import { ReportsToPicker } from "./reports-to-picker";
 import {
@@ -113,7 +115,6 @@ type TextName =
   | "uanNumber"
   | "esicNumber"
   | "qualification"
-  | "experienceYears"
   | "specialisation"
   | "accountHolder"
   | "accountNumber"
@@ -457,11 +458,11 @@ function RoleAssignmentCard({
 
 /**
  * Add and Edit Employee (ADR CM-0055 §1): Photo, Basic, Role assignment,
- * Details, Work, Wage, Bank and Sign-in, in that order. Amounts are typed
- * in rupees and sent as paise. Projects are not set here: an Employee is
- * put on a Project from the Project's Teams, and moved between Projects
- * with Transfer. Add starts with the photo (`photo`); Edit shows Photo &
- * documents above the form.
+ * Details, Experience, Work, Wage, Bank and Sign-in, in that order. Amounts
+ * are typed in rupees and sent as paise. Projects are not set here: an
+ * Employee is put on a Project from the Project's Teams, and moved between
+ * Projects with Transfer. Add starts with the photo (`photo`); Edit shows
+ * Photo & documents above the form.
  */
 export function EmployeeForm({
   employee,
@@ -542,10 +543,10 @@ export function EmployeeForm({
       const next = await onSave(values);
       if (next !== "stay") router.push(next);
     } catch (error) {
-      const { field, message } = fieldForCode<EmployeeField>(
-        error,
-        employeeErrorFields(values),
-      );
+      const { field, message } = fieldForCode<EmployeeField>(error, {
+        ...employeeErrorFields(values),
+        ...experienceErrorField(error),
+      });
       if (field == null) form.setError("root", { message });
       else form.setError(field, { message }, { shouldFocus: true });
     }
@@ -717,6 +718,8 @@ export function EmployeeForm({
         </div>
       </FormSection>
 
+      <ExperienceSection form={form} readOnly={readOnly} />
+
       <FormSection title="Work">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -728,20 +731,10 @@ export function EmployeeForm({
           />
           <TextField
             form={form}
-            id="employee-experience"
-            label="Experience (years)"
-            name="experienceYears"
-            inputMode="numeric"
-            placeholder="0"
-            hint="Whole years in the trade before joining."
-          />
-          <TextField
-            form={form}
             id="employee-specialisation"
             label="Specialisation"
             name="specialisation"
             placeholder="Civil, steel / PEB, MEP"
-            className="space-y-1.5 sm:col-span-2"
           />
           <ChoiceField
             form={form}

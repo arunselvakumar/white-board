@@ -41,6 +41,11 @@ const XLSX =
 const VALID_AADHAAR = "234123412346";
 
 type Employee = {
+  previousExperience: {
+    companyName: string;
+    startDate: string;
+    endDate: string;
+  }[];
   id: string;
   name: string;
   employeeCode: string | null;
@@ -417,6 +422,87 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     const stale = await update(company.cookie, labour, { name: "Old copy" });
     expect(stale.status).toBe(StatusCodes.CONFLICT);
     expect(await codeOf(stale)).toBe("EMPLOYEE_CHANGED");
+  });
+
+  it("keeps Previous Experience, with the total from its dates (ADR CM-0068)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const balaji = {
+      companyName: "Sri Balaji Constructions",
+      startDate: "2018-01-01",
+      endDate: "2020-12-31",
+    };
+    const kcp = {
+      companyName: "KCP Infra",
+      startDate: "2021-02-01",
+      endDate: "2026-08-31",
+    };
+    const labour = await created(
+      company.cookie,
+      labourBody(tower, {
+        experienceYears: 2,
+        previousExperience: [balaji, kcp],
+      }),
+    );
+    expect(labour).toMatchObject({
+      experienceYears: null,
+      previousExperience: [kcp, balaji],
+      totalExperienceMonths: 36 + 67,
+    });
+
+    // Left out, they stay.
+    const renamed = await json<Employee>(
+      await update(company.cookie, labour, { name: "Dhuresh P" }),
+    );
+    expect(renamed.previousExperience).toEqual([kcp, balaji]);
+
+    const refused = await update(company.cookie, renamed, {
+      previousExperience: [balaji, { ...kcp, endDate: "2026-09-02" }],
+    });
+    expect(refused.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await refused.json()).toMatchObject({
+      code: "EXPERIENCE_AFTER_JOINING",
+      details: {
+        field: "previousExperience",
+        row: { index: 1, field: "endDate" },
+      },
+    });
+
+    const one = await json<Employee>(
+      await update(company.cookie, renamed, { previousExperience: [balaji] }),
+    );
+    expect(one).toMatchObject({
+      previousExperience: [balaji],
+      totalExperienceMonths: 36,
+    });
+    const register = (
+      await workbookOf(
+        await exportLabours(
+          jsonRequest(`${BASE}/export?projectId=${tower}`, company.cookie),
+        ),
+      )
+    ).worksheets[0];
+    const header = register?.getRow(1).values as unknown[];
+    expect(
+      register?.getRow(2).getCell(header.indexOf("Experience (Years)")).value,
+    ).toBe(3);
+
+    const typed = await json<Employee>(
+      await update(company.cookie, one, {
+        previousExperience: [],
+        experienceYears: 4,
+      }),
+    );
+    expect(typed).toMatchObject({
+      experienceYears: 4,
+      previousExperience: [],
+      totalExperienceMonths: 48,
+    });
+    expect(
+      await prisma.constructionLabourEmployeeExperience.count({
+        where: { employeeId: labour.id },
+      }),
+    ).toBe(0);
   });
 
   it("switches wage type and clears the other wage", async () => {

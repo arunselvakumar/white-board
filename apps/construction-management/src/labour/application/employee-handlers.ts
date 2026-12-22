@@ -60,9 +60,9 @@ export type CreateEmployeeInput = EmployeeDetailsInput & {
  * never sees them, and screens hold only masks); `null` removes them.
  * Working hours left out or `null` keep theirs. A Grade or Level left out
  * keeps its own, but a new Grade without a Level clears the Level (ADR
- * CM-0056). Projects left out keep
- * theirs; the ones ticked or unticked are on or off from today (ADR
- * CM-0033).
+ * CM-0056). Previous Experience left out keeps its companies (ADR
+ * CM-0068). Projects left out keep theirs; the ones ticked or unticked are
+ * on or off from today (ADR CM-0033).
  */
 export type UpdateEmployeeInput = Omit<
   EmployeeDetailsInput,
@@ -542,6 +542,10 @@ export class EmployeeHandlers {
             : patch.workingHoursPerDay,
         aadhaar: kept("aadhaar", patch.aadhaar),
         pan: kept("pan", patch.pan),
+        previousExperience:
+          patch.previousExperience === undefined
+            ? current.previousExperience
+            : patch.previousExperience,
         bankAccountHolder: kept("bankAccountHolder", patch.bankAccountHolder),
         bankAccountNumber: kept("bankAccountNumber", patch.bankAccountNumber),
         bankIfsc: kept("bankIfsc", patch.bankIfsc),

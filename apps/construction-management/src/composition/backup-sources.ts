@@ -1573,6 +1573,11 @@ const SPECS: Record<string, EntitySpec> = {
     col("gender", "Gender", "t.gender::text", "enum"),
     col("joiningDate", "Joining Date", "t.joining_date", "date"),
     col(
+      "previousExperience",
+      "Previous Experience",
+      `(SELECT string_agg(x.company_name || ' (' || x.start_date || ' to ' || x.end_date || ')', '; ' ORDER BY x.end_date DESC, x.start_date DESC) FROM ${LB}.employee_experience x WHERE x.employee_id = t.id)`,
+    ),
+    col(
       "labourCategory",
       "Labour Category",
       nameIn(`${MS}.labour_categories`, "t.labour_category_id"),

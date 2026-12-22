@@ -5,6 +5,7 @@ import { createEmployee, todayInIndia } from "../api/labour";
 import { createProject } from "../api/projects";
 import { unique } from "../api/session";
 import { employeesPageTest } from "../helpers/employeesPageTest";
+import { AddEmployeePage } from "../pages/AddEmployeePage";
 import { EmployeeAttendancePage } from "../pages/EmployeeAttendancePage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 
@@ -34,6 +35,56 @@ employeesPageTest.describe("Employee records", () => {
       await employeesPage.rowAction(employee.name, "Transfer history");
       await expect(employeesPage.dialog).toContainText(project.name);
       await expect(employeesPage.dialog).toContainText(other.name);
+    },
+  );
+
+  employeesPageTest(
+    "should total the experience and keep it on Edit, when the Owner adds an Employee with previous companies",
+    async ({ employeesPage, page }) => {
+      const name = unique("Karthik M");
+      const form = new AddEmployeePage(page);
+      await form.goto();
+      await form.fill({
+        name,
+        wagePerDay: "900",
+        joiningDate: todayInIndia(-1),
+      });
+      await form.addExperienceButton.click();
+      await form.fillExperience(1, {
+        company: "Sri Balaji Constructions",
+        from: "2018-01-01",
+        to: "2020-12-31",
+      });
+      await form.addExperienceButton.click();
+      await form.fillExperience(2, {
+        company: "KCP Infra",
+        from: "2021-02-01",
+        to: "2021-01-01",
+      });
+      await form.saveButton.click();
+      await expect(form.experience(2)).toContainText(
+        "The end date must be on or after the start date",
+      );
+      await form.experience(2).getByLabel("End date").fill("2022-03-31");
+      await expect(form.main).toContainText(
+        "Total experience: 4 years 2 months",
+      );
+      await form.saveButton.click();
+
+      await expect(employeesPage.row(name)).toBeVisible();
+      await employeesPage.row(name).getByRole("link", { name }).click();
+      // Latest first.
+      await expect(
+        form.experience(1).getByRole("textbox", { name: "Company name" }),
+      ).toHaveValue("KCP Infra");
+      await form.button("Remove Experience 1").click();
+      await expect(form.experience(2)).toHaveCount(0);
+      await expect(form.main).toContainText("Total experience: 3 years");
+      await form.saveButton.click();
+
+      await employeesPage.row(name).getByRole("link", { name }).click();
+      await expect(form.experience(1)).toContainText("3 years");
+      await expect(form.experience(2)).toHaveCount(0);
     },
   );
 

@@ -217,6 +217,20 @@ describe("employeeDetails", () => {
     expect(
       codeOf(() => employeeDetails({ ...BASE, experienceYears: 61 })),
     ).toBe("EXPERIENCE_INVALID");
+    const withCompany = employeeDetails({
+      ...BASE,
+      experienceYears: 6,
+      previousExperience: [
+        {
+          companyName: "Sri Balaji",
+          startDate: "2020-01-01",
+          endDate: "2022-12-31",
+        },
+      ],
+    });
+    // The companies' dates replace the years typed (ADR CM-0068).
+    expect(withCompany.experienceYears).toBeNull();
+    expect(withCompany.previousExperience).toHaveLength(1);
     expect(
       codeOf(() => employeeDetails({ ...BASE, bankAccountNumber: "12-3" })),
     ).toBe("ACCOUNT_NUMBER_INVALID");
