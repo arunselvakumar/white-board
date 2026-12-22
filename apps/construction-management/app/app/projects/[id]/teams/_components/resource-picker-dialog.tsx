@@ -22,10 +22,12 @@ import {
   InputGroupInput,
 } from "@repo/ui/components/input-group";
 
+import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { fieldForCode } from "@/lib/server-errors";
 import { QueryHttpError } from "@/src/queries/http";
 import {
+  MAX_TEAM_SELECTION,
   projectResourcesQuery,
   resourceOptionsQuery,
   useSetProjectResources,
@@ -73,6 +75,7 @@ function PickerBody({
     () => new Set(assigned.map((item) => item.id)),
   );
   const [error, setError] = useState<string | undefined>();
+  const tooMany = chosen.size - MAX_TEAM_SELECTION;
 
   // Active parties, plus inactive ones already on the Project: they may stay.
   const choices = useMemo(() => {
@@ -145,6 +148,7 @@ function PickerBody({
           listed={visible}
           chosen={chosen}
           isPartial={search.trim() !== ""}
+          disabled={save.isPending}
           onToggle={(checked) => {
             toggle(visible, checked);
           }}
@@ -164,6 +168,7 @@ function PickerBody({
                   <Checkbox
                     id={id}
                     checked={chosen.has(item.id)}
+                    disabled={save.isPending}
                     onCheckedChange={(checked) => {
                       toggle([item], checked);
                     }}
@@ -193,6 +198,13 @@ function PickerBody({
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {chosen.size} selected
       </p>
+      <FieldError
+        message={
+          tooMany > 0
+            ? `A Project takes at most ${String(MAX_TEAM_SELECTION)} ${section.title}. Untick ${String(tooMany)} to continue.`
+            : undefined
+        }
+      />
       <FormAlert message={error} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
@@ -203,6 +215,7 @@ function PickerBody({
           disabled={save.isPending}
           onClick={() => {
             setError(undefined);
+            if (tooMany > 0) return;
             save.mutate(
               {
                 section: section.key,

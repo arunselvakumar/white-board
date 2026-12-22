@@ -29,6 +29,7 @@ import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { fieldForCode } from "@/lib/server-errors";
 import {
+  MAX_TEAM_SELECTION,
   projectEmployeeOptionsQuery,
   useAddProjectEmployees,
   type ProjectEmployeeOption,
@@ -58,12 +59,15 @@ function Choices({
   tab,
   search,
   chosen,
+  disabled,
   onToggle,
 }: {
   projectId: string;
   tab: RoleTab;
   search: string;
   chosen: ReadonlyMap<string, ProjectEmployeeOption>;
+  /** While an Add is saving: a tick then would be lost. */
+  disabled: boolean;
   onToggle: (items: readonly ProjectEmployeeOption[], checked: boolean) => void;
 }) {
   const id = useId();
@@ -77,6 +81,7 @@ function Choices({
           listed={data.items}
           chosen={chosen}
           isPartial={search.trim() !== "" || data.hasMore}
+          disabled={disabled}
           onToggle={(checked) => {
             onToggle(data.items, checked);
           }}
@@ -97,6 +102,7 @@ function Choices({
                   <Checkbox
                     id={itemId}
                     checked={chosen.has(item.id)}
+                    disabled={disabled}
                     onCheckedChange={(checked) => {
                       onToggle([item], checked);
                     }}
@@ -170,6 +176,7 @@ export function AddEmployeesDialog({
     defaultValues: { from: today, remark: "" },
   });
   const errors = form.formState.errors;
+  const tooMany = chosen.size - MAX_TEAM_SELECTION;
 
   const close = () => {
     form.reset({ from: today, remark: "" });
@@ -185,6 +192,7 @@ export function AddEmployeesDialog({
       setPickError("Tick at least one Employee.");
       return;
     }
+    if (tooMany > 0) return;
     try {
       await add.mutateAsync({
         employeeIds: [...chosen.keys()],
@@ -244,6 +252,7 @@ export function AddEmployeesDialog({
                   tab={tab}
                   search={deferredSearch}
                   chosen={chosen}
+                  disabled={add.isPending}
                   onToggle={(items, checked) => {
                     setPickError(undefined);
                     setChosen((was) => {
@@ -261,7 +270,13 @@ export function AddEmployeesDialog({
             <p className="text-muted-foreground text-sm" aria-live="polite">
               {chosen.size} selected
             </p>
-            <FieldError message={pickError} />
+            <FieldError
+              message={
+                tooMany > 0
+                  ? `Add at most ${String(MAX_TEAM_SELECTION)} Employees at a time. Untick ${String(tooMany)} to continue.`
+                  : pickError
+              }
+            />
           </fieldset>
           <div className="grid min-w-0 gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1.5">

@@ -200,6 +200,73 @@ resourcesPageTest.describe("Project Teams", () => {
   );
 
   resourcesPageTest(
+    "should hold an Add to 500 and lock the list while it saves, when the Owner ticks more Employees than that",
+    async ({ resourcesPage, page }) => {
+      // Creating 501 Employees would take minutes, so the lists are made up.
+      const option = (name: string) => ({
+        id: crypto.randomUUID(),
+        name,
+        employeeCode: null,
+        role: { id: crypto.randomUUID(), name: "Labour" },
+        additionalRoles: [],
+        labourCategory: null,
+        joiningDate: "2026-01-01",
+      });
+      const first = Array.from({ length: 500 }, (_, index) =>
+        option(`Worker ${String(index + 1).padStart(3, "0")}`),
+      );
+      const last = option("Zoya Khan");
+      await page.route(/\/resources\/employees\/options\?/, (route) => {
+        const searching = new URL(route.request().url()).searchParams.has(
+          "search",
+        );
+        return route.fulfill({
+          json: searching
+            ? { items: [last], hasMore: false }
+            : { items: first, hasMore: true },
+        });
+      });
+      let adds = 0;
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      await page.route(/\/resources\/employees$/, async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        adds += 1;
+        await answered;
+        return route.abort();
+      });
+      const { dialog } = resourcesPage;
+      const selectAll = dialog.getByRole("checkbox", { name: /^Select all/ });
+      const worker = dialog.getByRole("checkbox", { name: "Worker 001" });
+
+      await resourcesPage.goto();
+      await resourcesPage.button("Add Employees").click();
+      await dialog.getByRole("searchbox").fill("Zoya");
+      await dialog.getByRole("checkbox", { name: "Zoya Khan" }).check();
+      await dialog.getByRole("searchbox").fill("");
+      await expect(worker).toBeVisible();
+      await selectAll.check();
+      await expect(dialog).toContainText("501 selected");
+      await expect(dialog).toContainText("Untick 1 to continue");
+      await dialog.getByRole("button", { name: "Add 501 Employees" }).click();
+      await expect(dialog).toContainText("501 selected");
+      expect(adds).toBe(0);
+
+      await worker.uncheck();
+      await expect(dialog).not.toContainText("Untick 1 to continue");
+      await dialog.getByRole("button", { name: "Add 500 Employees" }).click();
+      await expect(selectAll).toBeDisabled();
+      await expect(worker).toBeDisabled();
+      answer();
+      await expect(selectAll).toBeEnabled();
+      await expect(dialog).toContainText("500 selected");
+      expect(adds).toBe(1);
+    },
+  );
+
+  resourcesPageTest(
     "should show an Employee with their Role in both Activity feeds, when the Owner adds them on the Project's Teams",
     { tag: ["@pr"] },
     async ({ resourcesPage, project, owner, page }) => {

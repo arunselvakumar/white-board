@@ -8,6 +8,7 @@ export function SelectAllRow({
   listed,
   chosen,
   isPartial,
+  disabled,
   onToggle,
 }: {
   /** The rows listed now; none, and there is nothing to select. */
@@ -15,6 +16,7 @@ export function SelectAllRow({
   chosen: { has: (id: string) => boolean };
   /** A search or a limit leaves some rows out. */
   isPartial: boolean;
+  disabled: boolean;
   onToggle: (checked: boolean) => void;
 }) {
   const id = useId();
@@ -29,6 +31,7 @@ export function SelectAllRow({
       <Checkbox
         id={id}
         checked={allChosen}
+        disabled={disabled}
         indeterminate={chosenHere > 0 && !allChosen}
         onCheckedChange={onToggle}
       />
