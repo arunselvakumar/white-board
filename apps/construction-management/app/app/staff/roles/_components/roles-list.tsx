@@ -1,14 +1,24 @@
 "use client";
 
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  usePrefetchQuery,
+  useQuery,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import {
   MagnifyingGlassIcon,
   ShieldCheckIcon,
 } from "@phosphor-icons/react/ssr";
-import { Building2, MoreHorizontal, Plus, Search } from "lucide-react";
+import {
+  ChevronRight,
+  MoreHorizontal,
+  Plus,
+  RefreshCw,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -20,6 +30,11 @@ import {
 } from "@repo/ui/components/alert-dialog";
 import { Badge } from "@repo/ui/components/badge";
 import { Button, buttonVariants } from "@repo/ui/components/button";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@repo/ui/components/collapsible";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,26 +48,35 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@repo/ui/components/input-group";
+import { cn } from "@repo/ui/lib/utils";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FormAlert } from "@/components/auth/form-alert";
-import { MasterListPageSkeleton } from "@/app/app/_components/masters/masters-skeletons";
+import { groupRoles, type RoleGroup } from "@/lib/role-groups";
 import { fieldForCode } from "@/lib/server-errors";
 import {
-  ROLES_PATH,
+  addRolePath,
   duplicateRolePath,
   employeeCount,
+  roleCount,
   rolePath,
 } from "@/lib/staff-nav";
-import { QueryHttpError } from "@/src/queries/http";
+import { departmentsQuery } from "@/src/queries/departments";
+import { QueryHttpError, isPermissionDenied } from "@/src/queries/http";
 import { rolesQuery, useDeleteRole, type Role } from "@/src/queries/roles";
 
+import {
+  NO_DEPARTMENT_KEY,
+  setDepartmentOpen,
+  setOpenDepartments,
+  takeScrollTo,
+  useRolesView,
+} from "./open-departments";
 import type { RoleActions } from "./role-actions";
+import { RolesListSkeleton } from "./roles-list-skeleton";
 
 export const ROLES_META =
   "A Role is what its Employees may do when they sign in. Editing a Role changes access for everyone on it.";
-
-const byName = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 
 /** Why a Role cannot be deleted yet, or null when it can. */
 function deleteBlockedReason(role: Role): string | null {
@@ -73,7 +97,7 @@ function inUseOf(error: unknown): number | null {
 
 function AddRoleLink() {
   return (
-    <Link href={`${ROLES_PATH}/new`} className={buttonVariants()}>
+    <Link href={addRolePath(null)} className={buttonVariants()}>
       <Plus aria-hidden="true" />
       Add Role
     </Link>
@@ -82,17 +106,25 @@ function AddRoleLink() {
 
 function RoleRow({
   role,
+  added,
   actions,
   onDelete,
 }: {
   role: Role;
+  /** Added just now: marked New. */
+  added: boolean;
   actions: RoleActions;
   onDelete: () => void;
 }) {
   const router = useRouter();
   const blocked = deleteBlockedReason(role);
+  const row = useRef<HTMLLIElement>(null);
+  useEffect(() => {
+    if (takeScrollTo(role.id))
+      row.current?.scrollIntoView({ block: "nearest" });
+  }, [role.id]);
   return (
-    <li className="flex items-center gap-3 px-4 py-3">
+    <li ref={row} className="flex scroll-my-6 items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <Link
@@ -106,13 +138,7 @@ function RoleRow({
           ) : role.isSeed ? (
             <Badge variant="secondary">Default</Badge>
           ) : null}
-          {role.department != null ? (
-            <Badge variant="outline">
-              <Building2 aria-hidden="true" />
-              <span className="sr-only">Department: </span>
-              {role.department.name}
-            </Badge>
-          ) : null}
+          {added ? <Badge>New</Badge> : null}
         </div>
         {role.description != null && role.description !== "" ? (
           <p className="text-muted-foreground line-clamp-2 text-sm">
@@ -183,17 +209,125 @@ function RoleRow({
   );
 }
 
-/** Role Management (ADR CM-0030): the Company's Roles. */
+/** One Department, or No department: a row that opens onto its Roles. */
+function DepartmentSection({
+  group,
+  open,
+  onOpenChange,
+  addedRoleId,
+  actions,
+  onDelete,
+}: {
+  group: RoleGroup<Role>;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  addedRoleId: string | null;
+  actions: RoleActions;
+  onDelete: (role: Role) => void;
+}) {
+  const id = useId();
+  const { department, roles } = group;
+  const name = department?.name ?? "No department";
+  return (
+    <section
+      aria-labelledby={`${id}-name`}
+      className="bg-card overflow-hidden rounded-xl border"
+    >
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <div className="flex items-center gap-2 p-2 sm:pr-3">
+          <h2 className="min-w-0 flex-1">
+            <CollapsibleTrigger
+              aria-labelledby={`${id}-name ${id}-count`}
+              aria-describedby={open ? undefined : `${id}-preview`}
+              render={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-auto min-h-12 w-full justify-start gap-3 px-2 py-1.5 text-left font-normal not-hover:aria-expanded:bg-transparent [&[data-panel-open]>svg]:rotate-90"
+                />
+              }
+            >
+              <ChevronRight
+                aria-hidden="true"
+                className="transition-transform"
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-baseline gap-x-2 whitespace-normal">
+                  <span id={`${id}-name`} className="text-base font-semibold">
+                    {name}
+                  </span>
+                  <span
+                    id={`${id}-count`}
+                    className="text-muted-foreground text-sm"
+                  >
+                    {roleCount(roles.length)}
+                  </span>
+                </span>
+                {open ? null : (
+                  <span
+                    id={`${id}-preview`}
+                    className="text-muted-foreground block truncate text-sm"
+                  >
+                    {roles.length === 0
+                      ? "No Roles yet"
+                      : roles.map((role) => role.name).join(", ")}
+                  </span>
+                )}
+              </span>
+            </CollapsibleTrigger>
+          </h2>
+          {actions.create ? (
+            <Link
+              href={addRolePath(department?.id ?? null)}
+              aria-label={
+                department == null
+                  ? "Add Role under no department"
+                  : `Add Role under ${name}`
+              }
+              className={cn(
+                buttonVariants({ variant: "outline", size: "sm" }),
+                "max-sm:size-10 max-sm:px-0",
+              )}
+            >
+              <Plus aria-hidden="true" />
+              <span className="max-sm:hidden">Add Role</span>
+            </Link>
+          ) : null}
+        </div>
+        <CollapsibleContent>
+          {roles.length === 0 ? (
+            <p className="text-muted-foreground border-t px-4 py-5 text-sm">
+              No Roles under {name} yet.
+            </p>
+          ) : (
+            <ul aria-label={`${name} Roles`} className="divide-y border-t">
+              {roles.map((role) => (
+                <RoleRow
+                  key={role.id}
+                  role={role}
+                  added={role.id === addedRoleId}
+                  actions={actions}
+                  onDelete={() => {
+                    onDelete(role);
+                  }}
+                />
+              ))}
+            </ul>
+          )}
+        </CollapsibleContent>
+      </Collapsible>
+    </section>
+  );
+}
+
+/** Role Management (ADR CM-0030): the Company's Roles, by Department (ADR CM-0069). */
 export function RolesList({ actions }: { actions: RoleActions }) {
   return (
     <Suspense
       fallback={
-        <MasterListPageSkeleton
-          back={null}
-          title="Role Management"
+        <RolesListSkeleton
           meta={ROLES_META}
           actions={actions.create ? <AddRoleLink /> : undefined}
-          details
         />
       }
     >
@@ -203,25 +337,30 @@ export function RolesList({ actions }: { actions: RoleActions }) {
 }
 
 function RolesListContent({ actions }: { actions: RoleActions }) {
+  usePrefetchQuery(departmentsQuery);
   const { data } = useSuspenseQuery(rolesQuery);
+  const departments = useQuery(departmentsQuery);
+  const view = useRolesView();
   const remove = useDeleteRole();
   const [query, setQuery] = useState("");
   const [pendingDelete, setPendingDelete] = useState<Role | null>(null);
   const [deleteError, setDeleteError] = useState<string | undefined>();
 
-  const items = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return data
-      .filter(
-        (item) =>
-          item.name.toLowerCase().includes(needle) ||
-          (item.description ?? "").toLowerCase().includes(needle) ||
-          (item.department?.name ?? "").toLowerCase().includes(needle),
-      )
-      .sort((a, b) => byName.compare(a.name, b.name));
-  }, [data, query]);
+  const groups = useMemo(
+    () => groupRoles(data, departments.data?.items ?? [], query),
+    [data, departments.data, query],
+  );
+  const searching = query.trim() !== "";
+  const keys = groups.map((group) => group.department?.id ?? NO_DEPARTMENT_KEY);
+  const allOpen = keys.every((key) => view.open.has(key));
 
   const addLink = actions.create ? <AddRoleLink /> : null;
+
+  // Once a read has failed, the Roles show while it is tried again.
+  if (departments.isPending && departments.failureCount === 0)
+    return (
+      <RolesListSkeleton meta={ROLES_META} actions={addLink ?? undefined} />
+    );
 
   return (
     <div className="w-full p-6">
@@ -242,21 +381,58 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
           />
         ) : (
           <div className="space-y-3">
-            <InputGroup className="sm:max-w-xs">
-              <InputGroupAddon>
-                <Search aria-hidden="true" />
-              </InputGroupAddon>
-              <InputGroupInput
-                type="search"
-                aria-label="Search Roles"
-                placeholder="Search Roles"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                }}
-              />
-            </InputGroup>
-            {items.length === 0 ? (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <InputGroup className="sm:max-w-xs">
+                <InputGroupAddon>
+                  <Search aria-hidden="true" />
+                </InputGroupAddon>
+                <InputGroupInput
+                  type="search"
+                  aria-label="Search Roles"
+                  placeholder="Search Roles"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                  }}
+                />
+              </InputGroup>
+              {searching ? null : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setOpenDepartments(allOpen ? [] : keys);
+                  }}
+                >
+                  {allOpen ? "Collapse all" : "Expand all"}
+                </Button>
+              )}
+            </div>
+            {/* A Role that may not read Departments still sees those its Roles are under. */}
+            {departments.isError && !isPermissionDenied(departments.error) ? (
+              <div
+                role="alert"
+                className="text-destructive flex flex-wrap items-center gap-x-2 text-sm"
+              >
+                Your departments did not load, so ones without Roles are not
+                listed.
+                <Button
+                  type="button"
+                  variant="link"
+                  size="xs"
+                  className="h-auto px-0"
+                  disabled={departments.isFetching}
+                  onClick={() => {
+                    void departments.refetch();
+                  }}
+                >
+                  <RefreshCw aria-hidden />
+                  {departments.isFetching ? "Retrying…" : "Retry"}
+                </Button>
+              </div>
+            ) : null}
+            {groups.length === 0 ? (
               <EmptyState
                 icon={MagnifyingGlassIcon}
                 tone="neutral"
@@ -264,22 +440,25 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
                 className="bg-card text-muted-foreground rounded-xl border border-dashed p-6 text-center text-sm"
               />
             ) : (
-              <ul
-                aria-label="Roles"
-                className="bg-card divide-y rounded-xl border"
-              >
-                {items.map((item) => (
-                  <RoleRow
-                    key={item.id}
-                    role={item}
+              groups.map((group) => {
+                const key = group.department?.id ?? NO_DEPARTMENT_KEY;
+                return (
+                  <DepartmentSection
+                    key={key}
+                    group={group}
+                    open={searching || view.open.has(key)}
+                    onOpenChange={(open) => {
+                      if (!searching) setDepartmentOpen(key, open);
+                    }}
+                    addedRoleId={view.addedRoleId}
                     actions={actions}
-                    onDelete={() => {
+                    onDelete={(role) => {
                       setDeleteError(undefined);
-                      setPendingDelete(item);
+                      setPendingDelete(role);
                     }}
                   />
-                ))}
-              </ul>
+                );
+              })
             )}
           </div>
         )}

@@ -6,7 +6,12 @@ import { RefreshCw, TriangleAlert, Users } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
-import { Controller, useForm, type UseFormReturn } from "react-hook-form";
+import {
+  Controller,
+  useForm,
+  useWatch,
+  type UseFormReturn,
+} from "react-hook-form";
 import { z } from "zod";
 import {
   Alert,
@@ -42,6 +47,9 @@ import {
   type RoleInput,
 } from "@/src/queries/roles";
 import type { PermissionGrants } from "@/src/shared-kernel/access";
+
+import { RoleFormSkeleton } from "../[id]/_components/roles-skeletons";
+import { showSavedRole } from "./open-departments";
 
 const NAME_MAX = 100;
 
@@ -114,10 +122,13 @@ function inputOf(values: Values): RoleInput {
 function DepartmentField({
   form,
   current,
+  prefilled,
   readOnly,
 }: {
   form: UseFormReturn<Values>;
   current: Role["department"];
+  /** `current` came from the Department Add Role was clicked on. */
+  prefilled: boolean;
   readOnly: boolean;
 }) {
   const query = useQuery(departmentsQuery);
@@ -127,6 +138,7 @@ function DepartmentField({
     ...departments.map((item) => ({ value: item.id, label: item.name })),
   ];
   const error = form.formState.errors.departmentId?.message;
+  const chosen = useWatch({ control: form.control, name: "departmentId" });
   return (
     <div className="space-y-1.5">
       <Label htmlFor="role-department">Department</Label>
@@ -166,7 +178,9 @@ function DepartmentField({
         )}
       />
       <p id="role-department-hint" className="text-muted-foreground text-xs">
-        Optional. The Department this Role belongs to.
+        {prefilled && chosen === current?.id
+          ? `Filled in because you added this Role from ${current.name}. You can change it.`
+          : "Optional. The Department this Role belongs to."}
       </p>
       {query.isError ? (
         <div
@@ -198,6 +212,7 @@ function DepartmentField({
 function RoleForm({
   role,
   department,
+  departmentPrefilled = false,
   readOnly,
   onSave,
   saving,
@@ -207,8 +222,9 @@ function RoleForm({
   role: Role | null;
   /** The Department the form starts on, offered before the list loads. */
   department: Role["department"];
+  departmentPrefilled?: boolean;
   readOnly: boolean;
-  onSave: (input: RoleInput) => Promise<unknown>;
+  onSave: (input: RoleInput) => Promise<void>;
   saving: boolean;
   /** Above the actions: the stale-version notice on Edit. */
   banner?: ReactNode;
@@ -270,6 +286,7 @@ function RoleForm({
           <DepartmentField
             form={form}
             current={department}
+            prefilled={departmentPrefilled}
             readOnly={readOnly}
           />
           <div className="space-y-1.5">
@@ -362,13 +379,40 @@ function FormPage({
   );
 }
 
+const NEW_ROLE_META =
+  "Give it to Employees on Add Employee or an Employee's page.";
+
 /** Add Role (ADR CM-0030). */
 export function NewRoleScreen() {
   return (
     <AddRoleForm
       values={valuesOf(null)}
       department={null}
-      meta="Give it to Employees on Add Employee or an Employee's page."
+      meta={NEW_ROLE_META}
+    />
+  );
+}
+
+/**
+ * Add Role from a Department on Role Management: that Department is filled
+ * in (ADR CM-0069). One that is gone, or a list that fails, starts the form
+ * with no Department.
+ */
+export function NewDepartmentRoleScreen({
+  departmentId,
+}: {
+  departmentId: string;
+}) {
+  const query = useQuery(departmentsQuery);
+  if (query.isPending) return <RoleFormSkeleton />;
+  const department =
+    query.data?.items.find((item) => item.id === departmentId) ?? null;
+  return (
+    <AddRoleForm
+      values={{ ...valuesOf(null), departmentId: department?.id ?? "" }}
+      department={department}
+      departmentPrefilled
+      meta={NEW_ROLE_META}
     />
   );
 }
@@ -391,10 +435,12 @@ export function DuplicateRoleScreen({ fromId }: { fromId: string }) {
 function AddRoleForm({
   values,
   department,
+  departmentPrefilled,
   meta,
 }: {
   values: Values;
   department: Role["department"];
+  departmentPrefilled?: boolean;
   meta: string;
 }) {
   const create = useCreateRole();
@@ -408,9 +454,12 @@ function AddRoleForm({
         form={form}
         role={null}
         department={department}
+        departmentPrefilled={departmentPrefilled}
         readOnly={false}
         saving={create.isPending}
-        onSave={(input) => create.mutateAsync(input)}
+        onSave={async (input) => {
+          showSavedRole(await create.mutateAsync(input), true);
+        }}
       />
     </FormPage>
   );
@@ -467,10 +516,11 @@ export function EditRoleScreen({
         saving={update.isPending}
         onSave={async (input) => {
           try {
-            return await update.mutateAsync({
+            const saved = await update.mutateAsync({
               ...input,
               updatedAt: data.updatedAt,
             });
+            showSavedRole(saved, false);
           } catch (error) {
             if (error instanceof QueryHttpError && error.code === "STALE_ROLE")
               setStale(true);
