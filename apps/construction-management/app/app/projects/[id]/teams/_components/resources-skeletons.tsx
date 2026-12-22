@@ -24,3 +24,24 @@ export function ResourcePickerSkeleton({ label }: { label: string }) {
     </SkeletonGroup>
   );
 }
+
+/** A Role tab's list: its line and search box over the rows. */
+export function EmployeeRowsSkeleton({ label }: { label: string }) {
+  return (
+    <SkeletonGroup
+      label={`Loading ${label}`}
+      className="bg-card w-full space-y-4 rounded-xl border p-4 sm:p-6"
+    >
+      <SkeletonText width="min(26rem, 70%)" />
+      <Skeleton className="h-10 w-full rounded-md sm:max-w-sm" />
+      <ul className="bg-card divide-y rounded-lg border">
+        {WIDTHS.map((width, row) => (
+          <li key={row} className="px-4 py-3">
+            <SkeletonText width={`calc(${width} * 0.6)`} />
+            <SkeletonText size="xs" width={`calc(${width} * 0.8)`} />
+          </li>
+        ))}
+      </ul>
+    </SkeletonGroup>
+  );
+}

@@ -43,7 +43,8 @@ import type {
   EmployeeTransferRecord,
   ProjectEmployeeChoice,
   ProjectEmployeePage,
-  ProjectTeamSection,
+  ProjectTeam,
+  ProjectTeamFilter,
 } from "./employee-ports";
 
 export type CreateEmployeeInput = EmployeeDetailsInput & {
@@ -878,34 +879,31 @@ export class EmployeeHandlers {
   }
 
   /** A Project's Employees for its Resources, by name (ADR CM-0038 §2). */
-  onProject(filter: {
-    workspaceId: string;
-    projectId: string;
-    section?: ProjectTeamSection;
-    search?: string;
-    limit: number;
-    after?: NameCursor;
-    before?: NameCursor;
-  }): Promise<ProjectEmployeePage> {
+  onProject(
+    filter: ProjectTeamFilter & {
+      workspaceId: string;
+      projectId: string;
+      limit: number;
+      after?: NameCursor;
+      before?: NameCursor;
+    },
+  ): Promise<ProjectEmployeePage> {
     return this.queries.onProject(filter);
   }
 
-  countOnProject(
-    workspaceId: string,
-    projectId: string,
-    section?: ProjectTeamSection,
-  ): Promise<number> {
-    return this.queries.countOnProject(workspaceId, projectId, section);
+  /** How many Employees each tab of a Project's Teams holds (ADR CM-0067). */
+  teamOf(workspaceId: string, projectId: string): Promise<ProjectTeam> {
+    return this.queries.teamOf(workspaceId, projectId);
   }
 
   /** Active Employees not on the Project, for its Add Employees picker. */
-  addableToProject(input: {
-    workspaceId: string;
-    projectId: string;
-    section?: ProjectTeamSection;
-    search?: string;
-    limit: number;
-  }): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
+  addableToProject(
+    input: ProjectTeamFilter & {
+      workspaceId: string;
+      projectId: string;
+      limit: number;
+    },
+  ): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }> {
     return this.queries.addableToProject(input);
   }
 

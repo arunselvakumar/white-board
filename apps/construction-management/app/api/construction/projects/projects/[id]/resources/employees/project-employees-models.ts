@@ -1,19 +1,56 @@
 import { z } from "zod";
 
-import {
-  PROJECT_TEAM_SECTIONS,
-  type ProjectEmployeeChoice,
-  type ProjectEmployeeLine,
+import type {
+  ProjectEmployeeChoice,
+  ProjectEmployeeLine,
+  ProjectTeamFilter,
 } from "@/src/labour/application/employee-ports";
 
 const date = z.iso.date();
 
-const section = z
-  .enum(PROJECT_TEAM_SECTIONS)
-  .optional()
-  .describe(
-    "The Teams section (ADR CM-0063): `site_engineers`, Employees on the default Site Engineer Role, or `others`, everyone else. Left out: every Employee.",
-  );
+/** `role` for the Employees on no Role under Project and Execution. */
+const OTHER_ROLES = "other";
+
+/** Which Employees a Teams tab holds (ADR CM-0067). */
+const teamFilterFields = {
+  role: z
+    .union([z.uuid(), z.literal(OTHER_ROLES)])
+    .optional()
+    .describe(
+      "The Teams tab (ADR CM-0067): a Role's id, or `other` for Employees whose Role is not under the Project and Execution Department. Left out: every Employee.",
+    ),
+  labourCategoryId: z
+    .uuid()
+    .optional()
+    .describe("Only Employees in this Labour Category."),
+  search: z
+    .string()
+    .trim()
+    .max(100)
+    .optional()
+    .describe("Name, Employee Id, father's name or mobile."),
+};
+
+/** The query's Teams filter as the labour context takes it. */
+export function toProjectTeamFilter(model: {
+  role?: string | undefined;
+  labourCategoryId?: string | undefined;
+  search?: string | undefined;
+}): ProjectTeamFilter {
+  return {
+    ...(model.role == null
+      ? {}
+      : model.role === OTHER_ROLES
+        ? { otherRoles: true }
+        : { roleId: model.role }),
+    ...(model.labourCategoryId == null
+      ? {}
+      : { labourCategoryId: model.labourCategoryId }),
+    ...(model.search == null || model.search === ""
+      ? {}
+      : { search: model.search }),
+  };
+}
 
 export const ConstructionProjectsProjectEmployeeParamsModel = z.object({
   id: z.uuid(),
@@ -48,13 +85,7 @@ export const ListConstructionProjectsProjectEmployeesRequestModel = z
     limit: z.coerce.number().int().min(1).max(100).optional().default(50),
     after: z.string().min(1).optional(),
     before: z.string().min(1).optional(),
-    section,
-    search: z
-      .string()
-      .trim()
-      .max(100)
-      .optional()
-      .describe("Name, Employee Id, father's name or mobile."),
+    ...teamFilterFields,
   })
   .refine((value) => value.after == null || value.before == null, {
     message: "after and before are mutually exclusive.",
@@ -74,13 +105,7 @@ export type ListConstructionProjectsProjectEmployeesResponseModel = z.infer<
 
 export const ListConstructionProjectsProjectEmployeeOptionsRequestModel =
   z.object({
-    section,
-    search: z
-      .string()
-      .trim()
-      .max(100)
-      .optional()
-      .describe("Name, Employee Id, father's name or mobile."),
+    ...teamFilterFields,
     limit: z.coerce.number().int().min(1).max(500).optional().default(100),
   });
 

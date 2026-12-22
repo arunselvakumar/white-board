@@ -1,5 +1,6 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
 
+import type { ProjectTeam } from "@/src/labour/application/employee-ports";
 import { createEmployeeHandlers } from "@/src/labour/infrastructure/create-employee-handlers";
 import { createVendorHandlers } from "@/src/labour/infrastructure/create-vendor-handlers";
 import { createPartyHandlers } from "@/src/masters/infrastructure/create-party-handlers";
@@ -31,10 +32,11 @@ export type ProjectResource = {
 export type ProjectResources = {
   /** The Company's today: what Add Employees and Remove offer as the date. */
   today: CalendarDate;
-  /** How many; the list is paged on its own route (ADR CM-0038 §2, CM-0055 §5). */
-  employees: { total: number };
-  /** How many of them are Site Engineers (ADR CM-0063). */
-  siteEngineers: { total: number };
+  /**
+   * How many, for each tab of the Teams (ADR CM-0067); the list is paged on
+   * its own route (ADR CM-0038 §2, CM-0055 §5).
+   */
+  employees: ProjectTeam;
   contractors: ProjectResource[];
   suppliers: ProjectResource[];
   vendors: ProjectResource[];
@@ -61,8 +63,7 @@ export type ResourceSides = {
 
 /** Employees (labour) on a Project, and the Company's today. */
 export type StaffingSides = {
-  employeeCount(workspaceId: string, projectId: string): Promise<number>;
-  siteEngineerCount(workspaceId: string, projectId: string): Promise<number>;
+  team(workspaceId: string, projectId: string): Promise<ProjectTeam>;
   today(workspaceId: string): Promise<CalendarDate>;
 };
 
@@ -92,19 +93,17 @@ export class ProjectResourcesService {
   ): Promise<ProjectResources> {
     await this.assertVisible(viewer, projectId);
     const { workspaceId } = viewer;
-    const [today, employees, siteEngineers, contractors, suppliers, vendors] =
+    const [today, employees, contractors, suppliers, vendors] =
       await Promise.all([
         this.staffing.today(workspaceId),
-        this.staffing.employeeCount(workspaceId, projectId),
-        this.staffing.siteEngineerCount(workspaceId, projectId),
+        this.staffing.team(workspaceId, projectId),
         this.sides.contractors.onProject(workspaceId, projectId),
         this.sides.suppliers.onProject(workspaceId, projectId),
         this.sides.vendors.onProject(workspaceId, projectId),
       ]);
     return {
       today,
-      employees: { total: employees },
-      siteEngineers: { total: siteEngineers },
+      employees,
       contractors,
       suppliers,
       vendors,
@@ -158,10 +157,8 @@ export function createProjectResources(deps?: {
       vendors,
     },
     {
-      employeeCount: (workspaceId, projectId) =>
-        employees.countOnProject(workspaceId, projectId),
-      siteEngineerCount: (workspaceId, projectId) =>
-        employees.countOnProject(workspaceId, projectId, "site_engineers"),
+      team: (workspaceId, projectId) =>
+        employees.teamOf(workspaceId, projectId),
       today: (workspaceId) => companyToday(db, workspaceId),
     },
   );

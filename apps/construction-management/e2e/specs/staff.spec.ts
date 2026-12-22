@@ -37,7 +37,7 @@ companyTest.describe("Employees who sign in", () => {
       await addEmployeePage.fill({
         name,
         email,
-        department: "Human Resources",
+        department: "Project and Execution",
         role: "Site Engineer",
         wagePerDay: "1200",
         joiningDate: todayInIndia(-1),

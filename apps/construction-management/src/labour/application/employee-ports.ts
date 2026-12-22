@@ -174,23 +174,39 @@ export type EmployeeListFilter = {
   /** Employees whose Role is under this Department (ADR CM-0050). */
   departmentId?: string;
   gradeId?: string;
-  /** Which of a Project's Teams sections (ADR CM-0063); absent: both. */
-  section?: ProjectTeamSection;
+  /**
+   * Employees whose Role is not a live one under Project and Execution: the
+   * Other tab of a Project's Teams (ADR CM-0067).
+   */
+  otherRoles?: boolean;
 };
 
 /**
- * The default Role a Project's Site Engineers section lists (ADR CM-0063):
- * the seeded one, which keeps its name and is never deleted (ADR CM-0037).
+ * The system Department whose Roles are the tabs of a Project's Teams (ADR
+ * CM-0067). Every Company has it, and it keeps its name (ADR CM-0065).
  */
-export const SITE_ENGINEER_ROLE = "Site Engineer";
+export const PROJECT_TEAM_DEPARTMENT = "Project and Execution";
 
-/**
- * A Project's Teams lists its Employees in two sections (ADR CM-0063):
- * `site_engineers`, those on the default Site Engineer Role, and `others`,
- * everyone else.
- */
-export const PROJECT_TEAM_SECTIONS = ["site_engineers", "others"] as const;
-export type ProjectTeamSection = (typeof PROJECT_TEAM_SECTIONS)[number];
+/** Which Employees one tab of a Project's Teams holds; empty: everyone. */
+export type ProjectTeamFilter = Pick<
+  EmployeeListFilter,
+  "roleId" | "otherRoles" | "labourCategoryId" | "search"
+>;
+
+/** How many Employees, and how many of them in each Labour Category, by name. */
+export type ProjectTeamCount = {
+  total: number;
+  labourCategories: { id: string; name: string; total: number }[];
+};
+
+/** The Employees on a Project, counted for the tabs of its Teams (ADR CM-0067). */
+export type ProjectTeam = {
+  everyone: ProjectTeamCount;
+  /** Every live Role under Project and Execution by name, empty ones too. */
+  roles: ({ id: string; name: string } & ProjectTeamCount)[];
+  /** Those on any other Role. */
+  other: ProjectTeamCount;
+};
 
 export type EmployeeListPage = {
   items: EmployeeReadModel[];
@@ -257,28 +273,24 @@ export type EmployeeQueries = {
    * The Employees on a Project now, by name then id; search matches the
    * name, Employee Id, father's name or mobile.
    */
-  onProject(filter: {
-    workspaceId: string;
-    projectId: string;
-    section?: ProjectTeamSection;
-    search?: string;
-    limit: number;
-    after?: NameCursor;
-    before?: NameCursor;
-  }): Promise<ProjectEmployeePage>;
-  countOnProject(
-    workspaceId: string,
-    projectId: string,
-    section?: ProjectTeamSection,
-  ): Promise<number>;
+  onProject(
+    filter: ProjectTeamFilter & {
+      workspaceId: string;
+      projectId: string;
+      limit: number;
+      after?: NameCursor;
+      before?: NameCursor;
+    },
+  ): Promise<ProjectEmployeePage>;
+  teamOf(workspaceId: string, projectId: string): Promise<ProjectTeam>;
   /** Active Employees not on the Project, by name; at most `limit`. */
-  addableToProject(input: {
-    workspaceId: string;
-    projectId: string;
-    section?: ProjectTeamSection;
-    search?: string;
-    limit: number;
-  }): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }>;
+  addableToProject(
+    input: ProjectTeamFilter & {
+      workspaceId: string;
+      projectId: string;
+      limit: number;
+    },
+  ): Promise<{ items: ProjectEmployeeChoice[]; hasMore: boolean }>;
   /** Active Employees on `projectId` on `date` (from transfer history). */
   options(
     workspaceId: string,

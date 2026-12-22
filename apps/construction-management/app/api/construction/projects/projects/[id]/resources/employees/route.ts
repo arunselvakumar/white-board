@@ -14,6 +14,7 @@ import {
   AddConstructionProjectsProjectEmployeesRequestModel,
   ListConstructionProjectsProjectEmployeesRequestModel,
   toProjectEmployeeResponse,
+  toProjectTeamFilter,
   type ListConstructionProjectsProjectEmployeesResponseModel,
 } from "./project-employees-models";
 
@@ -24,7 +25,7 @@ type IdContext = { params: Promise<{ id: string }> };
 /**
  * The Employees on a Project, by name, each with their Role, searchable
  * and paged both ways (ADR CM-0038 §2, CM-0055 §5), optionally one Teams
- * section: Site Engineers or everyone else (ADR CM-0063). Project menu
+ * tab (a Role, or the other Roles) and Labour Category (ADR CM-0067). Project menu
  * Read; 404 for a Project the caller is not on.
  */
 export async function GET(
@@ -44,10 +45,7 @@ export async function GET(
     );
     const page = await projectEmployees.list(session.access, id, {
       limit: model.limit,
-      ...(model.section == null ? {} : { section: model.section }),
-      ...(model.search == null || model.search === ""
-        ? {}
-        : { search: model.search }),
+      ...toProjectTeamFilter(model),
       ...(model.after == null ? {} : { after: decodeNameCursor(model.after) }),
       ...(model.before == null
         ? {}

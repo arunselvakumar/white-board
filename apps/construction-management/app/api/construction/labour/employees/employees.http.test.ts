@@ -595,7 +595,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     );
     expect(engineer.role).toEqual({ id: engineerRole, name: "Site Engineer" });
     const department = engineer.department?.id ?? "";
-    expect(engineer.department?.name).toBe("Human Resources");
+    expect(engineer.department?.name).toBe("Project and Execution");
 
     // A Role moved to another Department moves its Employees with it.
     const site = newId();
@@ -628,10 +628,10 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(await ids(`departmentId=${labour.department?.id ?? ""}`)).toEqual([
       labour.id,
     ]);
-    // Labour is under Project and Execution (ADR CM-0065), so Human
-    // Resources has no one left once Site Engineer moves.
-    expect(labour.department?.name).toBe("Project and Execution");
-    expect(await ids(`departmentId=${department}`)).toEqual([]);
+    // Both started under Project and Execution (ADR CM-0065, CM-0067), so
+    // only Labour is left there once Site Engineer moves.
+    expect(labour.department?.id).toBe(department);
+    expect(await ids(`departmentId=${department}`)).toEqual([labour.id]);
 
     // A new Role on Edit.
     const moved = await update(company.cookie, labour, {
@@ -1721,7 +1721,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       ...noHours,
       "Employee Name*": "Manikandan",
       "Employee Id": "IMP-2",
-      Department: "Human Resources",
+      Department: "Project and Execution",
       Role: "Site Engineer",
     });
     const fixed = await xlsxBytes(template);

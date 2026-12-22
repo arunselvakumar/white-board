@@ -1,6 +1,6 @@
 # CM-0063 — A Project's Teams lists its Site Engineers on their own
 
-- Status: accepted (2026-12-21, the owner asked for it)
+- Status: accepted (2026-12-21, the owner asked for it); §1–3 replaced by [CM-0067](CM-0067-teams-tab-per-role.md) (a tab for each Role under Project and Execution)
 - Date: 2026-12-21
 - Amends: [CM-0055](CM-0055-employees-replace-labours-and-site-engineers.md) §5 (one Employees section on a Project's Teams), [CM-0042](CM-0042-project-resources-become-teams.md) (the Teams sections)
 - Relates to: [CM-0037](CM-0037-site-engineer-page-sign-in-and-default-roles.md) (the default Site Engineer Role keeps its name), [CM-0062](CM-0062-office-staff-become-employees.md) §1 (an Employee's Projects are their sign-in's), [CM-0059](CM-0059-menus-follow-the-role.md) (menus follow the Role)

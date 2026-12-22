@@ -36,7 +36,7 @@ import {
 
 import { ResourcePickerSkeleton } from "./resources-skeletons";
 import { employeeDetail } from "./employee-lines";
-import type { EmployeeSectionInfo } from "./employee-sections";
+import type { RoleTab } from "./team-tabs";
 
 const schema = z.object({
   from: z.string().min(1, "Enter the date they start on this Project"),
@@ -54,24 +54,24 @@ const SERVER_FIELDS: Record<string, keyof Values> = {
 
 function Choices({
   projectId,
-  section,
+  tab,
   search,
   chosen,
   onToggle,
 }: {
   projectId: string;
-  section: EmployeeSectionInfo;
+  tab: RoleTab;
   search: string;
   chosen: ReadonlyMap<string, ProjectEmployeeOption>;
   onToggle: (item: ProjectEmployeeOption, checked: boolean) => void;
 }) {
   const { data } = useSuspenseQuery(
-    projectEmployeeOptionsQuery(projectId, section.key, search),
+    projectEmployeeOptionsQuery(projectId, tab.key, search),
   );
   return (
     <>
       <ul
-        aria-label={`${section.title} not on this Project`}
+        aria-label={`${tab.title} not on this Project`}
         className="bg-card -mx-1 max-h-64 divide-y overflow-y-auto rounded-lg border"
       >
         {data.items.map((item) => {
@@ -107,8 +107,8 @@ function Choices({
         {data.items.length === 0 && (
           <li className="text-muted-foreground px-3 py-6 text-center text-sm">
             {search.trim() === ""
-              ? section.nothingToAdd
-              : `No ${section.title} match “${search.trim()}”.`}
+              ? tab.nothingToAdd
+              : `No ${tab.title} match “${search.trim()}”.`}
           </li>
         )}
       </ul>
@@ -123,8 +123,8 @@ function Choices({
 }
 
 /**
- * Add Employees or Site Engineers to a Project (ADR CM-0038 §2, CM-0055
- * §5, CM-0063): tick active Employees of the section not on it (search by
+ * Add Employees to a Project from one Role tab, or from All (ADR CM-0038
+ * §2, CM-0055 §5, CM-0067): tick active Employees of the tab not on it (search by
  * name, Employee Id or mobile; ticks survive a new search),
  * choose the From date (the Company's today unless changed) and an
  * optional remark, and save them together. All or none: a refusal names
@@ -132,13 +132,13 @@ function Choices({
  */
 export function AddEmployeesDialog({
   projectId,
-  section,
+  tab,
   today,
   open,
   onOpenChange,
 }: {
   projectId: string;
-  section: EmployeeSectionInfo;
+  tab: RoleTab;
   /** The Company's today, `YYYY-MM-DD`. */
   today: string;
   open: boolean;
@@ -169,7 +169,7 @@ export function AddEmployeesDialog({
 
   const submit = form.handleSubmit(async (values) => {
     if (chosen.size === 0) {
-      setPickError(`Tick at least one ${section.singular}.`);
+      setPickError("Tick at least one Employee.");
       return;
     }
     try {
@@ -202,18 +202,18 @@ export function AddEmployeesDialog({
           }}
         >
           <DialogHeader>
-            <DialogTitle>Add {section.title}</DialogTitle>
-            <DialogDescription>{section.addDescription}</DialogDescription>
+            <DialogTitle>Add {tab.title}</DialogTitle>
+            <DialogDescription>{tab.addDescription}</DialogDescription>
           </DialogHeader>
           <fieldset className="min-w-0 space-y-2">
-            <legend className="sr-only">{section.title}</legend>
+            <legend className="sr-only">{tab.title}</legend>
             <InputGroup>
               <InputGroupAddon>
                 <Search aria-hidden="true" />
               </InputGroupAddon>
               <InputGroupInput
                 type="search"
-                aria-label={`Search ${section.title}`}
+                aria-label={`Search ${tab.title}`}
                 placeholder="Search name, Employee Id or mobile"
                 value={search}
                 onKeyDown={(event) => {
@@ -225,12 +225,10 @@ export function AddEmployeesDialog({
               />
             </InputGroup>
             {open && (
-              <Suspense
-                fallback={<ResourcePickerSkeleton label={section.title} />}
-              >
+              <Suspense fallback={<ResourcePickerSkeleton label={tab.title} />}>
                 <Choices
                   projectId={projectId}
-                  section={section}
+                  tab={tab}
                   search={deferredSearch}
                   chosen={chosen}
                   onToggle={(item, checked) => {
@@ -293,7 +291,7 @@ export function AddEmployeesDialog({
               {add.isPending
                 ? "Adding…"
                 : chosen.size > 1
-                  ? `Add ${String(chosen.size)} ${section.title}`
+                  ? `Add ${String(chosen.size)} Employees`
                   : "Add"}
             </Button>
           </DialogFooter>

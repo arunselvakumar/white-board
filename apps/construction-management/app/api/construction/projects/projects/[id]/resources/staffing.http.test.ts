@@ -49,10 +49,17 @@ type EmployeePage = {
   total: number;
 };
 
+type TeamCount = {
+  total: number;
+  labourCategories: { id: string; name: string; total: number }[];
+};
+
 type Resources = {
   today: string;
-  employees: { total: number };
-  siteEngineers: { total: number };
+  employees: TeamCount & {
+    roles: ({ id: string; name: string } & TeamCount)[];
+    other: TeamCount;
+  };
 };
 
 type ErrorBody = { code: string; message: string; details?: unknown };
@@ -287,8 +294,9 @@ describe("Employees on a Project's Teams (ADR CM-0038 §2, CM-0055 §5)", () => 
       },
     });
 
-    expect((await resources(company.cookie, project)).employees).toEqual({
+    expect((await resources(company.cookie, project)).employees).toMatchObject({
       total: 3,
+      labourCategories: [{ id: mason, name: "Shuttering Mason", total: 1 }],
     });
     const first = await json<EmployeePage>(
       await list(company.cookie, project, "?limit=2"),
@@ -655,13 +663,27 @@ describe("Employees on a Project's Teams (ADR CM-0038 §2, CM-0055 §5)", () => 
   });
 });
 
-async function ownRole(company: Company, name: string): Promise<string> {
+async function departmentId(company: Company, name: string): Promise<string> {
+  const department =
+    await prisma.constructionOrganizationDepartment.findFirstOrThrow({
+      where: { workspaceId: company.workspaceId, name, deletedAt: null },
+    });
+  return department.id;
+}
+
+async function ownRole(
+  company: Company,
+  name: string,
+  department: string | null = null,
+): Promise<string> {
   const id = newId();
   await prisma.constructionOrganizationRole.create({
     data: {
       id,
       workspaceId: company.workspaceId,
       name,
+      departmentId:
+        department == null ? null : await departmentId(company, department),
       createdBy: "test",
       updatedBy: "test",
     },
@@ -673,55 +695,96 @@ function names(page: EmployeePage): string[] {
   return page.items.map((item) => item.name);
 }
 
-describe("Site Engineers and everyone else, two sections of a Project's Teams (ADR CM-0063)", () => {
-  it("lists, counts and offers each section on its own", async () => {
+/** Each Role tab with its count, then Other's. */
+async function tabsOf(company: Company, projectId: string) {
+  const { employees } = await resources(company.cookie, projectId);
+  return {
+    roles: employees.roles.map((role) => [role.name, role.total]),
+    other: employees.other.total,
+  };
+}
+
+const PROJECT_AND_EXECUTION = "Project and Execution";
+
+describe("A Teams tab for each Role under Project and Execution (ADR CM-0067)", () => {
+  it("counts, lists and offers each Role the Company has there, and the other Roles together", async () => {
     const company = await ownerWithCompany();
     const project = await addProject(company.workspaceId, company.userId);
     const engineer = await seededRoleId(company.workspaceId, "Site Engineer");
-    const senior = await ownRole(company, "Senior Site Engineer");
     const keeper = await seededRoleId(company.workspaceId, "Store Keeper");
-    const [arun, bala, chitra, devi] = await Promise.all([
-      labour(company, "Arun"),
+    const safety = await ownRole(
+      company,
+      "Safety Engineer",
+      PROJECT_AND_EXECUTION,
+    );
+    const [rigger, blaster] = [
+      await category(company, "Rope Rigger"),
+      await category(company, "Blaster"),
+    ];
+    const [arun, bala, chitra, devi, gopal] = await Promise.all([
+      labour(company, "Arun", { labourCategoryId: rigger }),
       labour(company, "Bala", { roleId: engineer }),
-      labour(company, "Chitra", { roleId: senior }),
+      labour(company, "Chitra", { roleId: safety }),
       labour(company, "Devi", { roleId: keeper }),
+      labour(company, "Gopal", { labourCategoryId: blaster }),
     ]);
     await Promise.all([
-      labour(company, "Esha", { roleId: engineer }),
+      labour(company, "Esha", { roleId: safety }),
       labour(company, "Farid"),
+      labour(company, "Hari", { roleId: keeper }),
     ]);
+    // Before anyone is here every Role has its tab, at 0.
+    expect(await tabsOf(company, project)).toEqual({
+      roles: [
+        ["Labour", 0],
+        ["Safety Engineer", 0],
+        ["Site Engineer", 0],
+      ],
+      other: 0,
+    });
     expect(
       (
         await add(company.cookie, project, {
-          employeeIds: [arun, bala, chitra, devi],
+          employeeIds: [arun, bala, chitra, devi, gopal],
         })
       ).status,
     ).toBe(StatusCodes.NO_CONTENT);
 
-    // Only the default Site Engineer Role is a Site Engineer; a Company's
-    // own Role of a like name is among everyone else.
-    const engineers = await json<EmployeePage>(
-      await list(company.cookie, project, "?section=site_engineers"),
-    );
-    expect(names(engineers)).toEqual(["Bala"]);
-    expect(engineers.total).toBe(1);
-    const others = await json<EmployeePage>(
-      await list(company.cookie, project, "?section=others"),
-    );
-    expect(names(others)).toEqual(["Arun", "Chitra", "Devi"]);
-    expect(others.total).toBe(3);
-    const everyone = await json<EmployeePage>(
-      await list(company.cookie, project),
-    );
-    expect(everyone.total).toBe(4);
-    const searched = await json<EmployeePage>(
-      await list(company.cookie, project, "?section=others&search=dev"),
-    );
-    expect(names(searched)).toEqual(["Devi"]);
+    expect(await tabsOf(company, project)).toEqual({
+      roles: [
+        ["Labour", 2],
+        ["Safety Engineer", 1],
+        ["Site Engineer", 1],
+      ],
+      other: 1,
+    });
+    const { employees } = await resources(company.cookie, project);
+    expect(employees.total).toBe(5);
+    const categories = [
+      { id: blaster, name: "Blaster", total: 1 },
+      { id: rigger, name: "Rope Rigger", total: 1 },
+    ];
+    expect(employees.labourCategories).toEqual(categories);
+    expect(employees.roles[0]?.labourCategories).toEqual(categories);
+    expect(employees.roles[1]?.labourCategories).toEqual([]);
 
-    const summary = await resources(company.cookie, project);
-    expect(summary.employees).toEqual({ total: 4 });
-    expect(summary.siteEngineers).toEqual({ total: 1 });
+    const listed = async (query: string) =>
+      json<EmployeePage>(await list(company.cookie, project, query));
+    const labourRole = await seededRoleId(company.workspaceId);
+    const labours = await listed(`?role=${labourRole}`);
+    expect(names(labours)).toEqual(["Arun", "Gopal"]);
+    expect(labours.total).toBe(2);
+    expect(names(await listed(`?role=${safety}`))).toEqual(["Chitra"]);
+    expect(names(await listed("?role=other"))).toEqual(["Devi"]);
+    expect((await listed("")).total).toBe(5);
+    // The filters narrow one another.
+    expect(
+      names(await listed(`?role=${labourRole}&labourCategoryId=${rigger}`)),
+    ).toEqual(["Arun"]);
+    expect(names(await listed(`?role=${labourRole}&search=gop`))).toEqual([
+      "Gopal",
+    ]);
+    expect(names(await listed(`?role=${safety}&search=gop`))).toEqual([]);
 
     const offered = async (query: string) =>
       (
@@ -729,25 +792,82 @@ describe("Site Engineers and everyone else, two sections of a Project's Teams (A
           await options(company.cookie, project, query),
         )
       ).items.map((item) => item.name);
-    // The Owner's own Employee (ADR CM-0062) is among everyone else too.
-    expect(await offered("?section=site_engineers")).toEqual(["Esha"]);
-    const othersOffered = await offered("?section=others");
-    expect(othersOffered).toContain("Farid");
-    expect(othersOffered).not.toContain("Esha");
+    expect(await offered(`?role=${safety}`)).toEqual(["Esha"]);
+    expect(await offered(`?role=${labourRole}`)).toEqual(["Farid"]);
+    // The Owner's own Employee (ADR CM-0062) is on a Role under Management.
+    expect(await offered("?role=other")).toEqual(["Arun Selva Kumar", "Hari"]);
     expect(await offered("")).toEqual(
-      expect.arrayContaining(["Esha", "Farid"]),
+      expect.arrayContaining(["Esha", "Farid", "Hari"]),
     );
 
-    expect(
-      (
-        await refusal(
-          await list(company.cookie, project, "?section=labour"),
-          StatusCodes.BAD_REQUEST,
-        )
-      ).code,
-    ).toBe("VALIDATION_ERROR");
+    for (const query of ["?role=labour", "?labourCategoryId=mason"])
+      expect(
+        (
+          await refusal(
+            await list(company.cookie, project, query),
+            StatusCodes.BAD_REQUEST,
+          )
+        ).code,
+        query,
+      ).toBe("VALIDATION_ERROR");
   });
 
+  it("follows the Company's Roles: moved in, moved out, renamed and deleted", async () => {
+    const company = await ownerWithCompany();
+    const project = await addProject(company.workspaceId, company.userId);
+    const keeper = await seededRoleId(company.workspaceId, "Store Keeper");
+    const foreman = await ownRole(company, "Foreman", PROJECT_AND_EXECUTION);
+    const [devi, engineer] = await Promise.all([
+      labour(company, "Devi", { roleId: keeper }),
+      seededRoleId(company.workspaceId, "Site Engineer").then((roleId) =>
+        labour(company, "Bala", { roleId }),
+      ),
+    ]);
+    await add(company.cookie, project, { employeeIds: [devi, engineer] });
+
+    const change = (
+      id: string,
+      data: { name?: string; departmentId?: string | null; deletedAt?: Date },
+    ) => prisma.constructionOrganizationRole.update({ where: { id }, data });
+    await change(keeper, {
+      departmentId: await departmentId(company, PROJECT_AND_EXECUTION),
+    });
+    await change(await seededRoleId(company.workspaceId, "Site Engineer"), {
+      departmentId: null,
+    });
+    await change(foreman, { name: "Senior Foreman" });
+    // Nobody left the Project: only the tab they are under changed.
+    expect(await tabsOf(company, project)).toEqual({
+      roles: [
+        ["Labour", 0],
+        ["Senior Foreman", 0],
+        ["Store Keeper", 1],
+      ],
+      other: 1,
+    });
+
+    await change(foreman, { deletedAt: new Date() });
+    expect((await tabsOf(company, project)).roles).toEqual([
+      ["Labour", 0],
+      ["Store Keeper", 1],
+    ]);
+  });
+
+  it("never shows another Company's Roles", async () => {
+    const [company, other] = await Promise.all([
+      ownerWithCompany(),
+      ownerWithCompany("Other Builders"),
+    ]);
+    await ownRole(other, "Crane Operator", PROJECT_AND_EXECUTION);
+    const project = await addProject(company.workspaceId, company.userId);
+    expect((await tabsOf(company, project)).roles).toEqual([
+      ["Labour", 0],
+      ["Site Engineer", 0],
+    ]);
+  });
+});
+
+describe("A Site Engineer who signs in, added on a Project's Teams (ADR CM-0063)", () => {
   it("puts a Site Engineer who signs in on that Project only", async () => {
     const company = await ownerWithCompany();
     const [project, other] = await Promise.all([
@@ -817,7 +937,7 @@ describe("Employees who sign in, on a Project's Teams (ADR CM-0055 §4, §5)", (
       }),
     ]);
     const summary = await resources(company.cookie, project);
-    expect(summary.employees).toEqual({ total: 1 });
+    expect(summary.employees.total).toBe(1);
     expect(summary).not.toHaveProperty("teamMembers");
 
     // Removed from the Teams: off the sign-in's Projects too.

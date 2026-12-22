@@ -49,13 +49,25 @@ export async function roleId(api: ApiClient, name: string): Promise<string> {
   return found.id;
 }
 
-/** A Role with exactly these grants, named uniquely. */
+/** A Role with exactly these grants, named uniquely, under no Department unless one is named. */
 export async function createRole(
   api: ApiClient,
   permissions: Grants,
   name = unique("Access"),
+  department?: string,
 ): Promise<{ id: string; name: string }> {
-  return api.post(`${ORGANIZATION}/roles`, { name, permissions });
+  if (department == null)
+    return api.post(`${ORGANIZATION}/roles`, { name, permissions });
+  const { items } = await api.get<{ items: { id: string; name: string }[] }>(
+    `${ORGANIZATION}/departments`,
+  );
+  const found = items.find((item) => item.name === department);
+  if (found == null) throw new Error(`No Department ${department}`);
+  return api.post(`${ORGANIZATION}/roles`, {
+    name,
+    permissions,
+    departmentId: found.id,
+  });
 }
 
 export type Member = {

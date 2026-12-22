@@ -64,8 +64,8 @@ function projectResourcesKey(projectId: string) {
 }
 
 /**
- * A Project's Employee and Site Engineer counts, Contractors, Suppliers and
- * Vendors (ADR CM-0038, CM-0055, CM-0062, CM-0063), and the Company's today.
+ * A Project's Employee counts by Role, Contractors, Suppliers and Vendors
+ * (ADR CM-0038, CM-0055, CM-0062, CM-0067), and the Company's today.
  */
 export function projectResourcesQuery(projectId: string) {
   return queryOptions({
@@ -75,31 +75,38 @@ export function projectResourcesQuery(projectId: string) {
   });
 }
 
-/** Rows a page of the Employees section shows. */
+/** Rows a page of an Employees tab shows. */
 export const PROJECT_EMPLOYEES_PAGE_SIZE = 50;
 
 export type ProjectEmployeesPosition = {
   search: string;
+  labourCategoryId?: string;
   after?: string;
   before?: string;
 };
 
 /**
- * The two Employee sections of a Project's Teams (ADR CM-0063): its Site
- * Engineers, and everyone else.
+ * The tab of a Project's Teams holding every Employee, and the one holding
+ * those on no Role under Project and Execution (ADR CM-0067).
  */
-export type ProjectTeamSection = "site_engineers" | "others";
+export const ALL_ROLES = "all";
+export const OTHER_ROLES = "other";
 
-/** One page of one section of the Employees on a Project, by name (ADR CM-0055 §5, CM-0063). */
+/** `all`, `other`, or the id of a Role under Project and Execution. */
+export type ProjectTeamRole = string;
+
+/** One page of one Role tab of the Employees on a Project, by name (ADR CM-0055 §5, CM-0067). */
 export function projectEmployeesQuery(
   projectId: string,
-  section: ProjectTeamSection,
+  role: ProjectTeamRole,
   position: ProjectEmployeesPosition = { search: "" },
 ) {
   const query = new URLSearchParams({
     limit: String(PROJECT_EMPLOYEES_PAGE_SIZE),
-    section,
   });
+  if (role !== ALL_ROLES) query.set("role", role);
+  if (position.labourCategoryId != null)
+    query.set("labourCategoryId", position.labourCategoryId);
   const search = position.search.trim();
   if (search !== "") query.set("search", search);
   if (position.after != null) query.set("after", position.after);
@@ -119,19 +126,20 @@ export function projectEmployeesQuery(
   });
 }
 
-/** Active Employees of one section not on the Project, for Add Employees and Add Site Engineers. */
+/** Active Employees of one Role tab not on the Project, for its Add dialog. */
 export function projectEmployeeOptionsQuery(
   projectId: string,
-  section: ProjectTeamSection,
+  role: ProjectTeamRole,
   search: string,
 ) {
-  const query = new URLSearchParams({ limit: "100", section });
+  const query = new URLSearchParams({ limit: "100" });
+  if (role !== ALL_ROLES) query.set("role", role);
   if (search.trim() !== "") query.set("search", search.trim());
   return queryOptions({
     queryKey: [
       ...projectResourcesKey(projectId),
       "employee-options",
-      section,
+      role,
       search.trim(),
     ],
     queryFn: () =>
