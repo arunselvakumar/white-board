@@ -33,6 +33,7 @@ import {
 } from "@/src/queries/project-resources";
 
 import { ResourcePickerSkeleton } from "./resources-skeletons";
+import { SelectAllRow } from "./select-all-row";
 
 import type { ResourceSectionInfo } from "./resource-sections";
 
@@ -82,6 +83,17 @@ function PickerBody({
   }, [data.items, assigned]);
   const visible = choices.filter((item) => matches(item, search));
 
+  const toggle = (items: readonly ProjectResource[], checked: boolean) => {
+    setChosen((current) => {
+      const next = new Set(current);
+      for (const item of items) {
+        if (checked) next.add(item.id);
+        else next.delete(item.id);
+      }
+      return next;
+    });
+  };
+
   if (choices.length === 0)
     return (
       <>
@@ -128,51 +140,56 @@ function PickerBody({
           }}
         />
       </InputGroup>
-      <ul
-        aria-label={section.title}
-        className="bg-card -mx-1 max-h-72 divide-y overflow-y-auto rounded-lg border"
-      >
-        {visible.map((item) => {
-          const id = `resource-${section.key}-${item.id}`;
-          return (
-            <li key={item.id}>
-              <label
-                htmlFor={id}
-                className="hover:bg-muted/50 flex cursor-pointer items-center gap-3 px-3 py-2.5"
-              >
-                <Checkbox
-                  id={id}
-                  checked={chosen.has(item.id)}
-                  onCheckedChange={(checked) => {
-                    setChosen((current) => {
-                      const next = new Set(current);
-                      if (checked) next.add(item.id);
-                      else next.delete(item.id);
-                      return next;
-                    });
-                  }}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-medium">
-                    {item.name}
-                  </span>
-                  {item.detail != null && (
-                    <span className="text-muted-foreground block truncate text-xs">
-                      {item.detail}
+      <div className="bg-card -mx-1 divide-y overflow-hidden rounded-lg border">
+        <SelectAllRow
+          listed={visible}
+          chosen={chosen}
+          isPartial={search.trim() !== ""}
+          onToggle={(checked) => {
+            toggle(visible, checked);
+          }}
+        />
+        <ul
+          aria-label={section.title}
+          className="max-h-72 divide-y overflow-y-auto"
+        >
+          {visible.map((item) => {
+            const id = `resource-${section.key}-${item.id}`;
+            return (
+              <li key={item.id}>
+                <label
+                  htmlFor={id}
+                  className="hover:bg-muted/50 flex cursor-pointer items-center gap-3 px-3 py-2.5"
+                >
+                  <Checkbox
+                    id={id}
+                    checked={chosen.has(item.id)}
+                    onCheckedChange={(checked) => {
+                      toggle([item], checked);
+                    }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {item.name}
                     </span>
-                  )}
-                </span>
-                {!item.isActive && <Badge variant="outline">Inactive</Badge>}
-              </label>
+                    {item.detail != null && (
+                      <span className="text-muted-foreground block truncate text-xs">
+                        {item.detail}
+                      </span>
+                    )}
+                  </span>
+                  {!item.isActive && <Badge variant="outline">Inactive</Badge>}
+                </label>
+              </li>
+            );
+          })}
+          {visible.length === 0 && (
+            <li className="text-muted-foreground px-3 py-6 text-center text-sm">
+              No {section.title} match “{search.trim()}”.
             </li>
-          );
-        })}
-        {visible.length === 0 && (
-          <li className="text-muted-foreground px-3 py-6 text-center text-sm">
-            No {section.title} match “{search.trim()}”.
-          </li>
-        )}
-      </ul>
+          )}
+        </ul>
+      </div>
       <p className="text-muted-foreground text-sm" aria-live="polite">
         {chosen.size} selected
       </p>
@@ -219,7 +236,8 @@ function PickerBody({
  * Edit one section of a Project's Resources: a searchable list of the
  * Company's active parties of that kind, ticked for those on the Project,
  * saved together. Inactive parties already on the Project are listed so
- * they can be taken off; they cannot be added again.
+ * they can be taken off; they cannot be added again. Select all changes only
+ * the parties listed, so clearing it and saving takes those off the Project.
  */
 export function ResourcePickerDialog({
   projectId,

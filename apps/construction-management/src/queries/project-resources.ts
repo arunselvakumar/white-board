@@ -126,13 +126,16 @@ export function projectEmployeesQuery(
   });
 }
 
+/** The most Employees one Add takes, so Select all can always be saved. */
+const EMPLOYEE_OPTIONS_LIMIT = "500";
+
 /** Active Employees of one Role tab not on the Project, for its Add dialog. */
 export function projectEmployeeOptionsQuery(
   projectId: string,
   role: ProjectTeamRole,
   search: string,
 ) {
-  const query = new URLSearchParams({ limit: "100" });
+  const query = new URLSearchParams({ limit: EMPLOYEE_OPTIONS_LIMIT });
   if (role !== ALL_ROLES) query.set("role", role);
   if (search.trim() !== "") query.set("search", search.trim());
   return queryOptions({
