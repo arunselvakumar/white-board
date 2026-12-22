@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { PermissionSet } from "@/src/shared-kernel/access";
 import { DomainError } from "@/src/shared-kernel/domain-error";
 
-import { Role, changedCells, copyName } from "./role";
+import { Role, changedCells } from "./role";
 
 const NOW = new Date("2026-10-24T00:00:00Z");
 
@@ -85,30 +85,6 @@ describe("Role", () => {
     expect(item.permissions.toGrants()).toEqual({ "tracking.tasks": ["read"] });
   });
 
-  it("duplicates with the same matrix, as a Company Role", () => {
-    const seeded = Role.create({
-      id: "r1",
-      workspaceId: "company-1",
-      name: "Admin",
-      permissions: PermissionSet.everything(),
-      isSeed: true,
-      by: "user-1",
-      now: NOW,
-    });
-    const copy = seeded.duplicate({
-      id: "r2",
-      name: "Admin (copy)",
-      by: "user-1",
-      now: NOW,
-    });
-    expect(copy).toMatchObject({
-      id: "r2",
-      name: "Admin (copy)",
-      isSeed: false,
-    });
-    expect(copy.permissions.equals(seeded.permissions)).toBe(true);
-  });
-
   it("is under a Department or none, kept on an update that leaves it out (ADR CM-0050)", () => {
     expect(role().departmentId).toBeNull();
     const cashier = Role.create({
@@ -128,10 +104,6 @@ describe("Role", () => {
       now: NOW,
     });
     expect(cashier.departmentId).toBe("accounts");
-    expect(
-      cashier.duplicate({ id: "r3", name: "Cashier (copy)", by: "u", now: NOW })
-        .departmentId,
-    ).toBe("accounts");
     cashier.update({
       name: "Cashier",
       departmentId: "purchase",
@@ -257,16 +229,6 @@ describe("Role", () => {
     expect(() => {
       owner.delete("user-1", NOW);
     }).toThrow(expect.objectContaining({ code: "ROLE_IS_DEFAULT" }) as Error);
-  });
-});
-
-describe("copyName", () => {
-  it("numbers copies after the first and fits the name limit", () => {
-    expect(copyName("Store Keeper", new Set())).toBe("Store Keeper (copy)");
-    expect(copyName("Store Keeper", new Set(["store keeper (copy)"]))).toBe(
-      "Store Keeper (copy 2)",
-    );
-    expect(copyName("x".repeat(100), new Set())).toHaveLength(100);
   });
 });
 

@@ -15,7 +15,6 @@ import { seedEmployee } from "@/test/employees";
 import { TEST_ORIGIN } from "@/test/sessions";
 
 import { POST as deleteRole } from "./[id]/delete/route";
-import { POST as duplicateRole } from "./[id]/duplicate/route";
 import { GET as getRole } from "./[id]/route";
 import { POST as updateRole } from "./[id]/update/route";
 import { GET as listRoles, POST as createRole } from "./route";
@@ -139,7 +138,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(await json(one)).toEqual(admin);
   });
 
-  it("creates, updates, duplicates and deletes, audited", async () => {
+  it("creates, updates and deletes, audited", async () => {
     const owner = await ownerWithCompany();
     const created = await createRole(
       jsonRequest(BASE, owner.cookie, {
@@ -180,35 +179,14 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(stale.status).toBe(StatusCodes.CONFLICT);
     expect(await json(stale)).toMatchObject({ code: "STALE_ROLE" });
 
-    const copy = await json<Role>(
-      await duplicateRole(
-        jsonRequest(`${BASE}/${role.id}/duplicate`, owner.cookie, {}),
-        params(role.id),
-      ),
-    );
-    expect(copy).toMatchObject({
-      name: "Billing Clerk II (copy)",
-      isSeed: false,
-      employeeCount: 0,
-      permissions: saved.permissions,
-    });
-    const second = await duplicateRole(
-      jsonRequest(`${BASE}/${role.id}/duplicate`, owner.cookie, {}),
-      params(role.id),
-    );
-    expect(second.status).toBe(StatusCodes.CREATED);
-    expect(await json(second)).toMatchObject({
-      name: "Billing Clerk II (copy 2)",
-    });
-
     const deleted = await deleteRole(
-      jsonRequest(`${BASE}/${copy.id}/delete`, owner.cookie, {}),
-      params(copy.id),
+      jsonRequest(`${BASE}/${role.id}/delete`, owner.cookie, {}),
+      params(role.id),
     );
     expect(deleted.status).toBe(StatusCodes.NO_CONTENT);
     const gone = await getRole(
-      jsonRequest(`${BASE}/${copy.id}`, owner.cookie),
-      params(copy.id),
+      jsonRequest(`${BASE}/${role.id}`, owner.cookie),
+      params(role.id),
     );
     expect(gone.status).toBe(StatusCodes.NOT_FOUND);
     expect(await json(gone)).toMatchObject({ code: "ROLE_NOT_FOUND" });
@@ -220,8 +198,6 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
     expect(events.map((event) => event.action).sort()).toEqual([
       "role.created",
       "role.deleted",
-      "role.duplicated",
-      "role.duplicated",
       "role.updated",
     ]);
     expect(
@@ -522,7 +498,6 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
         "/api/construction/organization/roles",
         "/api/construction/organization/roles/{id}",
         "/api/construction/organization/roles/{id}/update",
-        "/api/construction/organization/roles/{id}/duplicate",
         "/api/construction/organization/roles/{id}/delete",
       ]),
     );
@@ -530,7 +505,7 @@ describe("Role Management HTTP (ADR CM-0030)", () => {
 });
 
 describe("A Role under a Department (ADR CM-0050)", () => {
-  it("adds a Role under a Department or none, moves it, and copies it with Duplicate", async () => {
+  it("adds a Role under a Department or none and moves it", async () => {
     const owner = await ownerWithCompany();
     const accounts = await addDepartment(owner.cookie, "Accounts");
     const purchase = await addDepartment(owner.cookie, "Purchase");
@@ -567,14 +542,6 @@ describe("A Role under a Department (ADR CM-0050)", () => {
       await update(owner.cookie, keptRole, { departmentId: purchase.id }),
     );
     expect(moved.department).toEqual({ id: purchase.id, name: "Purchase" });
-
-    const copy = await json<Role>(
-      await duplicateRole(
-        jsonRequest(`${BASE}/${role.id}/duplicate`, owner.cookie, {}),
-        params(role.id),
-      ),
-    );
-    expect(copy.department).toEqual({ id: purchase.id, name: "Purchase" });
 
     // A rename of the Department shows on its Roles at once.
     await renameDepartment(

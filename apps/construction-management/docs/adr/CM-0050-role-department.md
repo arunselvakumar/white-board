@@ -22,7 +22,7 @@ Manage Departments (CM-0049) gave each Company a list of departments, Human Reso
 
 - Under the Role name: **Department**, with no asterisk and the hint "Optional. The Department this Role belongs to." The list starts with **No department** (the default), then the Company's live departments by name.
 - Edit Role shows the Role's Department and can change it or set it back to No department, default Roles included (their name stays locked, CM-0037). Without Update it is shown, disabled.
-- Duplicate copies the Department with the matrix.
+- Duplicate copies the Department with the matrix (since ADR CM-0066, into the Add Role form).
 - Role Management shows the Department as a badge beside the Role's name, and the search matches Department names.
 
 ### 3. The API

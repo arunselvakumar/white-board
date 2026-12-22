@@ -7,7 +7,7 @@ import type { AuditEvent } from "@/src/shared-kernel/audit";
 import { conflict, notFound } from "@/src/shared-kernel/domain-error";
 import { newId } from "@/src/shared-kernel/ids";
 
-import { Role, changedCells, copyName } from "../domain/role";
+import { Role, changedCells } from "../domain/role";
 import type { RoleRepository } from "../domain/role-repository";
 import { assertCanGrant, assertNotOwnRole } from "./grant-rules";
 import { NO_ROLE_EMPLOYEES, type RoleEmployees } from "./role-employees";
@@ -45,7 +45,7 @@ export class RoleHandlers {
   }
 
   /**
-   * A Role just added (Add or Duplicate): nobody is on it yet. The
+   * A Role just added: nobody is on it yet. The
    * Department names are read before the save, so nothing is read after
    * the commit and a failed read cannot turn a saved Role into an error.
    */
@@ -184,40 +184,6 @@ export class RoleHandlers {
       expectedUpdatedAt,
     });
     return this.view(role);
-  }
-
-  /**
-   * A copy named "<name> (copy)" (then "(copy 2)", …), under the same
-   * Department, with nobody on it.
-   */
-  async duplicate(input: {
-    workspaceId: string;
-    id: string;
-    by: string;
-    grantor?: MemberAccess;
-  }): Promise<RoleReadModel> {
-    const now = this.clock();
-    const [source, all] = await Promise.all([
-      this.load(input.workspaceId, input.id),
-      this.roles.listAll(input.workspaceId),
-    ]);
-    if (input.grantor != null)
-      assertCanGrant(input.grantor, source.permissions);
-    const copy = source.duplicate({
-      id: newId(now.getTime()),
-      name: copyName(
-        source.name,
-        new Set(all.map((role) => role.name.toLowerCase())),
-      ),
-      by: input.by,
-      now,
-    });
-    return this.saveNew(
-      copy,
-      this.audit(copy, input.by, "role.duplicated", {
-        sourceRoleId: source.id,
-      }),
-    );
   }
 
   /**

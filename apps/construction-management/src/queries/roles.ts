@@ -63,10 +63,6 @@ export function updateRole(
   return postJson(`${BASE}/${encodeURIComponent(id)}/update`, input);
 }
 
-export function duplicateRole(id: string): Promise<Role> {
-  return postJson(`${BASE}/${encodeURIComponent(id)}/duplicate`);
-}
-
 export function deleteRole(id: string): Promise<void> {
   return postJson(`${BASE}/${encodeURIComponent(id)}/delete`);
 }
@@ -93,11 +89,6 @@ export function useUpdateRole(id: string) {
       updateRole(id, input),
     onSuccess: invalidate,
   });
-}
-
-export function useDuplicateRole() {
-  const invalidate = useInvalidateRoles();
-  return useMutation({ mutationFn: duplicateRole, onSuccess: invalidate });
 }
 
 /** Refreshes on a refusal too: a ROLE_IN_USE means the counts were stale. */

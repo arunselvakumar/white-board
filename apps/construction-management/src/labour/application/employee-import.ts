@@ -17,6 +17,7 @@ import { MAX_PAISE } from "../domain/ledger";
 import {
   DEFAULT_IMPORT_ROLE,
   MAX_IMPORT_ROWS,
+  defaultImportRole,
   PROJECT_SEPARATOR,
   WEEKDAY_NAMES,
   type EmployeeCell,
@@ -197,9 +198,9 @@ export class EmployeeImport {
       lookups.roles.filter(
         (role) => role.name.trim().toLowerCase() === name.toLowerCase(),
       );
-    const defaultRole: EmployeeRoleLookup | undefined =
-      rolesNamed(DEFAULT_IMPORT_ROLE).find((role) => role.isSeed) ??
-      rolesNamed(DEFAULT_IMPORT_ROLE)[0];
+    const defaultRole: EmployeeRoleLookup | undefined = defaultImportRole(
+      lookups.roles,
+    );
 
     const codes = sheet
       .map((row) => text(row.cells.employeeCode))

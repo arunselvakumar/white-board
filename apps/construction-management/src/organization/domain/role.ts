@@ -27,19 +27,6 @@ function cleanDescription(raw: string | null | undefined): string | null {
   return description;
 }
 
-/**
- * The name Duplicate gives a copy: "<name> (copy)", then "(copy 2)", … —
- * the first not in `taken` (lower-cased live names). The base is cut so the
- * copy still fits the name limit.
- */
-export function copyName(name: string, taken: ReadonlySet<string>): string {
-  for (let index = 1; ; index += 1) {
-    const suffix = index === 1 ? " (copy)" : ` (copy ${String(index)})`;
-    const candidate = `${name.slice(0, ROLE_NAME_MAX - suffix.length).trimEnd()}${suffix}`;
-    if (!taken.has(candidate.toLowerCase())) return candidate;
-  }
-}
-
 export type RoleProps = {
   id: string;
   workspaceId: string;
@@ -194,20 +181,6 @@ export class Role {
       updatedAt: input.now,
       updatedBy: input.by,
     };
-  }
-
-  /** A Company-made copy with the same Department and matrix (`Role/Duplicate`). */
-  duplicate(input: { id: string; name: string; by: string; now: Date }): Role {
-    return Role.create({
-      id: input.id,
-      workspaceId: this.props.workspaceId,
-      name: input.name,
-      description: this.props.description,
-      departmentId: this.props.departmentId,
-      permissions: this.props.permissions,
-      by: input.by,
-      now: input.now,
-    });
   }
 
   /** 409 `ROLE_IS_DEFAULT` for a default Role, which is never deleted. */
