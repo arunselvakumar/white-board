@@ -19,13 +19,10 @@ export const EMPLOYEE_COLUMNS = [
     width: 12,
     text: true,
   },
-  {
-    key: "department",
-    header: "Department",
-    example: "Project and Execution",
-    width: 20,
-  },
-  { key: "role", header: "Role", example: "Labour", width: 18 },
+  // The example's Department and Role are the Company's own: see
+  // `defaultImportRole`.
+  { key: "department", header: "Department", example: null, width: 20 },
+  { key: "role", header: "Role", example: null, width: 18 },
   { key: "gradeLevel", header: "Grade Level", example: null, width: 14 },
   {
     key: "fatherName",
@@ -193,3 +190,19 @@ export const MAX_IMPORT_ROWS = 1000;
 
 /** What a blank Role cell means: the Company's default Labour Role. */
 export const DEFAULT_IMPORT_ROLE = "Labour";
+
+/**
+ * The Role a blank Role cell imports as: the default Labour Role, else one
+ * the Company named Labour. The template's example row is this Role under
+ * its own Department, so the example imports wherever the Company keeps
+ * Labour (ADR CM-0065 §3).
+ */
+export function defaultImportRole<T extends { name: string; isSeed: boolean }>(
+  roles: readonly T[],
+): T | undefined {
+  const named = roles.filter(
+    (role) =>
+      role.name.trim().toLowerCase() === DEFAULT_IMPORT_ROLE.toLowerCase(),
+  );
+  return named.find((role) => role.isSeed) ?? named[0];
+}

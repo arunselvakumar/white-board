@@ -1579,6 +1579,28 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(move.status).toBe(StatusCodes.NOT_FOUND);
   });
 
+  it("writes the Labour Role's own Department in the sample's example row (ADR CM-0065 §3)", async () => {
+    const company = await ownerWithCompany();
+    // A Company whose Labour Role stayed under Human Resources.
+    const humanResources =
+      await prisma.constructionOrganizationDepartment.findFirstOrThrow({
+        where: { workspaceId: company.workspaceId, name: "Human Resources" },
+      });
+    await prisma.constructionOrganizationRole.update({
+      where: { id: await seededRoleId(company.workspaceId, "Labour") },
+      data: { departmentId: humanResources.id },
+    });
+
+    const template = await workbookOf(
+      await importTemplate(
+        jsonRequest(`${BASE}/import-template`, company.cookie),
+      ),
+    );
+    const example = template.getWorksheet("Employees")?.getRow(2);
+    expect(example?.getCell(3).value).toBe("Human Resources");
+    expect(example?.getCell(4).value).toBe("Labour");
+  });
+
   it("imports from the sample sheet: preview with errors, then all or nothing", async () => {
     const company = await ownerWithCompany();
     const { tower, villa, mason, suffix } = await fixtures(company);
@@ -1593,6 +1615,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     const sheet = template.getWorksheet("Employees");
     const lists = template.getWorksheet("Lists");
     expect(sheet?.getRow(1).getCell(1).value).toBe("Employee Name*");
+    expect(sheet?.getRow(2).getCell(3).value).toBe("Project and Execution");
     expect(sheet?.getRow(2).getCell(4).value).toBe("Labour");
     expect(sheet?.getRow(2).getCell(1).value).toBe("Dhuresh Nawin");
     const listed: unknown[] = [];

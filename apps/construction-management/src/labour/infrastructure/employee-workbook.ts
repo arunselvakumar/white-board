@@ -73,6 +73,11 @@ export async function employeeTemplate(lists: {
   projects: string[];
   labourCategories: string[];
   grades: { name: string; levels: { name: string }[] }[];
+  /**
+   * The example row's Role and its Department: what a blank Role cell
+   * imports as (`defaultImportRole`), or null when the Company has none.
+   */
+  example: { role: string; department: string | null } | null;
 }): Promise<Uint8Array<ArrayBuffer>> {
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Construction Management";
@@ -87,12 +92,10 @@ export async function employeeTemplate(lists: {
       if (column.key === "projects") return lists.projects[0] ?? null;
       if (column.key === "labourCategory")
         return lists.labourCategories[0] ?? null;
-      // The example is a Labour, the most common Employee.
-      if (column.key === "department" || column.key === "role") {
-        const names =
-          column.key === "department" ? lists.departments : lists.roles;
-        return names.includes(column.example) ? column.example : null;
-      }
+      // The example is a Labour, the most common Employee, under the
+      // Department the Company keeps its Labour Role in.
+      if (column.key === "department") return lists.example?.department ?? null;
+      if (column.key === "role") return lists.example?.role ?? null;
       return column.example;
     }),
   );
