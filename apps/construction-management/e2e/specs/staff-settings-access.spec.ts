@@ -97,6 +97,8 @@ accessTest.describe("Staff, as the Role allows", () => {
         "Upload photo",
         "Take photo",
         "Add document",
+        "Add another role",
+        "Add Experience",
         "Add",
         "Save",
       ]);

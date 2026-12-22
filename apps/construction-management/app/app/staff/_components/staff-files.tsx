@@ -116,6 +116,7 @@ export function StaffFiles({
         shape="circle"
         camera
         readOnly={!canUpdate}
+        title={owner.name}
         imageUrl={owner.photoUrl}
         fallback={initials(owner.name) || "?"}
         hint={PHOTO_HINT}

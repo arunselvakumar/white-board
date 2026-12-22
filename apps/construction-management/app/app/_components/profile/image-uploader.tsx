@@ -8,6 +8,12 @@ import {
   AvatarImage,
 } from "@repo/ui/components/avatar";
 import { Button } from "@repo/ui/components/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@repo/ui/components/dialog";
 import { Input } from "@repo/ui/components/input";
 
 import { TakePhotoDialog } from "@/app/app/_components/camera/take-photo-dialog";
@@ -33,7 +39,8 @@ export function imageFileProblem(file: File, kind: ImageKind): string | null {
 
 /**
  * Preview, upload, replace and remove for one image (Company logo, My
- * Profile photo, an Employee's or Vendor's photo). With `camera`, Take photo
+ * Profile photo, an Employee's or Vendor's photo). Clicking the image opens
+ * it large, also for a viewer who may not change it. With `camera`, Take photo
  * opens the device camera (a phone's, or a laptop's webcam) as another
  * way to set it. The file goes to our own route, never straight to
  * storage.
@@ -41,6 +48,7 @@ export function imageFileProblem(file: File, kind: ImageKind): string | null {
 export function ImageUploader({
   kind,
   noun,
+  title,
   imageUrl,
   fallback,
   shape,
@@ -54,6 +62,8 @@ export function ImageUploader({
   kind: ImageKind;
   /** "logo", "photo": used in button names. */
   noun: string;
+  /** Heads the large image: whose it is. The noun when left out. */
+  title?: string;
   imageUrl: string | null;
   fallback: ReactNode;
   shape: "square" | "circle";
@@ -70,6 +80,7 @@ export function ImageUploader({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
   const [taking, setTaking] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const hasImage = imageUrl != null;
 
   const run = async (
@@ -99,24 +110,42 @@ export function ImageUploader({
 
   const rounded = shape === "circle" ? "" : "rounded-xl after:rounded-xl";
 
+  const avatar = (
+    <Avatar className={`size-20 ${rounded}`}>
+      {hasImage && (
+        <AvatarImage
+          src={imageUrl}
+          alt={`Your ${noun}`}
+          className={
+            shape === "circle" ? "" : "rounded-xl bg-white object-contain p-1"
+          }
+        />
+      )}
+      <AvatarFallback
+        className={`bg-primary/10 text-primary text-lg font-semibold ${rounded}`}
+      >
+        {fallback}
+      </AvatarFallback>
+    </Avatar>
+  );
+
   return (
     <div className="flex flex-wrap items-center gap-4">
-      <Avatar className={`size-20 ${rounded}`}>
-        {hasImage && (
-          <AvatarImage
-            src={imageUrl}
-            alt={`Your ${noun}`}
-            className={
-              shape === "circle" ? "" : "rounded-xl bg-white object-contain p-1"
-            }
-          />
-        )}
-        <AvatarFallback
-          className={`bg-primary/10 text-primary text-lg font-semibold ${rounded}`}
+      {hasImage ? (
+        <Button
+          type="button"
+          variant="ghost"
+          aria-label={`Open the ${noun}`}
+          className={`size-20 p-0 hover:opacity-90 ${shape === "circle" ? "rounded-full" : "rounded-xl"}`}
+          onClick={() => {
+            setViewing(true);
+          }}
         >
-          {fallback}
-        </AvatarFallback>
-      </Avatar>
+          {avatar}
+        </Button>
+      ) : (
+        avatar
+      )}
       {/* `relative`: the hidden file input stays inside, not off the page. */}
       {readOnly ? null : (
         <div className="relative min-w-0 flex-1 space-y-2">
@@ -181,6 +210,23 @@ export function ImageUploader({
           <p className="text-muted-foreground text-xs">{hint}</p>
           <FormAlert message={error ?? undefined} />
         </div>
+      )}
+      {hasImage && (
+        <Dialog open={viewing} onOpenChange={setViewing}>
+          <DialogContent className="grid-cols-1 sm:max-w-2xl">
+            <DialogHeader className="min-w-0 pr-8">
+              <DialogTitle className="truncate first-letter:uppercase">
+                {title ?? noun}
+              </DialogTitle>
+            </DialogHeader>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a private file route: the image optimizer cannot send the Session */}
+            <img
+              src={imageUrl}
+              alt={`The ${noun}, large`}
+              className={`max-h-[70dvh] w-full rounded-lg object-contain ${shape === "circle" ? "bg-muted" : "bg-white"}`}
+            />
+          </DialogContent>
+        </Dialog>
       )}
       {camera && !readOnly && (
         <TakePhotoDialog
