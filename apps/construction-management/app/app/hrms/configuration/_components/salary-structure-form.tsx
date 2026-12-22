@@ -1020,7 +1020,7 @@ function StatutoryFields({
             <SwitchRow
               id="salary-structure-pt"
               label="Professional tax"
-              hint="From the slabs of the state chosen in HRMS Settings, unless you set a flat amount."
+              hint="From the slabs of the state chosen in Human Resources Settings, unless you set a flat amount."
               checked={field.value}
               disabled={readOnly}
               onCheckedChange={field.onChange}

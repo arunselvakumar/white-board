@@ -43,6 +43,7 @@ export async function POST(
       description: model.description,
       departmentId: model.departmentId,
       permissions: model.permissions,
+      offDepartments: model.offDepartments,
       updatedAt: new Date(model.updatedAt),
     });
     return Response.json(toRoleResponse(updated));

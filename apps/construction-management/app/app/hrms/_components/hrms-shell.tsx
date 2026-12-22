@@ -17,7 +17,7 @@ import {
 import { HrmsPageFallback } from "@/app/app/hrms/_components/hrms-skeletons";
 
 /**
- * The HRMS area (under Human Resources, ADR CM-0034, so no back link): title,
+ * The attendance, leave and salary area (under Human Resources, ADR CM-0034, so no back link): title,
  * the five sections as tabs, and the current section's pages as sub-tabs. Both
  * rows scroll sideways on a phone. Pages render below and keep their own
  * padding and width. The tab rows are `contain: inline-size` so nine
@@ -38,12 +38,12 @@ export function HrmsShell({ children }: { children: ReactNode }) {
       <div className="w-full space-y-4 px-6 pt-6">
         <div className="w-full max-w-6xl">
           <PageHeader
-            title="HRMS"
+            title="Human Resources"
             meta="Attendance, leave and salary for your Team Members."
           />
         </div>
         <nav
-          aria-label="HRMS sections"
+          aria-label="Human Resources sections"
           className="-mx-6 overflow-x-auto border-b px-6 [contain:inline-size]"
         >
           <ul className="flex w-max gap-1">

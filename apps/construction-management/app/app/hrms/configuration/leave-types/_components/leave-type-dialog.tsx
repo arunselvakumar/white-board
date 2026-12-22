@@ -43,7 +43,7 @@ const WHOLE_RE = /^\d{1,3}$/;
 const SETTINGS_LEVELS = "settings";
 
 const LEVEL_ITEMS = [
-  { value: SETTINGS_LEVELS, label: "As in HRMS Settings" },
+  { value: SETTINGS_LEVELS, label: "As in Human Resources Settings" },
   { value: "1", label: "1 level" },
   { value: "2", label: "2 levels" },
 ];
@@ -516,7 +516,7 @@ function LeaveTypeForm({
             <SwitchField
               id="leave-type-carry"
               label="Carry forward unused days"
-              hint="Only when carry forward is also on in HRMS Settings; the Company's cap applies too."
+              hint="Only when carry forward is also on in Human Resources Settings; the Company's cap applies too."
               checked={field.value}
               onCheckedChange={field.onChange}
             />

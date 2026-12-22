@@ -1,5 +1,4 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 import { can } from "@/src/shared-kernel/access";
 
@@ -7,6 +6,7 @@ import {
   actorOf,
   companyScope,
   labourAttendanceHandlers as handlers,
+  requireCompanyAttendance,
 } from "../../handlers";
 import {
   expectedDates,
@@ -32,9 +32,8 @@ export async function POST(request: Request): Promise<Response> {
       ...group,
       expected: expectedDates(group.expected),
     }));
-    const session = await requireAccess(
+    const session = await requireCompanyAttendance(
       request,
-      "labour.attendance",
       groups.some((group) => Object.keys(group.expected).length > 0)
         ? "update"
         : "create",

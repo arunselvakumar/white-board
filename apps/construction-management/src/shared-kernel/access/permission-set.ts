@@ -1,3 +1,4 @@
+import { isSwitchedOff } from "./departments";
 import { ALL_FLAGS_MASK, fromMask, hasFlag, toMask, type Flag } from "./flags";
 import { MENUS, menuByKey, type MenuKey } from "./menus";
 
@@ -45,6 +46,18 @@ export class PermissionSet {
       for (const [menu, mask] of set.masks)
         masks.set(menu, (masks.get(menu) ?? 0) | mask);
     return new PermissionSet(masks);
+  }
+
+  /** Without the menus of the departments switched off (ADR CM-0072). */
+  without(offDepartments: readonly string[]): PermissionSet {
+    if (offDepartments.length === 0) return this;
+    return new PermissionSet(
+      new Map(
+        [...this.masks].filter(
+          ([menu]) => !isSwitchedOff(menu, offDepartments),
+        ),
+      ),
+    );
   }
 
   /** Every supported cell of every menu: the Owner's matrix. */

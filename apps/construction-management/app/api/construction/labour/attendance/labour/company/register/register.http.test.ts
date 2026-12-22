@@ -430,6 +430,7 @@ describe("the attendance list (ADR CM-0058)", () => {
     // A member on Tower A alone sees its days, and cannot ask for others.
     const supervisor = await memberOnTower(f, {
       "labour.attendance": ["read"],
+      "hrms.attendance": ["read"],
     });
     const own = await register(supervisor, range);
     expect(own.items.map((row) => row.name)).toEqual(["Bala", "Bala"]);
@@ -457,7 +458,10 @@ describe("the attendance list (ADR CM-0058)", () => {
     const f = await fixtures();
     await workedDay(f, f.nimiha, YESTERDAY);
     const url = `${COMPANY}/register/export?from=${YESTERDAY}&to=${YESTERDAY}`;
-    const viewer = await memberOnTower(f, { "labour.attendance": ["read"] });
+    const viewer = await memberOnTower(f, {
+      "labour.attendance": ["read"],
+      "hrms.attendance": ["read"],
+    });
     expect((await exportRegister(read(viewer, url))).status).toBe(
       StatusCodes.FORBIDDEN,
     );

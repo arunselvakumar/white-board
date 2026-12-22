@@ -19,6 +19,8 @@ import { TEST_ORIGIN } from "@/test/sessions";
 import { POST as clearDays } from "./clear/route";
 import { POST as markDays } from "./mark/route";
 import { GET as getMonth } from "./month/route";
+import { GET as exportRegister } from "./register/export/route";
+import { GET as getRegister } from "./register/route";
 import { GET as getSheet } from "./sheet/route";
 
 const BASE = `${TEST_ORIGIN}/api/construction/labour/attendance/labour/company`;
@@ -233,6 +235,7 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
 
     const supervisor = await onTower({
       "labour.attendance": ["read", "create"],
+      "hrms.attendance": ["read"],
     });
     // Divya is only on Villa: hidden, not shown as on no Project.
     expect(await names(supervisor)).toEqual([
@@ -255,6 +258,7 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
 
     const hr = await onTower({
       "labour.attendance": ["read", "create"],
+      "hrms.attendance": ["read"],
       "masters.labours": ["read"],
     });
     // The members' own Employees ("Member", on no Project) are listed too.
@@ -289,6 +293,42 @@ describe("company-wide Employee attendance HTTP (ADR CM-0057)", () => {
       (await getSheet(read(outsider, `${BASE}/sheet?date=${YESTERDAY}`)))
         .status,
     ).toBe(StatusCodes.FORBIDDEN);
+  });
+
+  it("needs HRMS Attendance Read as well, whatever else the Role holds (ADR CM-0071)", async () => {
+    const f = await fixtures();
+    const refused = async (permissions: Parameters<typeof memberWith>[1]) => {
+      const { cookie } = await memberWith(f.company, permissions);
+      const days = `from=${YESTERDAY}&to=${YESTERDAY}`;
+      const responses = await Promise.all([
+        getSheet(read(cookie, `${BASE}/sheet?date=${YESTERDAY}`)),
+        getMonth(read(cookie, `${BASE}/month?month=${YESTERDAY.slice(0, 7)}`)),
+        getRegister(read(cookie, `${BASE}/register?${days}`)),
+        exportRegister(read(cookie, `${BASE}/register/export?${days}`)),
+        mark(cookie, [{ projectId: null, marks: [present(f.arul)] }]),
+        clear(cookie, [
+          {
+            projectId: null,
+            employeeIds: [f.arul],
+            expected: { [f.arul]: new Date().toISOString() },
+          },
+        ]),
+      ]);
+      return responses.map((response) => response.status);
+    };
+    const all = Array.from({ length: 6 }, () => StatusCodes.FORBIDDEN);
+    expect(
+      await refused({
+        "labour.attendance": ["read", "create", "update", "delete", "export"],
+        "masters.labours": ["read"],
+      }),
+    ).toEqual(all);
+    // Nor does HRMS Attendance open it alone.
+    expect(
+      await refused({
+        "hrms.attendance": ["read", "create", "update", "delete", "export"],
+      }),
+    ).toEqual(all);
   });
 
   it("shows a day under no Project in the month, on the Employee's page and in the report", async () => {

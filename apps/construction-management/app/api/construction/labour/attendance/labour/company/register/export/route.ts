@@ -1,11 +1,10 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 import { attendanceRegisterWorkbook } from "@/src/labour/infrastructure/attendance-register-workbook";
 import { XLSX_CONTENT_TYPE } from "@/src/labour/infrastructure/employee-workbook";
 import { createAttendanceRegisterHandlers } from "@/src/labour/infrastructure/prisma-attendance-register";
 
-import { companyScope } from "../../../handlers";
+import { companyScope, requireCompanyAttendance } from "../../../handlers";
 import { ExportConstructionLabourAttendanceRegisterRequestModel } from "../register-models";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +17,7 @@ const register = createAttendanceRegisterHandlers();
  */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const session = await requireAccess(request, "labour.attendance", "export");
+    const session = await requireCompanyAttendance(request, "export");
     if (isResponse(session)) return session;
     const filter = parseOrThrow(
       ExportConstructionLabourAttendanceRegisterRequestModel.safeParse(

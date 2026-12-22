@@ -22,7 +22,7 @@ chooseCompanyPageTest.describe("Choose Company", () => {
       await expect(page).toHaveURL(chooseCompanyPage.url);
       await expect(chooseCompanyPage.company(first.name)).toBeVisible();
       await expect(chooseCompanyPage.company(second.name)).toBeVisible();
-      await chooseCompanyPage.openButton(first.name).click();
+      await chooseCompanyPage.open(first.name);
 
       const projectsPage = new ProjectsPage(page);
       await expect(page).toHaveURL(projectsPage.url);

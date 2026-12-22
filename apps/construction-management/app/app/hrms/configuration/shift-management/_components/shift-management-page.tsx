@@ -44,7 +44,7 @@ function kindLabel(assignment: HrmsShiftAssignment): string {
 }
 
 function currentLine(item: HrmsMemberAssignments): string {
-  if (item.current == null) return "Standard day from HRMS Settings";
+  if (item.current == null) return "Standard day from Human Resources Settings";
   return `${item.current.templateName} (${kindLabel(item.current)}) since ${formatDate(item.current.effectiveFrom)}`;
 }
 
@@ -66,7 +66,8 @@ function HistoryDialog({
         <DialogHeader>
           <DialogTitle>Shift history of {item.member.name}</DialogTitle>
           <DialogDescription>
-            Newest first. Before the first one, the HRMS Settings day applied.
+            Newest first. Before the first one, the Human Resources Settings day
+            applied.
           </DialogDescription>
         </DialogHeader>
         {item.history.length === 0 ? (
@@ -74,7 +75,7 @@ function HistoryDialog({
             icon={ClockCounterClockwiseIcon}
             tone="teal"
             size="sm"
-            title="No shift assigned yet; the HRMS Settings day applies."
+            title="No shift assigned yet; the Human Resources Settings day applies."
           />
         ) : (
           <ol
@@ -141,7 +142,7 @@ export function ShiftManagementPage({ canAssign }: { canAssign: boolean }) {
           icon={ClockIcon}
           tone="teal"
           title="No active shifts or rotations"
-          description={`Everyone works the standard day from HRMS Settings.${canAssign ? " Add a shift or a rotation first, then assign it here." : ""}`}
+          description={`Everyone works the standard day from Human Resources Settings.${canAssign ? " Add a shift or a rotation first, then assign it here." : ""}`}
           action={
             <Link
               href={`${HRMS_PATH}/configuration/shifts`}
@@ -165,7 +166,7 @@ export function ShiftManagementPage({ canAssign }: { canAssign: boolean }) {
   return (
     <HrmsPage
       title="Shift Management"
-      description="Who works which shift or rotation, until changed. Members without one work the standard day from HRMS Settings."
+      description="Who works which shift or rotation, until changed. Members without one work the standard day from Human Resources Settings."
       actions={
         canAssign ? (
           <Button
@@ -255,7 +256,7 @@ export function ShiftManagementPage({ canAssign }: { canAssign: boolean }) {
                   {item.member.memberType === "hrms" || !item.member.active ? (
                     <div className="flex flex-wrap gap-1.5">
                       {item.member.memberType === "hrms" ? (
-                        <Badge variant="secondary">HRMS</Badge>
+                        <Badge variant="secondary">Human Resources only</Badge>
                       ) : null}
                       {item.member.active ? null : (
                         <Badge variant="outline">Joining Pending</Badge>

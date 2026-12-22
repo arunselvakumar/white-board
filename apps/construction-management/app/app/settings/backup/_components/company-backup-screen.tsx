@@ -87,9 +87,9 @@ function FullBackupForm({ companyName }: { companyName: string }) {
           Full Company backup
         </CardTitle>
         <CardDescription>
-          Every module of every Project, the master records, HRMS and the
-          Company&apos;s settings of {companyName}, with amounts, as one ZIP of
-          CSV and JSON files. We email you the link too; it works for 7 days,
+          Every module of every Project, the master records, Human Resources and
+          the Company&apos;s settings of {companyName}, with amounts, as one ZIP
+          of CSV and JSON files. We email you the link too; it works for 7 days,
           for you only.
         </CardDescription>
       </CardHeader>
@@ -162,7 +162,9 @@ function FullBackupForm({ companyName }: { companyName: string }) {
 }
 
 const hrmsSchema = z.object({
-  modules: z.array(z.string()).min(1, "Choose at least one HRMS module"),
+  modules: z
+    .array(z.string())
+    .min(1, "Choose at least one Human Resources module"),
   code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
 });
 
@@ -208,12 +210,12 @@ function HrmsBackupForm() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UsersRound aria-hidden="true" className="size-5" />
-          HRMS backup
+          Human Resources backup
         </CardTitle>
         <CardDescription>
-          Only the HRMS records you choose: employees&apos; HR data, shifts,
-          holidays, staff attendance, leave and salary. The full Company backup
-          above already holds all of them.
+          Only the Human Resources records you choose: employees&apos; HR data,
+          shifts, holidays, staff attendance, leave and salary. The full Company
+          backup above already holds all of them.
         </CardDescription>
       </CardHeader>
       {requested != null ? (
@@ -223,7 +225,7 @@ function HrmsBackupForm() {
       ) : (
         <form
           noValidate
-          aria-label="HRMS backup"
+          aria-label="Human Resources backup"
           className="min-w-0"
           onSubmit={(event) => {
             event.preventDefault();
@@ -268,7 +270,9 @@ function HrmsBackupForm() {
           </CardContent>
           <CardFooter className="pt-5">
             <Button type="submit" disabled={request.isPending}>
-              {request.isPending ? "Generating…" : "Generate HRMS backup"}
+              {request.isPending
+                ? "Generating…"
+                : "Generate Human Resources backup"}
             </Button>
           </CardFooter>
         </form>

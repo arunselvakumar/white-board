@@ -1,6 +1,11 @@
 import { Prisma, type PrismaClient } from "@repo/construction-db";
 
-import { flagBit, type Flag, type MenuKey } from "@/src/shared-kernel/access";
+import {
+  departmentOfMenu,
+  flagBit,
+  type Flag,
+  type MenuKey,
+} from "@/src/shared-kernel/access";
 
 /** A Team Member as other contexts see them in a picker or a team list. */
 export type TeamMemberHolding = {
@@ -17,7 +22,8 @@ export type TeamMemberHolding = {
  * Team Members any of whose Roles (ADR CM-0070) holds `flag` on `menu`, and the Owner, who holds
  * every cell (ADR CM-0040 §4): Marketing People are those holding
  * `marketing.visits` create. Removed members are left out; members still
- * joining are listed as not active. Owner first, then by name.
+ * joining are listed as not active. A Role that switched the menu's
+ * department off (ADR CM-0072) does not count. Owner first, then by name.
  */
 export async function teamMembersHolding(
   db: Pick<PrismaClient, "$queryRaw">,
@@ -26,6 +32,11 @@ export async function teamMembersHolding(
   flag: Flag,
 ): Promise<TeamMemberHolding[]> {
   const bit = flagBit(flag);
+  const department = departmentOfMenu(menu);
+  const departmentOn =
+    department == null
+      ? Prisma.empty
+      : Prisma.sql`AND NOT (${department} = ANY (r.off_departments))`;
   return db.$queryRaw<TeamMemberHolding[]>(Prisma.sql`
     SELECT m.id, m.user_id AS "userId", m.name, m.mobile,
            m.is_owner AS "isOwner", (m.status = 'active') AS active
@@ -41,6 +52,7 @@ export async function teamMembersHolding(
             ON p.role_id = r.id
           WHERE (r.id = m.role_id OR r.id = ANY (m.additional_role_ids))
             AND r.deleted_at IS NULL
+            ${departmentOn}
             AND p.menu = ${menu}
             AND (p.flags & ${bit}) <> 0
         )

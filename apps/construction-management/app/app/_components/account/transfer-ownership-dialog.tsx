@@ -118,7 +118,8 @@ export function TransferOwnershipDialog({
             ) : items.length === 0 ? (
               <p className="text-muted-foreground text-sm">
                 No one can take over yet. The new Owner must be an active
-                Employee who signs in and has joined, not an HRMS member.
+                Employee who signs in and has joined, not someone on Human
+                Resources only.
               </p>
             ) : (
               <Controller

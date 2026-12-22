@@ -35,6 +35,8 @@ import { PageHeader } from "@/app/app/_components/app-shell/page-header";
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { PermissionMatrix } from "@/app/app/staff/_components/permission-matrix";
+import { RoleMenuPreview } from "@/app/app/staff/_components/role-menu-preview";
+import { shownOffDepartments } from "@/lib/permission-matrix";
 import { fieldForCode } from "@/lib/server-errors";
 import { ROLES_PATH, employeeCount } from "@/lib/staff-nav";
 import { departmentsQuery } from "@/src/queries/departments";
@@ -46,7 +48,10 @@ import {
   type Role,
   type RoleInput,
 } from "@/src/queries/roles";
-import type { PermissionGrants } from "@/src/shared-kernel/access";
+import type {
+  AccessDepartment,
+  PermissionGrants,
+} from "@/src/shared-kernel/access";
 
 import { RoleFormSkeleton } from "../[id]/_components/roles-skeletons";
 import { showSavedRole } from "./open-departments";
@@ -63,6 +68,7 @@ const schema = z.object({
   /** A Department id, or "" for none: the field is optional (ADR CM-0050). */
   departmentId: z.string(),
   permissions: z.custom<PermissionGrants>(),
+  offDepartments: z.custom<AccessDepartment[]>(),
 });
 
 /** The "No department" row; the form holds "" for it. */
@@ -85,6 +91,10 @@ function valuesOf(role: Role | null): Values {
     description: role?.description ?? "",
     departmentId: role?.department?.id ?? "",
     permissions: role?.permissions ?? {},
+    offDepartments: shownOffDepartments(
+      role?.permissions ?? {},
+      role?.offDepartments ?? [],
+    ),
   };
 }
 
@@ -110,6 +120,7 @@ function inputOf(values: Values): RoleInput {
     description: values.description === "" ? null : values.description,
     departmentId: values.departmentId === "" ? null : values.departmentId,
     permissions: values.permissions,
+    offDepartments: values.offDepartments,
   };
 }
 
@@ -204,6 +215,36 @@ function DepartmentField({
         </div>
       ) : null}
       <FieldError message={error} />
+    </div>
+  );
+}
+
+/** The matrix beside the menu it gives (ADR CM-0072); under it when narrow. */
+function RolePermissions({
+  form,
+  readOnly,
+}: {
+  form: UseFormReturn<Values>;
+  readOnly: boolean;
+}) {
+  const [permissions, offDepartments] = useWatch({
+    control: form.control,
+    name: ["permissions", "offDepartments"],
+  });
+  return (
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_17rem]">
+      <PermissionMatrix
+        value={permissions}
+        offDepartments={offDepartments}
+        onChange={(next) => {
+          form.setValue("permissions", next, { shouldDirty: true });
+        }}
+        onOffDepartmentsChange={(next) => {
+          form.setValue("offDepartments", next, { shouldDirty: true });
+        }}
+        readOnly={readOnly}
+      />
+      <RoleMenuPreview value={permissions} offDepartments={offDepartments} />
     </div>
   );
 }
@@ -321,17 +362,7 @@ function RoleForm({
             Transfer ownership gives it to someone else.
           </p>
         ) : (
-          <Controller
-            name="permissions"
-            control={form.control}
-            render={({ field }) => (
-              <PermissionMatrix
-                value={field.value}
-                onChange={field.onChange}
-                readOnly={readOnly}
-              />
-            )}
-          />
+          <RolePermissions form={form} readOnly={readOnly} />
         )}
       </section>
       {banner}
@@ -366,7 +397,7 @@ function FormPage({
 }) {
   return (
     <div className="w-full p-6">
-      <div className="w-full max-w-4xl space-y-6">
+      <div className="w-full max-w-7xl space-y-6">
         <PageHeader
           back={{ label: "Role Management", href: ROLES_PATH }}
           title={title}

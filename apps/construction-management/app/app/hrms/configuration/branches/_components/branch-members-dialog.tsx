@@ -114,7 +114,7 @@ export function BranchMembersDialog({
                     {employee.name}
                   </span>
                   {employee.memberType === "hrms" ? (
-                    <Badge variant="secondary">HRMS</Badge>
+                    <Badge variant="secondary">Human Resources only</Badge>
                   ) : null}
                   {employee.active ? null : (
                     <Badge variant="outline">Joining Pending</Badge>

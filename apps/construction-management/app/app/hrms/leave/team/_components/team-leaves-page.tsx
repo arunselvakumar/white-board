@@ -181,7 +181,7 @@ export function TeamLeavesPage({ today }: { today?: string }) {
           <Nothing
             noAccess
             title="Team leave is not shared with you"
-            description="Seeing everyone's leave needs View All on Leave Management."
+            description="Seeing everyone's leave needs View All on Leave."
           />
         )}
       </div>

@@ -33,7 +33,10 @@ employeesPageTest.describe("Grades", () => {
       await expect(level).toBeDisabled();
       await employeePage.choose("Grade", "G7 · Skilled trades");
       await employeePage.choose("Level", /^L2/);
-      await employeePage.button("Save").click();
+      await employeePage.clickAndWaitFor(
+        employeePage.button("Save"),
+        `/employees/${employee.id}/update`,
+      );
 
       await employeesPage.goto();
       await expect(employeesPage.row(employee.name)).toContainText("G7-L2");
@@ -59,7 +62,10 @@ employeesPageTest.describe("Grades", () => {
       await employeePage.goto();
       await employeePage.choose("Grade", "None");
       await expect(level).toBeDisabled();
-      await employeePage.button("Save").click();
+      await employeePage.clickAndWaitFor(
+        employeePage.button("Save"),
+        `/employees/${employee.id}/update`,
+      );
       await employeesPage.goto();
       await expect(employeesPage.row(employee.name)).not.toContainText("G7");
       await gradesPage.goto();

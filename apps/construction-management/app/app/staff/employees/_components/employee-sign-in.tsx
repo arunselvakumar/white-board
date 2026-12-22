@@ -68,7 +68,7 @@ function RadioCard({
   );
 }
 
-/** Normal, or HRMS only: which plan count they use (ADR CM-0062 §2). */
+/** Normal, or Human Resources only: which plan count they use (ADR CM-0062 §2). */
 function MemberTypeField({
   form,
   disabled,
@@ -103,7 +103,7 @@ function MemberTypeField({
             />
             <RadioCard
               value="hrms"
-              title="HRMS only"
+              title="Human Resources only"
               text="Attendance, leave and salary. No Projects."
             />
           </RadioGroup>
@@ -197,7 +197,7 @@ function NewSignIn({
  * The Sign-in card on Add and Edit Employee (ADR CM-0055 §4, CM-0062 §2).
  * "Can sign in" is off by default. Turned on for someone without a
  * sign-in, the admin chooses Set a password or Invite them, and Normal or
- * HRMS only; they sign in with their mobile or their email. For someone
+ * Human Resources only; they sign in with their mobile or their email. For someone
  * who signs in already, Edit shows the status, Set password, and while
  * Joining Pending Share invite link and Resend invite; turning it off
  * removes the sign-in on Save. The Owner's sign-in cannot be turned off.

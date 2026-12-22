@@ -1,13 +1,13 @@
 import { StatusCodes } from "http-status-codes";
 
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 
 import {
   actorOf,
   companyScope,
   labourAttendanceHandlers as handlers,
+  requireCompanyAttendance,
 } from "../../handlers";
 import {
   ClearConstructionLabourCompanyAttendanceRequestModel,
@@ -28,7 +28,7 @@ export async function POST(request: Request): Promise<Response> {
         await request.json(),
       ),
     );
-    const session = await requireAccess(request, "labour.attendance", "delete");
+    const session = await requireCompanyAttendance(request, "delete");
     if (isResponse(session)) return session;
     await handlers.clearCompanyDay({
       actor: actorOf(session),

@@ -11,7 +11,8 @@ export const MENU_CATEGORIES = [
   { key: "central_store", label: "Central store" },
   // Staff, Roles, Employees and Vendors (ADR CM-0034, CM-0035, CM-0055).
   { key: "human_resources", label: "Human Resources" },
-  { key: "hrms", label: "HRMS" },
+  // Attendance, leave and salary; the keys stay `hrms.*` (ADR CM-0072).
+  { key: "hrms", label: "Attendance, leave and salary" },
   { key: "others", label: "Others" },
 ] as const;
 
@@ -188,20 +189,9 @@ const DEFINITIONS = [
   ],
   // Master records. Role Management, Employees and Vendors sit in the
   // Human Resources category, like the sidebar (ADR CM-0034); Labour
-  // Categories went back to Masters with the sidebar (ADR CM-0035). With
-  // Office Staff gone, `organization.team_members` opens Role Management
-  // for reading (beside `organization.roles`) and the Team Members backup;
-  // it keeps its key so no Role changes (ADR CM-0062 §1).
-  [
-    "organization.team_members",
-    "Team Members (sign-ins)",
-    "human_resources",
-    "CRUDF",
-    false,
-  ],
+  // Categories went back to Masters with the sidebar (ADR CM-0035).
   ["masters.contractors", "Contractors", "master_records", "CRUD", false],
   ["masters.suppliers", "Supplier", "master_records", "CRUD", false],
-  ["masters.vendors", "Vendors", "human_resources", "CRUDF", false],
   ["masters.equipments", "Equipments", "master_records", "CRUDPNTOF", false],
   ["organization.settings", "Setting", "master_records", "CRUD", false],
   [
@@ -227,12 +217,8 @@ const DEFINITIONS = [
     false,
   ],
   ["masters.units", "Add Measurement Unit", "master_records", "CRUD", false],
-  // Role Management (ADR CM-0030): the Roles Team Members are given.
-  ["organization.roles", "Role Management", "human_resources", "CRUD", false],
   ["masters.quotations", "View Quotations", "master_records", "R", false],
   ["masters.work_types", "Work Type", "master_records", "CRUD", false],
-  // The Employees record; the key stays (ADR CM-0055 §5).
-  ["masters.labours", "Employees", "human_resources", "CRUDF", false],
   [
     "masters.labour_categories",
     "Labour Categories",
@@ -279,21 +265,43 @@ const DEFINITIONS = [
     "CRUDAPNO",
     false,
   ],
-  // HRMS.
-  ["hrms.hrms", "HRMS", "hrms", "R", false],
-  ["hrms.holidays", "Holiday Management", "hrms", "CRUDN", false],
-  ["hrms.attendance", "Attendance Management", "hrms", "CRUDAJENVO", false],
+  // Human Resources, Staff: behind the department's switch (ADR CM-0072).
+  // The Employees record; the key stays (ADR CM-0055 §5).
+  [
+    "masters.labours",
+    "Employees and Grades",
+    "human_resources",
+    "CRUDF",
+    false,
+  ],
+  ["masters.vendors", "Vendors", "human_resources", "CRUDF", false],
+  // Role Management (ADR CM-0030): the Roles Team Members are given.
+  ["organization.roles", "Role Management", "human_resources", "CRUD", false],
+  // With Office Staff gone, this opens Role Management for reading (beside
+  // `organization.roles`) and the Team Members backup; it keeps its key so no
+  // Role changes (ADR CM-0062 §1).
+  [
+    "organization.team_members",
+    "Team Members (sign-ins)",
+    "human_resources",
+    "CRUDF",
+    false,
+  ],
+  // Human Resources, attendance, leave and salary.
+  ["hrms.hrms", "Dashboard", "hrms", "R", false],
+  ["hrms.attendance", "Attendance", "hrms", "CRUDAJENVO", false],
+  ["hrms.leaves", "Leave", "hrms", "CRUDAJNVO", false],
+  ["hrms.salaries", "Salary", "hrms", "CRUDAJENVOF", false],
+  ["hrms.holidays", "Holidays", "hrms", "CRUDN", false],
+  ["hrms.shifts", "Shifts", "hrms", "CRUDAEINV", false],
   ["hrms.leave_structures", "Leave Structure", "hrms", "CRUD", false],
-  ["hrms.leaves", "Leave Management", "hrms", "CRUDAJNVO", false],
-  ["hrms.salaries", "Salary Management", "hrms", "CRUDAJENVOF", false],
   ["hrms.salary_structures", "Salary Structure", "hrms", "CRUD", false],
-  ["hrms.employees", "Employee Management", "hrms", "CRUF", false],
-  ["hrms.settings", "HRMS Settings", "hrms", "CRUD", false],
-  ["hrms.shifts", "Shift Management", "hrms", "CRUDAEINV", false],
+  ["hrms.employees", "Employee Salary Set-up", "hrms", "CRUF", false],
+  ["hrms.settings", "Settings", "hrms", "CRUD", false],
   // Others.
   ["reporting.central_reports", "Central Reports", "others", "R", false],
   // Manage Departments (ADR CM-0049): the Company's list of departments.
-  ["organization.departments", "Departments", "others", "CRUD", false],
+  ["organization.departments", "Manage Departments", "others", "CRUD", false],
 ] as const satisfies readonly (readonly [
   string,
   string,

@@ -59,7 +59,7 @@ export function MyLeavesPage({ today }: { today?: string }) {
             <h2 className="text-xl font-semibold tracking-tight">My Leaves</h2>
             <NotShared
               title="Leave is not shared with you"
-              description="Seeing and applying for leave needs Leave Management in your Permission Matrix. Ask the Owner."
+              description="Seeing and applying for leave needs Leave in your Permission Matrix. Ask the Owner."
             />
           </>
         ) : options.me == null ? (

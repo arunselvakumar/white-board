@@ -239,7 +239,7 @@ function MarkTab({ initialDate, ...access }: Access & { initialDate: string }) {
  * hand; the sheet that marks many at once; and the month. At each of their
  * Projects or under none. The same days as a Project's Attendance, not HRMS
  * check-ins. Who can't mark gets the list, read-only, and the month. Menu
- * `labour.attendance`.
+ * `labour.attendance`, with Read on `hrms.attendance` too (ADR CM-0071).
  */
 export function AllEmployeesAttendancePage({
   initialDate,

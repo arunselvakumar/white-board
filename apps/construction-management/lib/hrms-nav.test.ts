@@ -53,7 +53,7 @@ describe("HRMS_SECTIONS", () => {
 
   it("finds the section and page a path belongs to", () => {
     expect(activeHrmsSection(HRMS_PATH)?.key).toBe("dashboard");
-    expect(activeHrmsPage(HRMS_PATH)?.title).toBe("HRMS Dashboard");
+    expect(activeHrmsPage(HRMS_PATH)?.title).toBe("Human Resources Dashboard");
     expect(activeHrmsSection(`${HRMS_PATH}/attendance`)?.key).toBe(
       "attendance",
     );

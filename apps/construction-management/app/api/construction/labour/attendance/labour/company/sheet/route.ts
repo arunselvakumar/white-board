@@ -1,11 +1,11 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
-import { requireAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
 
 import {
   companyScope,
   labourAttendanceHandlers as handlers,
   labourFinancial,
+  requireCompanyAttendance,
 } from "../../handlers";
 import {
   GetConstructionLabourCompanyAttendanceSheetRequestModel,
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
  */
 export async function GET(request: Request): Promise<Response> {
   try {
-    const session = await requireAccess(request, "labour.attendance", "read");
+    const session = await requireCompanyAttendance(request, "read");
     if (isResponse(session)) return session;
     const { date } = parseOrThrow(
       GetConstructionLabourCompanyAttendanceSheetRequestModel.safeParse(
