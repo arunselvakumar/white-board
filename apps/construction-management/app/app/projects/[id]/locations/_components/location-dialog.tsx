@@ -206,8 +206,12 @@ export function LocationDialog({
   const tagHere = async () => {
     setLocationNote(null);
     setLocating(true);
+    const pin = () => form.getValues(["latitude", "longitude"]).join();
+    const before = pin();
     try {
       const here = await getDeviceLocation();
+      // The pin was moved or typed while the device looked: theirs wins.
+      if (pin() !== before) return;
       tag({
         latitude: here.latitude.toFixed(6),
         longitude: here.longitude.toFixed(6),
@@ -218,6 +222,7 @@ export function LocationDialog({
           text: `Found to within ${Math.ceil(here.accuracyMetres).toLocaleString("en-IN")} m. Drag the pin if it is off.`,
         });
     } catch (error) {
+      if (pin() !== before) return;
       setLocationNote({
         error: true,
         text:

@@ -9,6 +9,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { useState } from "react";
+import { reportClientError } from "@repo/logging/browser";
 import { Button, buttonVariants } from "@repo/ui/components/button";
 import {
   DropdownMenu,
@@ -32,8 +33,9 @@ function directionsUrl(place: Place): string {
 }
 
 function PlaceDetails({ name, place }: { name: string; place: Place }) {
-  const [copied, setCopied] = useState(false);
+  const [copiedGps, setCopiedGps] = useState<string | null>(null);
   const gps = coordinatesText(place);
+  const copied = copiedGps === gps;
   return (
     <div className="mt-4 flex flex-wrap gap-x-8 gap-y-5 pb-1 sm:pl-[46px]">
       <div className="min-w-0 flex-[3_1_16rem]">
@@ -58,11 +60,15 @@ function PlaceDetails({ name, place }: { name: string; place: Place }) {
             onClick={() => {
               navigator.clipboard.writeText(gps).then(
                 () => {
-                  setCopied(true);
+                  setCopiedGps(gps);
                 },
                 // Refused by the browser; the text is there to select.
-                () => {
-                  setCopied(false);
+                (error: unknown) => {
+                  setCopiedGps(null);
+                  reportClientError(error, {
+                    kind: "handled",
+                    source: "copy-gps",
+                  });
                 },
               );
             }}
@@ -107,11 +113,8 @@ export function LocationRow({
   onRemove?: () => void;
 }) {
   const { name, description, place } = location;
-  const summary = open
-    ? description
-    : place == null
-      ? "No pin yet"
-      : `${place.address.replace(/\s*\n\s*/g, ", ")}, ${place.city}`;
+  // An untagged Location never opens, so its description is always there.
+  const details = open || place == null ? description : null;
   const heading = (
     <>
       <span
@@ -129,9 +132,16 @@ export function LocationRow({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-medium break-words">{name}</span>
-        {summary == null ? null : (
+        {open ? null : (
           <span className="text-muted-foreground line-clamp-2 text-sm break-words">
-            {summary}
+            {place == null
+              ? "No pin yet"
+              : `${place.address.replace(/\s*\n\s*/g, ", ")}, ${place.city}`}
+          </span>
+        )}
+        {details == null ? null : (
+          <span className="text-muted-foreground block text-sm break-words">
+            {details}
           </span>
         )}
       </span>

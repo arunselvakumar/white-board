@@ -1,5 +1,6 @@
 import { expect } from "@playwright/test";
 
+import { executeSql, sqlText } from "../api/database";
 import { createLocation, createProject } from "../api/projects";
 import { unique } from "../api/session";
 import { projectDashboardPageTest } from "../helpers/projectDashboardPageTest";
@@ -91,6 +92,80 @@ projectDashboardPageTest.describe("Project setup", () => {
       await expect(rows).toHaveCount(1);
       await expect(locationsPage.pin("Store yard")).toHaveCount(0);
       await expect(locationsPage.pin("Pump house")).toBeVisible();
+    },
+  );
+
+  projectDashboardPageTest(
+    "should keep the pin the Owner chose, when the device finds its location later",
+    async ({ project, page }) => {
+      await page.addInitScript(() => {
+        navigator.geolocation.getCurrentPosition = (found) => {
+          window.addEventListener("test:located", () => {
+            found({
+              coords: { latitude: 12.9, longitude: 80.2, accuracy: 5 },
+            } as GeolocationPosition);
+          });
+        };
+      });
+      const locationsPage = new LocationsPage(page, project.id);
+      await locationsPage.goto();
+      await locationsPage.addLocationButton.click();
+      const { dialog } = locationsPage;
+      await dialog
+        .getByRole("button", { name: "Use my current location" })
+        .click();
+      await expect(
+        dialog.getByRole("button", { name: "Finding you…" }),
+      ).toBeDisabled();
+      await dialog.getByLabel("Latitude").fill("10.994666");
+      await dialog.getByLabel("Longitude").fill("77.021367");
+      await page.evaluate(() =>
+        window.dispatchEvent(new Event("test:located")),
+      );
+      await expect(
+        dialog.getByRole("button", { name: "Use my current location" }),
+      ).toBeEnabled();
+      await expect(dialog.getByLabel("Latitude")).toHaveValue("10.994666");
+      await expect(dialog.getByLabel("Longitude")).toHaveValue("77.021367");
+    },
+  );
+
+  projectDashboardPageTest(
+    "should offer to copy the GPS again, when the pin moves after it was copied",
+    async ({ owner, project, page, context }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await createLocation(owner.api, project.id, "Pump house");
+      const locationsPage = new LocationsPage(page, project.id);
+      await locationsPage.goto();
+      await locationsPage.button("Copy the GPS of Pump house").click();
+      await expect(locationsPage.button("GPS copied")).toBeVisible();
+
+      await locationsPage.button("Edit Pump house").click();
+      await locationsPage.dialog.getByLabel("Latitude").fill("11.000000");
+      await locationsPage.saveButton.click();
+      await expect(
+        locationsPage.button("Copy the GPS of Pump house"),
+      ).toBeVisible();
+      await expect(locationsPage.button("GPS copied")).toHaveCount(0);
+    },
+  );
+
+  projectDashboardPageTest(
+    "should show the description of a Location without a pin, when it is from before addresses",
+    async ({ owner, project, page }) => {
+      const location = await createLocation(
+        owner.api,
+        project.id,
+        "Pump house",
+      );
+      executeSql(
+        `UPDATE construction_projects.locations SET description = 'Beside the lake bund', address = NULL, city = NULL, state_code = NULL, pincode = NULL, latitude = NULL, longitude = NULL WHERE id = ${sqlText(location.id)}::uuid`,
+      );
+      const locationsPage = new LocationsPage(page, project.id);
+      await locationsPage.goto();
+      const row = locationsPage.locations.getByRole("listitem");
+      await expect(row).toContainText("No pin yet");
+      await expect(row).toContainText("Beside the lake bund");
     },
   );
 
