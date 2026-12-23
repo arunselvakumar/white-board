@@ -79,11 +79,13 @@ function EmployeeRow({
 
 function RoleEmployees({ role }: { role: Role }) {
   const [search, setSearch] = useState("");
-  const query = useInfiniteQuery(
-    roleEmployeesQuery(role.id, useDeferredValue(search)),
-  );
+  const deferredSearch = useDeferredValue(search);
+  const query = useInfiniteQuery(roleEmployeesQuery(role.id, deferredSearch));
   const employees = query.data?.pages.flatMap((page) => page.items) ?? [];
   const searching = search.trim() !== "";
+  // Until a search's own answer arrives, an earlier empty one says nothing about it.
+  const settled =
+    query.data != null && !query.isPlaceholderData && search === deferredSearch;
   return (
     <>
       <div className="px-4">
@@ -103,7 +105,7 @@ function RoleEmployees({ role }: { role: Role }) {
         </InputGroup>
       </div>
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-2 pb-4">
-        {query.isPending ? (
+        {!settled && !query.isError && employees.length === 0 ? (
           <ItemListSkeleton
             media="avatar"
             variant="default"
@@ -129,7 +131,7 @@ function RoleEmployees({ role }: { role: Role }) {
             </Button>
           </div>
         ) : null}
-        {query.data != null && employees.length === 0 ? (
+        {settled && employees.length === 0 ? (
           <p className="text-muted-foreground px-2 py-6 text-center text-sm">
             {searching
               ? `No one on this Role matches “${search.trim()}”.`

@@ -480,6 +480,21 @@ rolesPageTest.describe("Role Management", () => {
       await expect(people).toHaveCount(1);
       await panel.getByRole("searchbox").fill("nobody at all");
       await expect(panel).toContainText("No one on this Role matches");
+      // The next search waits for its own answer before it says so again.
+      const answers: (() => void)[] = [];
+      const held = new Promise<void>((resolve) => {
+        answers.push(resolve);
+      });
+      await page.route(/\/labour\/employees\?.*q=/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await panel.getByRole("searchbox").fill(besides.name);
+      await expect(panel.getByText("Loading Employees")).toBeAttached();
+      await expect(panel).not.toContainText("No one on this Role matches");
+      for (const answer of answers) answer();
+      await expect(people).toHaveCount(1);
+      await page.unrouteAll({ behavior: "wait" });
       await page.keyboard.press("Escape");
       await expect(panel).toBeHidden();
       await expect(count).toBeFocused();
@@ -507,7 +522,7 @@ rolesPageTest.describe("Role Management", () => {
 
   rolesPageTest(
     "should list the rest of a Role's Employees, when the Owner clicks Load more",
-    async ({ owner, rolesPage }) => {
+    async ({ owner, page, rolesPage }) => {
       const role = await createRole(owner.api, {}, unique("Mason"));
       for (let index = 0; index < 26; index += 1)
         await createEmployee(owner.api, { projectId: null, role: role.name });
@@ -521,6 +536,24 @@ rolesPageTest.describe("Role Management", () => {
       await expect(
         panel.getByRole("button", { name: "Load more" }),
       ).toHaveCount(0);
+
+      // The menu's Employees drops the Role, and starts from the first page.
+      await panel.getByRole("link", { name: "Open in Employees" }).click();
+      const employees = new EmployeesPage(page);
+      const rows = employees.table.getByRole("row");
+      await expect(rows).toHaveCount(26);
+      await employees.button("Next").click();
+      await expect(rows).toHaveCount(2);
+      await employees.link("Employees").click();
+      await expect(page).toHaveURL(employees.url);
+      await expect(employees.roleFilter).toContainText("All Roles");
+      await expect(rows).toHaveCount(26);
+      await expect(employees.button("Previous")).toBeDisabled();
+
+      // An id that is none is no filter.
+      await page.goto(`${employees.url}?roleId=${"-".repeat(36)}`);
+      await expect(employees.roleFilter).toContainText("All Roles");
+      await expect(rows).toHaveCount(26);
     },
   );
 

@@ -23,6 +23,7 @@ import {
   useState,
   useTransition,
 } from "react";
+import { z } from "zod";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -102,7 +103,7 @@ const ALL = "all";
 
 /** A Role id in the address, as a Role's list links here (ADR CM-0073); anything else is no filter. */
 const roleIdParam = createParser({
-  parse: (value) => (/^[0-9a-f-]{36}$/i.test(value) ? value : null),
+  parse: (value) => z.uuid().safeParse(value).data ?? null,
   serialize: String,
 });
 
@@ -168,6 +169,13 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
   const [roleId, setRoleId] = useQueryState("roleId", roleIdParam);
   const [gradeId, setGradeId] = useState<string | null>(null);
   const [cursor, setCursor] = useState<EmployeeListFilter["cursor"]>(null);
+  // A link can change the Role without remounting the page, as the menu's
+  // Employees does; the cursor belongs to the list it was read from.
+  const [cursorRoleId, setCursorRoleId] = useState(roleId);
+  if (roleId !== cursorRoleId) {
+    setCursorRoleId(roleId);
+    setCursor(null);
+  }
   const [importing, setImporting] = useState(false);
   const deferredSearch = useDeferredValue(search);
   const projects = useQuery(projectOptionsQuery);
