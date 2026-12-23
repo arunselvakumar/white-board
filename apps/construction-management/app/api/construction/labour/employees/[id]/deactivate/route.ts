@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 /**
  * Marks an Employee Inactive: they leave attendance pickers and cannot be
  * picked for new work; their records and sign-in stay. `leavingDate` is
- * their last day, today when left out (ADR CM-0075).
+ * their last day, today when it or the whole body is left out (ADR CM-0075).
  */
 export async function POST(
   request: Request,
@@ -27,9 +27,10 @@ export async function POST(
     const { id } = parseOrThrow(
       EmployeeIdParamsModel.safeParse(await context.params),
     );
+    const text = await request.text();
     const { leavingDate } = parseOrThrow(
       DeactivateConstructionLabourEmployeeRequestModel.safeParse(
-        await request.json(),
+        text.trim() === "" ? {} : JSON.parse(text),
       ),
     );
     const updated = await employeeSignIns.setActive({

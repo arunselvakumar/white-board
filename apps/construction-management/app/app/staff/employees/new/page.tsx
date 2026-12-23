@@ -6,6 +6,7 @@ import { EmployeeFormSkeleton } from "@/app/app/staff/employees/_components/empl
 import { QuerySuspense } from "@/components/query-suspense";
 
 import { viewerCan, viewerFlags } from "../../../_lib/viewer-can";
+import { viewerTimeZone } from "../../../_lib/viewer-time-zone";
 
 export const metadata: Metadata = { title: "Add Employee" };
 
@@ -27,6 +28,7 @@ export default async function NewEmployeePage({
       <NewEmployeeScreen
         canSeeBank={can.financial}
         canAddCategory={await viewerCan("masters.labour_categories", "create")}
+        timeZone={await viewerTimeZone()}
         roleId={typeof roleId === "string" ? roleId : undefined}
       />
     </QuerySuspense>

@@ -96,7 +96,9 @@ export type EmployeeRepository = {
   /**
    * Writes only whether the Employee is Active and their leaving date, so an
    * edit saved since they were read stays. `EMPLOYEE_NOT_FOUND` when they
-   * were deleted since.
+   * were deleted since. The leaving date was checked before this, so it is
+   * refused when their joining date (`EMPLOYEE_CHANGED`) or last attendance
+   * (`LEAVING_DATE_BEFORE_ATTENDANCE`) has moved past it since.
    */
   setActive(employee: Employee, audit: AuditEvent): Promise<void>;
   /**

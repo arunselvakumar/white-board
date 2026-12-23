@@ -3,7 +3,9 @@ import ExcelJS from "exceljs";
 import { StatusCodes } from "http-status-codes";
 import { describe, expect, it, vi } from "vitest";
 
+import { POST as markDays } from "@/app/api/construction/labour/attendance/labour/mark/route";
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
+import { PrismaLabourAttendanceStore } from "@/src/labour/infrastructure/labour-attendance-store";
 import { PrismaEmployeeRepository } from "@/src/labour/infrastructure/prisma-employee-repository";
 import { calendarDateToDb, todayIn } from "@/src/shared-kernel/calendar-date";
 import type { Flag } from "@/src/shared-kernel/access";
@@ -1740,6 +1742,110 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         ),
       );
       expect(gone).toMatchObject({ isActive: false, leavingDate });
+    }
+  });
+
+  it("deactivates without a body, and refuses one that is not JSON", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const labour = await created(company.cookie, labourBody(tower));
+    const post = (body?: string) =>
+      deactivateLabour(
+        new Request(`${BASE}/${labour.id}/deactivate`, {
+          method: "POST",
+          headers: jsonRequest(BASE, company.cookie, {}).headers,
+          body,
+        }),
+        params(labour.id),
+      );
+    expect((await post("{")).status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await json<Employee>(await post())).toMatchObject({
+      isActive: false,
+      leavingDate: todayIn("Asia/Kolkata"),
+    });
+  });
+
+  it("never keeps a leaving date that attendance or the joining date has passed meanwhile", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const add = () =>
+      created(company.cookie, labourBody(tower, { joiningDate: "2026-09-01" }));
+    const deactivate = (id: string, leavingDate?: string) =>
+      deactivateLabour(
+        jsonRequest(`${BASE}/${id}/deactivate`, company.cookie, {
+          leavingDate,
+        }),
+        params(id),
+      );
+    /** Runs `meanwhile` once, between the checks and the write. */
+    const before = (meanwhile: () => Promise<unknown>) => {
+      vi.spyOn(
+        PrismaEmployeeRepository.prototype,
+        "setActive",
+      ).mockImplementationOnce(async function (
+        this: PrismaEmployeeRepository,
+        ...args
+      ) {
+        await meanwhile();
+        // The mock is used up, so this is the real one.
+        await this.setActive(...args);
+      });
+    };
+    try {
+      const marked = await add();
+      before(() =>
+        markAttendance(company.workspaceId, marked.id, tower, "2026-10-20"),
+      );
+      const late = await deactivate(marked.id, "2026-10-10");
+      expect(late.status).toBe(StatusCodes.CONFLICT);
+      expect(await codeOf(late)).toBe("LEAVING_DATE_BEFORE_ATTENDANCE");
+      expect((await get(company.cookie, marked.id)).isActive).toBe(true);
+
+      const moved = await created(
+        company.cookie,
+        labourBody(tower, { joiningDate: "2999-01-10" }),
+      );
+      before(() =>
+        prisma.constructionLabourEmployee.update({
+          where: { id: moved.id },
+          data: { joiningDate: calendarDateToDb("2999-01-05") },
+        }),
+      );
+      const stale = await deactivate(moved.id);
+      expect(stale.status).toBe(StatusCodes.CONFLICT);
+      expect(await codeOf(stale)).toBe("EMPLOYEE_CHANGED");
+
+      // The other way round: they leave while a later day is being marked.
+      const left = await add();
+      vi.spyOn(
+        PrismaLabourAttendanceStore.prototype,
+        "save",
+      ).mockImplementationOnce(async function (
+        this: PrismaLabourAttendanceStore,
+        input,
+      ) {
+        await json<Employee>(await deactivate(left.id, "2026-10-10"));
+        await this.save(input);
+      });
+      const refused = await markDays(
+        jsonRequest(
+          `${TEST_ORIGIN}/api/construction/labour/attendance/labour/mark`,
+          company.cookie,
+          {
+            projectId: tower,
+            date: "2026-10-20",
+            marks: [{ employeeId: left.id, status: "present" }],
+          },
+        ),
+      );
+      expect(await codeOf(refused)).toBe("EMPLOYEE_INACTIVE");
+      expect(
+        await prisma.constructionLabourAttendance.count({
+          where: { employeeId: left.id },
+        }),
+      ).toBe(0);
+    } finally {
+      vi.restoreAllMocks();
     }
   });
 

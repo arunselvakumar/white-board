@@ -736,11 +736,7 @@ export class EmployeeHandlers {
       employee.id,
     );
     if (lastDay != null && leavingDate < lastDay)
-      throw new DomainError(
-        "LEAVING_DATE_BEFORE_ATTENDANCE",
-        `The leaving date must be on or after the last attendance day (${lastDay}).`,
-        { kind: "conflict", details: { field: "leavingDate" } },
-      );
+      throw leavingDateBeforeAttendance(lastDay);
     return leavingDate;
   }
 
@@ -1271,6 +1267,16 @@ export function reportsToLoop(name = "The chosen Employee"): DomainError {
 }
 
 /** 409: someone else saved the Employee since it was loaded. */
+export function leavingDateBeforeAttendance(
+  lastDay: CalendarDate,
+): DomainError {
+  return new DomainError(
+    "LEAVING_DATE_BEFORE_ATTENDANCE",
+    `The leaving date must be on or after the last attendance day (${lastDay}).`,
+    { kind: "conflict", details: { field: "leavingDate" } },
+  );
+}
+
 export function employeeChanged(): DomainError {
   return conflict(
     "EMPLOYEE_CHANGED",

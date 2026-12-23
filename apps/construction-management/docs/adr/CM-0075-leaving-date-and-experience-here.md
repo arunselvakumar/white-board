@@ -16,6 +16,8 @@ The Experience card showed the experience someone had when they joined. An Emplo
 - `employees.leaving_date`: the last day with the Company. An Active Employee never has one (also a database check).
 - **Deactivate** asks for it, with today filled in. Sent without one, the API takes today. **Activate** removes it.
 - It is from the joining date to today, and not before their last attendance day (`LEAVING_DATE_INVALID`, `LEAVING_DATE_BEFORE_ATTENDANCE`). Someone who never came leaves on their joining date, though it is still ahead.
+- The attendance rule is checked again where the date is written, under the Employee row lock that attendance writes share. A day after the leaving date is refused with `EMPLOYEE_INACTIVE`, even when it was already being saved as they were deactivated.
+- "Today" is the Company's day, in the browser too.
 - It is corrected on the Experience card of an Inactive Employee. Blank means nobody knows the day.
 - It shows as **Left 30 Jun 2026** on the Employees list and at the top of their page, in the Excel export and in the Company backup.
 

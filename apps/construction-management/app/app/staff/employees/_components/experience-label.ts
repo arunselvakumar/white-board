@@ -22,8 +22,8 @@ export function totalExperienceLabel({
   total,
 }: TotalExperience): string | null {
   if (total == null) return null;
+  if (here == null) return `${experienceLabel(total)} before joining`;
   if (before == null || before === 0) return `${experienceLabel(total)} here`;
-  if (here == null || here === 0)
-    return `${experienceLabel(total)} before joining`;
+  if (here === 0) return `${experienceLabel(total)} before joining`;
   return `${experienceLabel(total)} (${experienceLabel(before)} before joining, ${experienceLabel(here)} here)`;
 }

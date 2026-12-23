@@ -27,6 +27,7 @@ import {
   checkPreviousExperience,
   leavingDateProblem,
 } from "@/src/labour/domain/experience";
+import { todayIn } from "@/src/shared-kernel/calendar-date";
 import { isValidAadhaar, isValidPan } from "@/src/shared-kernel/tax-ids";
 
 import { NO_DEPARTMENT, repeatedRoles } from "./role-choices";
@@ -224,6 +225,7 @@ export type EmployeeFormValues = z.infer<typeof employeeObject>;
  *   corrected (ADR CM-0075).
  * - `isOwner`: the Owner's Employee: its Role and sign-in stay as they are
  *   (ADR CM-0062 §4), so neither is sent.
+ * - `timeZone`: the Company's, so that "today" is the API's day.
  */
 export type EmployeeFormMode = {
   showAmounts: boolean;
@@ -231,17 +233,13 @@ export type EmployeeFormMode = {
   hasSignIn: boolean;
   isInactive?: boolean;
   isOwner?: boolean;
+  timeZone: string;
 };
-
-function todayIso(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** Client checks; the server repeats every rule. */
 export function employeeFormSchema(mode: EmployeeFormMode) {
   return employeeObject.superRefine((values, ctx) => {
+    const today = todayIn(mode.timeZone);
     const issue = (path: (string | number)[], message: string) => {
       ctx.addIssue({ code: "custom", path, message });
     };
@@ -266,7 +264,7 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
         ["additionalRoles", index, "roleId"],
         "They already have this Role",
       );
-    if (values.dateOfBirth !== "" && values.dateOfBirth >= todayIso())
+    if (values.dateOfBirth !== "" && values.dateOfBirth >= today)
       issue(["dateOfBirth"], "The date of birth must be before today");
     if (
       values.joiningDate !== "" &&
@@ -284,7 +282,7 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
     ) {
       const problem = leavingDateProblem(values.leavingDate, {
         joiningDate: values.joiningDate,
-        today: todayIso(),
+        today,
       });
       if (problem != null) issue(["leavingDate"], problem.replace(/\.$/, ""));
     }

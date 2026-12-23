@@ -102,12 +102,15 @@ export function EmployeePage({
   id,
   canUpdate,
   canAddCategory,
+  timeZone,
   now,
 }: {
   id: string;
   canUpdate: boolean;
   /** Labour Categories Create. */
   canAddCategory: boolean;
+  /** The Company's. */
+  timeZone: string;
   /** For stories: what "Today" is in the feed. */
   now?: Date;
 }) {
@@ -149,6 +152,7 @@ export function EmployeePage({
             employee={data}
             canUpdate={canEdit}
             canAddCategory={canAddCategory}
+            timeZone={timeZone}
           />
         </TabsContent>
         <TabsContent value="attendance" className="pt-4">
@@ -188,10 +192,12 @@ export function EditEmployeeDetails({
   employee,
   canUpdate,
   canAddCategory,
+  timeZone,
 }: {
   employee: EmployeeResponse;
   canUpdate: boolean;
   canAddCategory: boolean;
+  timeZone: string;
 }) {
   const update = useUpdateEmployee(employee.id);
   const resend = useResendEmployeeInvite(employee.id);
@@ -206,6 +212,7 @@ export function EditEmployeeDetails({
     hasSignIn: employee.canSignIn,
     isInactive: !employee.isActive,
     isOwner: employee.isOwner,
+    timeZone,
   };
   const invitePath = employee.signIn?.invitePath ?? null;
   // The invitation goes to their email, or their mobile by SMS.

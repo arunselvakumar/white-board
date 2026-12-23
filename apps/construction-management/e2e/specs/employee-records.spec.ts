@@ -199,10 +199,15 @@ employeesPageTest.describe("Employee records", () => {
       });
       const leavingDate = confirm.getByLabel("Leaving date");
       await expect(leavingDate).toHaveValue(todayInIndia());
+      await leavingDate.fill("");
+      await confirm.getByRole("button", { name: "Deactivate" }).click();
+      await expect(leavingDate).toHaveAccessibleDescription(
+        "Their last day with you. Enter the leaving date.",
+      );
       await leavingDate.fill("2019-12-31");
       await confirm.getByRole("button", { name: "Deactivate" }).click();
-      await expect(confirm).toContainText(
-        "The leaving date must be on or after the joining date",
+      await expect(leavingDate).toHaveAccessibleDescription(
+        "Their last day with you. The leaving date must be on or after the joining date.",
       );
       await leavingDate.fill("2022-12-31");
       await confirm.getByRole("button", { name: "Deactivate" }).click();

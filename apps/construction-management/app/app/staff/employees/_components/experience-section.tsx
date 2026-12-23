@@ -151,7 +151,14 @@ function DateField({
         autoComplete="off"
         aria-required={required || undefined}
         aria-invalid={error != null}
-        aria-describedby={hint == null ? undefined : `${id}-hint`}
+        aria-describedby={
+          [
+            hint == null ? null : `${id}-hint`,
+            error == null ? null : `${id}-error`,
+          ]
+            .filter((part) => part != null)
+            .join(" ") || undefined
+        }
         {...form.register(name)}
       />
       {hint != null && (
@@ -159,7 +166,7 @@ function DateField({
           {hint}
         </p>
       )}
-      <FieldError message={error} />
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }
@@ -194,7 +201,15 @@ function TypedYears({ form }: { form: Form }) {
 }
 
 /** The total as the dates and years typed so far make it (ADR CM-0075). */
-function TotalLine({ form, isInactive }: { form: Form; isInactive: boolean }) {
+function TotalLine({
+  form,
+  isInactive,
+  timeZone,
+}: {
+  form: Form;
+  isInactive: boolean;
+  timeZone: string;
+}) {
   const [joiningDate, leavingDate, experienceYears, previousExperience] =
     useWatch({
       control: form.control,
@@ -220,8 +235,7 @@ function TotalLine({ form, isInactive }: { form: Form; isInactive: boolean }) {
           leavingDate:
             isInactive && isCalendarDate(leavingDate) ? leavingDate : null,
         },
-        // The same day on the server and in the browser.
-        todayIn("Asia/Kolkata"),
+        todayIn(timeZone),
       )
     : null;
   const label = totalExperienceLabel(addExperience(before, here));
@@ -240,11 +254,14 @@ function TotalLine({ form, isInactive }: { form: Form; isInactive: boolean }) {
 export function ExperienceSection({
   form,
   isInactive,
+  timeZone,
   readOnly,
 }: {
   form: Form;
   /** Their leaving date can be corrected. */
   isInactive: boolean;
+  /** The Company's, so the total is the one the API gives. */
+  timeZone: string;
   readOnly: boolean;
 }) {
   const companies = useFieldArray({
@@ -306,7 +323,7 @@ export function ExperienceSection({
             Add Experience
           </Button>
         )}
-        <TotalLine form={form} isInactive={isInactive} />
+        <TotalLine form={form} isInactive={isInactive} timeZone={timeZone} />
       </div>
     </FormSection>
   );

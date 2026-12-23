@@ -18,6 +18,7 @@ import {
   employeeChanged,
   employeeCodeTaken,
   employeeNotFound,
+  leavingDateBeforeAttendance,
   reportsToLoop,
   reportsToNotFound,
 } from "../application/employee-handlers";
@@ -151,6 +152,34 @@ function leavingDateColumn({ leavingDate }: Employee) {
   return {
     leavingDate: leavingDate == null ? null : calendarDateToDb(leavingDate),
   };
+}
+
+async function lastAttendanceDay(
+  db: Pick<Tx, "constructionLabourAttendance">,
+  workspaceId: string,
+  employeeId: string,
+): Promise<CalendarDate | null> {
+  const row = await db.constructionLabourAttendance.findFirst({
+    where: { workspaceId, employeeId, deletedAt: null },
+    orderBy: { attendanceDate: "desc" },
+    select: { attendanceDate: true },
+  });
+  return row == null ? null : calendarDateFromDb(row.attendanceDate);
+}
+
+/**
+ * Checks the leaving date against attendance again, where it is written.
+ * Attendance writes hold the Employee FOR SHARE, so FOR UPDATE waits for
+ * one in progress and sees its day; one that starts later sees the leaving
+ * date (`saveDayInTx`).
+ */
+async function guardLeavingDate(tx: Tx, employee: Employee): Promise<void> {
+  const { workspaceId, id, leavingDate } = employee;
+  if (leavingDate == null) return;
+  await lockLiveParties(tx, workspaceId, "employee", [id], "update");
+  const lastDay = await lastAttendanceDay(tx, workspaceId, id);
+  if (lastDay != null && leavingDate < lastDay)
+    throw leavingDateBeforeAttendance(lastDay);
 }
 
 function isCodeClash(error: unknown): boolean {
@@ -436,6 +465,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
       await this.db.$transaction(async (tx) => {
         await guardReportsTo(tx, [employee]);
         await guardGrades(tx, [employee]);
+        await guardLeavingDate(tx, employee);
         const joinedOn = input.joiningDateChanged
           ? ((
               await tx.constructionLabourEmployee.findUnique({
@@ -552,6 +582,18 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
 
   async setActive(employee: Employee, audit: AuditEvent): Promise<void> {
     await this.db.$transaction(async (tx) => {
+      await guardLeavingDate(tx, employee);
+      if (employee.leavingDate != null) {
+        const row = await tx.constructionLabourEmployee.findUnique({
+          where: { id: employee.id },
+          select: { joiningDate: true },
+        });
+        if (
+          row != null &&
+          calendarDateFromDb(row.joiningDate) !== employee.details.joiningDate
+        )
+          throw employeeChanged();
+      }
       const written = await tx.constructionLabourEmployee.updateMany({
         where: {
           id: employee.id,
@@ -780,16 +822,11 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     return row == null ? null : calendarDateFromDb(row.attendanceDate);
   }
 
-  async lastAttendance(
+  lastAttendance(
     workspaceId: string,
     id: string,
   ): Promise<CalendarDate | null> {
-    const row = await this.db.constructionLabourAttendance.findFirst({
-      where: { workspaceId, employeeId: id, deletedAt: null },
-      orderBy: { attendanceDate: "desc" },
-      select: { attendanceDate: true },
-    });
-    return row == null ? null : calendarDateFromDb(row.attendanceDate);
+    return lastAttendanceDay(this.db, workspaceId, id);
   }
 
   async transfers(

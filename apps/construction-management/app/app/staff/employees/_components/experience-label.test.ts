@@ -17,6 +17,7 @@ it("says what the total is made of", () => {
   expect(label(72, 36)).toBe("9 years (6 years before joining, 3 years here)");
   expect(label(72, 0)).toBe("6 years before joining");
   expect(label(72, null)).toBe("6 years before joining");
+  expect(label(0, null)).toBe("Less than a month before joining");
   expect(label(null, 36)).toBe("3 years here");
   expect(label(0, 0)).toBe("Less than a month here");
   expect(label(null, null)).toBeNull();

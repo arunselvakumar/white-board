@@ -15,7 +15,11 @@ import {
   type CalendarDate,
 } from "@/src/shared-kernel/calendar-date";
 import { companyToday } from "@/src/shared-kernel/company-today";
-import { conflict, notFound } from "@/src/shared-kernel/domain-error";
+import {
+  DomainError,
+  conflict,
+  notFound,
+} from "@/src/shared-kernel/domain-error";
 import { newId } from "@/src/shared-kernel/ids";
 import { isUniqueViolation } from "@/src/shared-kernel/prisma-errors";
 
@@ -167,7 +171,9 @@ function rowData(day: PricedDay) {
  * Writes one day inside the caller's transaction: the row (a create, or a
  * compare-and-set on `expectedUpdatedAt`), its overtime lines, the ledger
  * reversal and reposting, and the audit event (ADR CM-0004). The caller
- * holds the Employee's share lock. Returns the next overtime id step.
+ * holds the Employee's share lock. 400 `EMPLOYEE_INACTIVE` for a day after
+ * they left: they may have been made Inactive since the caller read them.
+ * Returns the next overtime id step.
  */
 export async function saveDayInTx(
   tx: Prisma.TransactionClient,
@@ -186,6 +192,20 @@ export async function saveDayInTx(
   const start = now.getTime();
   let step = input.step ?? 0;
   let before: StoredLabourDay | null = null;
+  const left = await tx.constructionLabourEmployee.findFirst({
+    where: {
+      id: day.employeeId,
+      workspaceId,
+      leavingDate: { lt: calendarDateToDb(day.date) },
+    },
+    select: { name: true },
+  });
+  if (left != null)
+    throw new DomainError(
+      "EMPLOYEE_INACTIVE",
+      `${left.name} was made inactive and left before ${day.date}.`,
+      { details: { employeeId: day.employeeId } },
+    );
   if (write.expectedUpdatedAt == null) {
     try {
       await tx.constructionLabourAttendance.create({
