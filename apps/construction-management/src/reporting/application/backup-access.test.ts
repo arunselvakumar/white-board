@@ -89,6 +89,20 @@ describe("backup access (CM-906)", () => {
     );
   });
 
+  it("keeps Locations out of a backup without View on Locations", () => {
+    const access = member({ "projects.project": ["read"] });
+    expect(backupModule("projects.project")?.entities).not.toContain(
+      "project_locations",
+    );
+    expect(
+      backupOptions(access, "project", PROJECT).map(({ module }) => module.key),
+    ).toEqual(["projects.project"]);
+    expect(
+      refusal(() => allowProjectBackup(access, PROJECT, ["projects.locations"]))
+        ?.details,
+    ).toEqual({ module: "projects.locations" });
+  });
+
   it("gives each module its money right: Financial, or View on finance menus", () => {
     const access = member({
       "projects.project": ["read"],

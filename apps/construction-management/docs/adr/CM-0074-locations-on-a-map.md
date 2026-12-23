@@ -17,11 +17,14 @@ A Location was only a name in a list. Someone sent to "Pump house" could not tel
 4. **The screen** shows a map with a numbered pin for each tagged Location, and the addresses below with the same numbers. Choosing a pin or a row opens that address in full, with its GPS and **Get directions** (Google Maps).
 5. **Edit** holds the form and **Remove Location**. Moving up and down stays in the row's menu.
 6. **The map is Leaflet with OpenStreetMap tiles**, as for fences. The address is typed, never looked up from the pin or the other way round.
+7. **Locations have their own row in the Permission Matrix**, named **Locations**, right after Project (the menu `projects.locations`, until now labelled "Create Location" after the legacy product and easy to miss). View shows the module, the map, the addresses, the count on the Project Dashboard and the Locations part of a backup; Add, Edit and Delete each allow only that. The Owner has all of them.
+8. **A site entry still names its Location** to whoever may read the entry, and its picker offers the names to anyone with View on Project. A Site Engineer has to say where the work was done; the address and the pin stay behind View on Locations.
 
 ## Consequences
 
 - `place` is new and required in the create and update requests, and nullable in the response.
-- The Company backup lists the address and coordinates.
+- The Company backup lists the address and coordinates. Locations are their own part of a backup, no longer inside Project details, which only needed View on Project.
+- Of the seed Roles only Project Manager has Locations. Anyone else sees them once the Owner ticks View on their Role.
 - A Location's pin and a Project's Site fence are separate: tagging a Location does not change where people may check in.
 
 ## Considered options

@@ -99,6 +99,13 @@ describe("the menu catalogue", () => {
     expect(label("labour.labour")).toBe("Employees");
   });
 
+  it("lists Locations right after Project", () => {
+    expect(MENUS.slice(0, 2).map(({ key, label }) => [key, label])).toEqual([
+      ["projects.project", "Project"],
+      ["projects.locations", "Locations"],
+    ]);
+  });
+
   it("has unique keys", () => {
     expect(new Set(MENUS.map((menu) => menu.key)).size).toBe(MENUS.length);
   });

@@ -6,6 +6,7 @@ import { unique } from "../api/session";
 import { projectDashboardPageTest } from "../helpers/projectDashboardPageTest";
 import { LocationsPage } from "../pages/LocationsPage";
 import { ProjectFormPage } from "../pages/ProjectFormPage";
+import { RoleFormPage } from "../pages/RoleFormPage";
 import { ProjectsPage } from "../pages/ProjectsPage";
 
 projectDashboardPageTest.describe("Project setup", () => {
@@ -92,6 +93,57 @@ projectDashboardPageTest.describe("Project setup", () => {
       await expect(rows).toHaveCount(1);
       await expect(locationsPage.pin("Store yard")).toHaveCount(0);
       await expect(locationsPage.pin("Pump house")).toBeVisible();
+    },
+  );
+
+  projectDashboardPageTest(
+    "should open Locations to a member as far as their Role allows, when the Owner ticks View and then Add and Edit",
+    async ({ owner, project, newMember, page: ownerPage }) => {
+      await createLocation(owner.api, project.id, "Pump house");
+      const member = await newMember({
+        grants: { "projects.project": ["read"] },
+        projectIds: [project.id],
+      });
+      const page = await member.page();
+      const locationsPage = new LocationsPage(page, project.id);
+      const row = locationsPage.locations.getByRole("listitem");
+      await locationsPage.goto();
+      await expect(
+        page.getByText("You don't have access to Locations"),
+      ).toBeVisible();
+      await expect(locationsPage.projectNavLink("Activity")).toBeVisible();
+      await expect(locationsPage.projectNavLink("Locations")).toHaveCount(0);
+      await expect(locationsPage.map).toHaveCount(0);
+
+      const roleForm = new RoleFormPage(ownerPage, member.roleId);
+      await roleForm.goto();
+      await roleForm.permission("View", "Locations").check();
+      await roleForm.saveButton.click();
+      await expect(ownerPage).toHaveURL("/app/staff/roles");
+
+      await page.reload();
+      await expect(locationsPage.projectNavLink("Locations")).toBeVisible();
+      await expect(locationsPage.pin("Pump house")).toBeVisible();
+      await expect(row).toContainText("Pump house");
+      await expect(locationsPage.addLocationButton).toHaveCount(0);
+      await expect(locationsPage.button("Edit Pump house")).toHaveCount(0);
+      await expect(locationsPage.button("Actions for Pump house")).toHaveCount(
+        0,
+      );
+
+      await roleForm.goto();
+      await roleForm.permission("Add", "Locations").check();
+      await roleForm.permission("Edit", "Locations").check();
+      await roleForm.saveButton.click();
+      await expect(ownerPage).toHaveURL("/app/staff/roles");
+
+      await page.reload();
+      await expect(locationsPage.addLocationButton).toBeVisible();
+      await locationsPage.button("Edit Pump house").click();
+      await expect(locationsPage.saveButton).toBeVisible();
+      await expect(
+        locationsPage.dialog.getByRole("button", { name: "Remove Location" }),
+      ).toHaveCount(0);
     },
   );
 

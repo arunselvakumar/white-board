@@ -114,6 +114,7 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should list the Locations in order, when the Owner divides an Infrastructure Project                            |         | `project-setup.spec.ts` |
 | should show the Location on the map with its address, when the Owner tags it where they stand                   |         | `project-setup.spec.ts` |
 | should move the pin and then take the Location away, when the Owner edits it                                    |         | `project-setup.spec.ts` |
+| should open Locations to a member as far as their Role allows, when the Owner ticks View and then Add and Edit  |         | `project-setup.spec.ts` |
 | should keep the pin the Owner chose, when the device finds its location later                                   |         | `project-setup.spec.ts` |
 | should offer to copy the GPS again, when the pin moves after it was copied                                      |         | `project-setup.spec.ts` |
 | should show the description of a Location without a pin, when it is from before addresses                       |         | `project-setup.spec.ts` |

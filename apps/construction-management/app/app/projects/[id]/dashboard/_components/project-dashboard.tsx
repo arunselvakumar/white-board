@@ -133,9 +133,11 @@ function SummarySection({ projectId }: { projectId: string }) {
               )}
             </Fact>
           ) : null}
-          <Fact label="Locations" icon={MapPin}>
-            {data.counts.locations}
-          </Fact>
+          {data.counts.locations == null ? null : (
+            <Fact label="Locations" icon={MapPin}>
+              {data.counts.locations}
+            </Fact>
+          )}
           <Fact label="Drawings" icon={DraftingCompass}>
             {data.counts.drawings}
           </Fact>

@@ -29,7 +29,9 @@ export const ConstructionProjectsProjectSummaryResponseModel = z.object({
   }),
   counts: z
     .object({
-      locations: count,
+      locations: count
+        .nullable()
+        .describe("Null without View on the Locations menu."),
       drawings: count,
       testingReports: count,
       documents: count,
@@ -46,7 +48,7 @@ export type ConstructionProjectsProjectSummaryResponseModel = z.infer<
 
 export function toProjectSummaryResponse(
   summary: ProjectSummaryReadModel,
-  financial: boolean,
+  may: { financial: boolean; locations: boolean },
 ): ConstructionProjectsProjectSummaryResponseModel {
   const { project } = summary;
   return {
@@ -57,9 +59,12 @@ export function toProjectSummaryResponse(
       projectType: project.projectType,
       startDate: project.startDate,
       endDate: project.endDate,
-      budgetValue: financial ? project.budgetValue : null,
+      budgetValue: may.financial ? project.budgetValue : null,
     },
-    counts: summary.counts,
-    financial,
+    counts: {
+      ...summary.counts,
+      locations: may.locations ? summary.counts.locations : null,
+    },
+    financial: may.financial,
   };
 }

@@ -364,7 +364,23 @@ describe("Project Dashboard HTTP (CM-412)", () => {
     const seen = await json<Summary>(await summary(viewer.cookie, id));
     expect(seen.project.budgetValue).toBeNull();
     expect(seen.financial).toBe(false);
-    expect(seen.counts.locations).toBe(1);
+    expect(seen.counts).toEqual({
+      locations: null,
+      drawings: 1,
+      testingReports: 1,
+      documents: 2,
+    });
+    const siteViewer = await memberWith(owner, {
+      "reporting.project_dashboard": ["read"],
+      "projects.locations": ["read"],
+    });
+    await prisma.constructionOrganizationTeamMemberProject.create({
+      data: { memberId: siteViewer.memberId, projectId: id },
+    });
+    expect(
+      (await json<Summary>(await summary(siteViewer.cookie, id))).counts
+        .locations,
+    ).toBe(1);
 
     const outsider = await memberWith(owner, { "projects.project": ["read"] });
     await prisma.constructionOrganizationTeamMemberProject.create({
