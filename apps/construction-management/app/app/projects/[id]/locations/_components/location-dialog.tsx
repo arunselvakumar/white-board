@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LocateFixed, Trash2 } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useState, type ClipboardEvent } from "react";
+import { useRef, useState, type ClipboardEvent } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@repo/ui/components/button";
@@ -194,7 +194,14 @@ export function LocationDialog({
     isLatitude(latitude) &&
     isLongitude(longitude);
 
+  /** Counts every change to the pin, one put back to where it was included. */
+  const pinChanges = useRef(0);
+  const countChange = () => {
+    pinChanges.current += 1;
+  };
+
   const tag = (point: { latitude: string; longitude: string }) => {
+    countChange();
     const options = {
       shouldDirty: true,
       shouldValidate: form.formState.isSubmitted,
@@ -206,12 +213,11 @@ export function LocationDialog({
   const tagHere = async () => {
     setLocationNote(null);
     setLocating(true);
-    const pin = () => form.getValues(["latitude", "longitude"]).join();
-    const before = pin();
+    const before = pinChanges.current;
     try {
       const here = await getDeviceLocation();
       // The pin was moved or typed while the device looked: theirs wins.
-      if (pin() !== before) return;
+      if (pinChanges.current !== before) return;
       tag({
         latitude: here.latitude.toFixed(6),
         longitude: here.longitude.toFixed(6),
@@ -222,7 +228,7 @@ export function LocationDialog({
           text: `Found to within ${Math.ceil(here.accuracyMetres).toLocaleString("en-IN")} m. Drag the pin if it is off.`,
         });
     } catch (error) {
-      if (pin() !== before) return;
+      if (pinChanges.current !== before) return;
       setLocationNote({
         error: true,
         text:
@@ -357,6 +363,7 @@ export function LocationDialog({
                 placeholder="10.994666"
                 aria-invalid={errors.latitude != null}
                 onPaste={pastePair}
+                onInput={countChange}
                 {...form.register("latitude")}
               />
             </div>
@@ -373,6 +380,7 @@ export function LocationDialog({
                 placeholder="77.021367"
                 aria-invalid={errors.longitude != null}
                 onPaste={pastePair}
+                onInput={countChange}
                 {...form.register("longitude")}
               />
             </div>

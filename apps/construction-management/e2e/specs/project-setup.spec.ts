@@ -149,7 +149,8 @@ projectDashboardPageTest.describe("Project setup", () => {
 
   projectDashboardPageTest(
     "should keep the pin the Owner chose, when the device finds its location later",
-    async ({ project, page }) => {
+    async ({ owner, project, page }) => {
+      await createLocation(owner.api, project.id, "Pump house");
       await page.addInitScript(() => {
         navigator.geolocation.getCurrentPosition = (found) => {
           window.addEventListener("test:located", () => {
@@ -161,7 +162,7 @@ projectDashboardPageTest.describe("Project setup", () => {
       });
       const locationsPage = new LocationsPage(page, project.id);
       await locationsPage.goto();
-      await locationsPage.addLocationButton.click();
+      await locationsPage.button("Edit Pump house").click();
       const { dialog } = locationsPage;
       await dialog
         .getByRole("button", { name: "Use my current location" })
@@ -169,8 +170,9 @@ projectDashboardPageTest.describe("Project setup", () => {
       await expect(
         dialog.getByRole("button", { name: "Finding you…" }),
       ).toBeDisabled();
+      // Changed and put back: still the Owner's choice.
+      await dialog.getByLabel("Latitude").fill("11.000000");
       await dialog.getByLabel("Latitude").fill("10.994666");
-      await dialog.getByLabel("Longitude").fill("77.021367");
       await page.evaluate(() =>
         window.dispatchEvent(new Event("test:located")),
       );
