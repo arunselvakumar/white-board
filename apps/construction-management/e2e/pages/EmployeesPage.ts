@@ -21,6 +21,10 @@ export class EmployeesPage extends AppShellPage {
     return this.button("Import");
   }
 
+  public get roleFilter() {
+    return this.page.getByRole("combobox", { name: "Role", exact: true });
+  }
+
   public get searchBox() {
     return this.page.getByRole("searchbox", { name: "Search Employees" });
   }

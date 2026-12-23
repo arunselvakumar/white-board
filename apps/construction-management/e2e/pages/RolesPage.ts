@@ -40,6 +40,18 @@ export class RolesPage extends AppShellPage {
     return this.page.getByRole("searchbox", { name: "Search Roles" });
   }
 
+  /** The count on a Role's row that lists who is on it (ADR CM-0073). */
+  public employeeCountButton(roleName: string) {
+    return this.page.getByRole("button", {
+      name: new RegExp(`^\\d+ Employees? on ${roleName}$`),
+    });
+  }
+
+  /** The panel that lists who is on a Role. */
+  public employeesPanel(roleName: string) {
+    return this.page.getByRole("dialog", { name: roleName });
+  }
+
   public role(name: string) {
     return this.roles.filter({
       has: this.page.getByRole("link", { name, exact: true }),

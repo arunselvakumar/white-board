@@ -6,6 +6,7 @@ import {
   addRolePath,
   employeeCount,
   employeePagePath,
+  employeesOnRolePath,
   roleCount,
   rolePath,
   staffSections,
@@ -42,6 +43,10 @@ describe("staffSections", () => {
     expect(labels({ "organization.team_members": ["read"] })).toEqual([
       "Role Management",
     ]);
+  });
+
+  it("opens Employees with a Role filled in (ADR CM-0073)", () => {
+    expect(employeesOnRolePath("r1")).toBe("/app/staff/employees?roleId=r1");
   });
 
   it("finds the section a page belongs to", () => {

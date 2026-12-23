@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-141 tests, 38 tagged @pr, 10 also on a phone.
+150 tests, 38 tagged @pr, 10 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -43,6 +43,9 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should give a member new menus, when the Owner adds a grant to their Role                                                                  | **@pr** | `roles.spec.ts` |
 | should add a Role with the ticked permissions, when the Owner duplicates a seed Role and edits the copy                                    |         | `roles.spec.ts` |
 | should remove an unused custom Role, when the Owner deletes it                                                                             |         | `roles.spec.ts` |
+| should list everyone on a Role with their other Roles, when the Owner clicks its Employee count                                            |         | `roles.spec.ts` |
+| should list the rest of a Role's Employees, when the Owner clicks Load more                                                                |         | `roles.spec.ts` |
+| should show how many are on a Role but not who, when a member may not read Employees                                                       |         | `roles.spec.ts` |
 
 ## Company, Settings, subscription and profile
 

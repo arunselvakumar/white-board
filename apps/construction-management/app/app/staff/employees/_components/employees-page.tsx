@@ -15,6 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import Link from "next/link";
+import { createParser, useQueryState } from "nuqs";
 import {
   type ReactNode,
   Suspense,
@@ -99,6 +100,12 @@ const STATUS_FILTERS: FilterTab<EmployeeListFilter["status"]>[] = [
 
 const ALL = "all";
 
+/** A Role id in the address, as a Role's list links here (ADR CM-0073); anything else is no filter. */
+const roleIdParam = createParser({
+  parse: (value) => (/^[0-9a-f-]{36}$/i.test(value) ? value : null),
+  serialize: String,
+});
+
 function FilterSelect({
   label,
   allLabel,
@@ -158,7 +165,7 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [departmentId, setDepartmentId] = useState<string | null>(null);
-  const [roleId, setRoleId] = useState<string | null>(null);
+  const [roleId, setRoleId] = useQueryState("roleId", roleIdParam);
   const [gradeId, setGradeId] = useState<string | null>(null);
   const [cursor, setCursor] = useState<EmployeeListFilter["cursor"]>(null);
   const [importing, setImporting] = useState(false);
@@ -173,6 +180,9 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
     departmentId == null
       ? [...(roles.data ?? [])].sort((a, b) => a.name.localeCompare(b.name))
       : rolesUnder(roles.data ?? [], departmentId);
+  // The address may name a Role before the list has it, or one that is gone.
+  const roleListed =
+    roleId == null || roleItems.some((role) => role.id === roleId);
 
   const filter = {
     search: deferredSearch,
@@ -289,7 +299,7 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
                     (role) => role.id === roleId,
                   )
                 )
-                  setRoleId(null);
+                  void setRoleId(null);
                 setCursor(null);
               });
             }}
@@ -298,8 +308,20 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
             label="Role"
             allLabel="All Roles"
             value={roleId}
-            items={roleItems}
-            onChange={set(setRoleId)}
+            items={
+              roleListed
+                ? roleItems
+                : [
+                    {
+                      id: roleId,
+                      name: roles.isPending ? "Loading…" : "Unknown Role",
+                    },
+                    ...roleItems,
+                  ]
+            }
+            onChange={set((next: string | null) => {
+              void setRoleId(next);
+            })}
           />
           {(grades.data?.items.length ?? 0) > 0 && (
             <FilterSelect

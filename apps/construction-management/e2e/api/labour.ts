@@ -24,6 +24,8 @@ export async function createEmployee(
     joiningDate?: string;
     /** A Role's name: "Labour" when left out. */
     role?: string;
+    /** Names of Roles held besides it (ADR CM-0070). */
+    otherRoles?: string[];
   },
 ): Promise<{ id: string; name: string }> {
   const name = input.name ?? unique("Ravi Kumar");
@@ -32,6 +34,9 @@ export async function createEmployee(
     {
       name,
       roleId: await roleId(api, input.role ?? "Labour"),
+      additionalRoleIds: await Promise.all(
+        (input.otherRoles ?? []).map((role) => roleId(api, role)),
+      ),
       joiningDate: input.joiningDate ?? todayInIndia(-30),
       wageType: "daily",
       wagePerDay: (input.wagePerDayRupees ?? 800) * 100,
