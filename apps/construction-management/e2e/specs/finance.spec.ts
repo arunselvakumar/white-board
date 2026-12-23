@@ -78,4 +78,39 @@ projectTest.describe("Finance", () => {
       );
     },
   );
+
+  projectTest(
+    "should let the Owner pick the only Supplier, when the list is opened before it has loaded",
+    async ({ owner, project, page }) => {
+      const supplier = await createSupplier(owner.api, {
+        projectIds: [project.id],
+      });
+      let load: () => void = () => undefined;
+      const opened = new Promise<void>((resolve) => {
+        load = resolve;
+      });
+      await page.route(
+        /\/counterparties\/options\?kind=supplier/,
+        async (route) => {
+          await opened;
+          await route.continue();
+        },
+      );
+
+      const suppliers = new PartyPaymentsPage(page, project.id, "suppliers");
+      await suppliers.goto();
+      await suppliers.link("Record payment").click();
+      await suppliers.heading("Pay supplier").waitFor();
+      const picker = page.getByRole("combobox", { name: "Supplier" });
+      await picker.click();
+      await expect(page.getByRole("listbox")).toBeAttached();
+      load();
+
+      const option = page.getByRole("option", { name: supplier.name });
+      await expect(option).toBeVisible();
+      // The "more below" arrow would cover the only row and take the click.
+      await option.click({ timeout: 5_000 });
+      await expect(picker).toContainText(supplier.name);
+    },
+  );
 });
