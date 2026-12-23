@@ -88,7 +88,8 @@ export async function GET(request: Request): Promise<Response> {
  * was recorded in the last two minutes (nothing is written). An Employee's
  * entry writes their attendance day in the same transaction. Needs
  * Attendance create on the Project; with `projectId` null (an Employee on
- * no Project, ADR CM-0058) Employees read as well.
+ * no Project, ADR CM-0058) Employees read as well. An Employee records
+ * themselves without either, at one place at a time (ADR CM-0076).
  */
 export async function POST(request: Request): Promise<Response> {
   try {
@@ -101,8 +102,15 @@ export async function POST(request: Request): Promise<Response> {
       request,
       "create",
       model.projectId,
+      { kind: model.kind, id: model.personId },
     );
     if (isResponse(session)) return session;
+    if (session.own && model.action === "check_in")
+      await handlers.assertNotInElsewhere(
+        session.workspaceId,
+        model.personId,
+        model.projectId,
+      );
     const recorded = await handlers.record({
       workspaceId: session.workspaceId,
       userId: session.userId,

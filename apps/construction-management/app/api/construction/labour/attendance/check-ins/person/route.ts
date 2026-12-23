@@ -21,7 +21,8 @@ export const dynamic = "force-dynamic";
  * (refused as recording refuses them), where they stand, and their
  * entries of today's attendance day and of a still open earlier one,
  * oldest first, voided ones included. Needs Attendance read on the
- * Project; without one, Employees read as well (ADR CM-0058).
+ * Project; without one, Employees read as well (ADR CM-0058). The
+ * signed-in Employee reads themselves without either (ADR CM-0076).
  */
 export async function GET(request: Request): Promise<Response> {
   try {
@@ -31,14 +32,17 @@ export async function GET(request: Request): Promise<Response> {
       ),
     );
     const projectId = model.projectId ?? null;
-    const session = await requireCheckInAccess(request, "read", projectId);
+    const session = await requireCheckInAccess(request, "read", projectId, {
+      kind: model.kind,
+      id: model.personId,
+    });
     if (isResponse(session)) return session;
     const found = await handlers.capture(
       session.workspaceId,
       projectId,
       model.kind,
       model.personId,
-      viewerOf(session.access, projectId),
+      viewerOf(session.access, projectId, session.own),
     );
     const body: GetConstructionLabourCheckInPersonResponseModel = {
       ...toContextResponse(found),

@@ -31,6 +31,7 @@ import type {
   CheckInAction,
   CheckInPersonKind,
   LiveEntry,
+  PlaceEntry,
 } from "../domain/check-in";
 import {
   clearDayInTx,
@@ -42,6 +43,7 @@ import {
   activeEmployeeIdsOn,
   onNoProjectOn,
   onProjectOn,
+  projectIdsOn,
 } from "./labour-project-on";
 import { lockLiveParties } from "./party-locks";
 
@@ -334,6 +336,58 @@ export class PrismaCheckInStore implements CheckInStore {
   ): Promise<boolean> {
     // The Employee was read for this Company first.
     return isAt(this.db, workspaceId, employeeId, projectId, date);
+  }
+
+  async employeeOfUser(
+    workspaceId: string,
+    userId: string,
+  ): Promise<string | null> {
+    const member = await this.db.constructionOrganizationTeamMember.findFirst({
+      where: { workspaceId, userId, status: "active", deletedAt: null },
+      select: { id: true },
+    });
+    if (member == null) return null;
+    const employee = await this.db.constructionLabourEmployee.findFirst({
+      where: { workspaceId, teamMemberId: member.id, deletedAt: null },
+      select: { id: true },
+    });
+    return employee?.id ?? null;
+  }
+
+  projectIdsOn(
+    workspaceId: string,
+    employeeId: string,
+    date: CalendarDate,
+  ): Promise<string[]> {
+    return projectIdsOn(this.db, workspaceId, employeeId, date);
+  }
+
+  async lastByPlace(
+    workspaceId: string,
+    person: Person,
+    since: Date,
+  ): Promise<PlaceEntry[]> {
+    // A person has a handful of entries in the window; the newest of each
+    // place is the first one met.
+    const rows = await this.db.constructionLabourCheckInEvent.findMany({
+      where: {
+        workspaceId,
+        personKind: person.kind,
+        personId: person.id,
+        voidedAt: null,
+        occurredAt: { gte: since },
+      },
+      orderBy: NEWEST_FIRST,
+      select: { ...LIVE_SELECT, projectId: true },
+    });
+    const places = new Map<string | null, PlaceEntry>();
+    for (const row of rows)
+      if (!places.has(row.projectId))
+        places.set(row.projectId, {
+          projectId: row.projectId,
+          last: toLive(row),
+        });
+    return [...places.values()];
   }
 
   async employeesOn(

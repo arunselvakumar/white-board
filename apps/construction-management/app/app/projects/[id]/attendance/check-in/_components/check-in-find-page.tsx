@@ -58,11 +58,10 @@ const GROUPS: Record<
 };
 
 /**
- * Below `md` the search box sticks under the shell's phone bar (3.5 rem),
- * so it stays in reach while the list scrolls.
+ * Below `md` the search box sticks under the shell's pinned bars, so it
+ * stays in reach while the list scrolls.
  */
-const STICKY_ON_PHONE =
-  "max-md:sticky max-md:top-[calc(3.5rem+var(--impersonation-bar,0px))] max-md:z-10";
+const STICKY_ON_PHONE = "max-md:sticky max-md:top-(--page-top) max-md:z-10";
 
 /**
  * The hero of the screen: one large search box. It takes focus on arrival

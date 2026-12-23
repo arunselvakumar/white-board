@@ -119,18 +119,18 @@ function base64Of(blob: Blob): Promise<string> {
 /**
  * The device camera, for a check-in photo (ADR CM-0043 §6) or a staff
  * photo taken in place of an upload: the rear camera
- * first, any camera when there is none. Every track is stopped on `stop()`,
+ * first (or the one `prefer` names), any camera when there is none. Every track is stopped on `stop()`,
  * on unmount, when the page is left and while the tab is hidden; a camera
  * that was live starts again when the tab is back. When the browser has
  * already been allowed the camera, it starts on its own.
  */
-export function useCamera(): Camera {
+export function useCamera(prefer: Facing = "environment"): Camera {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   // Each open bumps this, so a late `getUserMedia` answer for a screen
   // already left (or a camera already switched) is stopped, not shown.
   const generation = useRef(0);
-  const wanted = useRef<Facing>("environment");
+  const wanted = useRef<Facing>(prefer);
   const resume = useRef(false);
   const previews = useRef<string[]>([]);
   const [status, setStatus] = useState<CameraStatus>("idle");

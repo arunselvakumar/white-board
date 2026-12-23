@@ -13,11 +13,14 @@ import {
   ConstructionLabourCheckInParamsModel,
   ConstructionLabourCheckInPersonPhotoParamsModel,
   ConstructionLabourCheckInPersonResponseModel,
+  ConstructionLabourCheckInPlaceResponseModel,
+  ConstructionLabourOwnCheckInResponseModel,
   GetConstructionLabourCheckInEmployeeDayRequestModel,
   GetConstructionLabourCheckInEmployeeDayResponseModel,
   GetConstructionLabourCheckInPersonRequestModel,
   GetConstructionLabourCheckInRecordPhotoRequestModel,
   GetConstructionLabourCheckInPersonResponseModel,
+  GetConstructionLabourOwnCheckInResponseModel,
   ListConstructionLabourCheckInEntriesRequestModel,
   ListConstructionLabourCheckInEntriesResponseModel,
   ListConstructionLabourCheckInPeopleRequestModel,
@@ -50,6 +53,9 @@ export const checkInOpenApiComponents: OpenApiComponents = {
   ConstructionLabourCheckInPersonResponseModel,
   ConstructionLabourCheckInEntryResponseModel,
   ConstructionLabourCheckInDayResponseModel,
+  ConstructionLabourCheckInPlaceResponseModel,
+  ConstructionLabourOwnCheckInResponseModel,
+  GetConstructionLabourOwnCheckInResponseModel,
   ListConstructionLabourCheckInPeopleResponseModel,
   GetConstructionLabourCheckInPersonResponseModel,
   GetConstructionLabourCheckInEmployeeDayResponseModel,
@@ -60,8 +66,22 @@ export const checkInOpenApiComponents: OpenApiComponents = {
   VoidConstructionLabourCheckInResponseModel,
 };
 
-/** Check-In routes. Menu `labour.attendance` on the Project. */
+/**
+ * Check-In routes. Menu `labour.attendance` on the Project; an Employee
+ * reads and records themselves without it (ADR CM-0076).
+ */
 export const checkInOpenApiOperations: OpenApiOperation[] = [
+  {
+    method: "get",
+    path: `${BASE}/me`,
+    summary:
+      "The signed-in Employee's own check-in: whether they are in, since when and at which Project, and where they may check in today; null when they have nothing to record. Needs no menu",
+    tags: LABOUR,
+    successStatus: StatusCodes.OK,
+    successDescription: "Their own check-in, or null",
+    successSchema: GetConstructionLabourOwnCheckInResponseModel,
+    errors: [StatusCodes.UNAUTHORIZED, StatusCodes.FORBIDDEN],
+  },
   {
     method: "get",
     path: `${BASE}/people`,

@@ -96,6 +96,37 @@ export function personState(
   return { status: "none" };
 }
 
+/** A person's last live entry at one place; null is under no Project. */
+export type PlaceEntry = { projectId: string | null; last: LiveEntry };
+
+/**
+ * Where a person stands over all their places (ADR CM-0076): in at the
+ * place of their newest open Check In; else out since their latest Check
+ * Out of today; else nothing yet. `projectId` is the place it is at.
+ */
+export function stateAcrossPlaces(
+  entries: readonly PlaceEntry[],
+  now: Date,
+  today: CalendarDate,
+): { state: PersonState; projectId: string | null } {
+  let best: { state: PersonState; projectId: string | null } = {
+    state: { status: "none" },
+    projectId: null,
+  };
+  for (const { projectId, last } of entries) {
+    const state = personState(last, now, today);
+    if (state.status === "none") continue;
+    const { state: found } = best;
+    const wins =
+      found.status === "none" ||
+      (found.status === state.status
+        ? state.since > found.since
+        : state.status === "in");
+    if (wins) best = { state, projectId };
+  }
+  return best;
+}
+
 /** The action the screen offers first: the opposite of where they stand. */
 export function defaultAction(state: PersonState): CheckInAction {
   return state.status === "in" ? "check_out" : "check_in";

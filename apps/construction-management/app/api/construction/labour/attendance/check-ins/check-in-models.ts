@@ -221,6 +221,50 @@ export type GetConstructionLabourCheckInPersonResponseModel = z.infer<
   typeof GetConstructionLabourCheckInPersonResponseModel
 >;
 
+/** Where an entry is recorded; both null under no Project (ADR CM-0058). */
+export const ConstructionLabourCheckInPlaceResponseModel = z.object({
+  projectId: z.uuid().nullable(),
+  projectName: z.string().nullable(),
+});
+
+export type ConstructionLabourCheckInPlaceResponseModel = z.infer<
+  typeof ConstructionLabourCheckInPlaceResponseModel
+>;
+
+/** The signed-in Employee's own check-in, over all their places (ADR CM-0076). */
+export const ConstructionLabourOwnCheckInResponseModel = z.object({
+  employeeId: z.uuid(),
+  /** The Company's IANA time zone. */
+  timeZone: z.string(),
+  state: z.object({
+    /** `in` while they have a Check In less than 16 hours old to close. */
+    status: z.enum(["in", "out", "none"]),
+    /** When they checked in (`in`) or out (`out`). */
+    since: instant.nullable(),
+  }),
+  /** Where they are checked in; null unless `in`. */
+  checkedInAt: ConstructionLabourCheckInPlaceResponseModel.nullable(),
+  /** Where they may check in today: their Projects by name, or the one place under none. */
+  places: z.array(ConstructionLabourCheckInPlaceResponseModel),
+});
+
+export type ConstructionLabourOwnCheckInResponseModel = z.infer<
+  typeof ConstructionLabourOwnCheckInResponseModel
+>;
+
+export const GetConstructionLabourOwnCheckInResponseModel = z.object({
+  /**
+   * Null when they have nothing to record: no active Employee behind the
+   * sign-in, not joined yet, or a Company that is read-only (its plan has
+   * ended, or it waits to be deleted).
+   */
+  checkIn: ConstructionLabourOwnCheckInResponseModel.nullable(),
+});
+
+export type GetConstructionLabourOwnCheckInResponseModel = z.infer<
+  typeof GetConstructionLabourOwnCheckInResponseModel
+>;
+
 export const GetConstructionLabourCheckInEmployeeDayResponseModel = z.object({
   ...context,
   /** The attendance day asked for. */

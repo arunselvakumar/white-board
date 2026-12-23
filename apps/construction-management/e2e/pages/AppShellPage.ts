@@ -38,11 +38,17 @@ export abstract class AppShellPage extends BasePage {
   /**
    * On a phone the sidebar is a sheet behind "Toggle Sidebar" (ADR-0050),
    * so Switch Company, the account menu and the sidebar bell exist only once
-   * it is open; on a desktop it is always open and this does nothing.
+   * it is open; on a desktop it is always open and this does nothing. A
+   * click can land before React handles it: click until the sheet opens.
    */
   public async openSidebar() {
     const trigger = this.page.getByRole("button", { name: "Toggle Sidebar" });
-    if (await trigger.isVisible()) await trigger.click();
+    if (!(await trigger.isVisible())) return;
+    const sheet = this.page.getByRole("dialog", { name: "Sidebar" });
+    await expect(async () => {
+      if (!(await sheet.isVisible())) await trigger.click({ timeout: 1_000 });
+      await expect(sheet).toBeVisible({ timeout: 1_000 });
+    }).toPass();
   }
 
   /**

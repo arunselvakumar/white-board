@@ -379,7 +379,7 @@ function WorksheetRows({
         </p>
       )}
       {bulk && (
-        <div className="bg-muted/60 sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border p-2">
+        <div className="bg-muted/60 sticky top-(--page-top) z-10 flex flex-wrap items-center gap-2 rounded-lg border p-2">
           <span className="text-sm">
             {chosen.length} selected · only pending worksheets can be decided
           </span>

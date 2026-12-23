@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
  * The photo taken with a check-in entry, privately cached. 404
  * `PHOTO_NOT_FOUND` once retention removed it (90 days), and
  * `CHECK_IN_NOT_FOUND` for another Company's entry. Needs Attendance read
- * on the entry's Project.
+ * on the entry's Project, or that the entry is the signed-in Employee's
+ * own (ADR CM-0076).
  */
 export async function GET(
   request: Request,
@@ -34,6 +35,7 @@ export async function GET(
       request,
       "read",
       entry.projectId,
+      { kind: entry.kind, id: entry.personId },
     );
     if (isResponse(session)) return session;
     return imageResponse(await handlers.photo(session.workspaceId, id));

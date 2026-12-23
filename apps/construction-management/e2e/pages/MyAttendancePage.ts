@@ -7,12 +7,13 @@ export class MyAttendancePage extends HrmsPage {
     super(page, "/attendance/my");
   }
 
+  /** In the page itself: the shell's check-in bar has the same words. */
   public get checkInButton() {
-    return this.button("Check In");
+    return this.main.getByRole("button", { name: "Check In", exact: true });
   }
 
   public get checkOutButton() {
-    return this.button("Check Out");
+    return this.main.getByRole("button", { name: "Check Out", exact: true });
   }
 
   public get today() {

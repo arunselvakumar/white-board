@@ -278,7 +278,7 @@ Reports and dashboards are computed; the rebuild only needs entities for user pr
 ### 1. Open the Projects home
 
 1. App calls `home/projects`; renders org block, status chips with counts, pinned then remaining projects.
-2. If HRMS attendance applies and the user has no active entry: show "Not checked in / Check In".
+2. The Employee's own Check In or Check Out is in the bar on every page, not on this one ([ADR CM-0076](../adr/CM-0076-own-check-in-on-every-page.md)).
 3. Tap a status chip → filter; type in search → filter by name.
 4. Kebab → Pin / Edit / Hide modules.
 

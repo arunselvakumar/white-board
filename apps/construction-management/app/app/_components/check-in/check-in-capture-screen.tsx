@@ -154,6 +154,8 @@ export type CheckInCaptureProps = {
   onBack: () => void;
   /** After an entry was confirmed. Must not change between renders. */
   onDone: () => void;
+  /** The person holds the device themselves: the front camera first. */
+  self?: boolean;
 };
 
 function Capture({
@@ -163,13 +165,14 @@ function Capture({
   backTo,
   onBack,
   onDone,
+  self = false,
   labelId,
 }: CheckInCaptureProps & { labelId: string }) {
   const { data, dataUpdatedAt } = useSuspenseQuery(
     checkInPersonQuery(projectId, kind, personId),
   );
   const { person, timeZone } = data;
-  const camera = useCamera();
+  const camera = useCamera(self ? "user" : "environment");
   const [location, askLocation] = useDeviceLocation();
   // Leaving while a frame is still being encoded must not send an entry
   // the operator never sees confirmed.

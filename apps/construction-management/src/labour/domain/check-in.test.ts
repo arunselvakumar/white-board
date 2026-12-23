@@ -11,6 +11,7 @@ import {
   personState,
   readDeviceFix,
   sheetKeepsLogTimes,
+  stateAcrossPlaces,
   timesFromEntries,
   voidReason,
   type CheckInAction,
@@ -104,6 +105,63 @@ describe("personState", () => {
         attendanceDate: TODAY,
       }),
     ).toBe("check_out");
+  });
+});
+
+describe("stateAcrossPlaces", () => {
+  const now = at("18:00");
+
+  it("is none with no entry at any place", () => {
+    expect(stateAcrossPlaces([], now, TODAY)).toEqual({
+      state: { status: "none" },
+      projectId: null,
+    });
+  });
+
+  it("is in at the place still open, though they checked out elsewhere later", () => {
+    const open = entry("check_in", "09:00");
+    const places = [
+      { projectId: "tower", last: open },
+      { projectId: "villa", last: entry("check_out", "13:00") },
+    ];
+    for (const entries of [places, [...places].reverse()])
+      expect(stateAcrossPlaces(entries, now, TODAY)).toEqual({
+        state: {
+          status: "in",
+          since: open.occurredAt,
+          attendanceDate: TODAY,
+        },
+        projectId: "tower",
+      });
+  });
+
+  it("is in at the newest of two open places, one of them under no Project", () => {
+    const places = [
+      { projectId: "tower", last: entry("check_in", "09:00") },
+      { projectId: null, last: entry("check_in", "14:00") },
+    ];
+    for (const entries of [places, [...places].reverse()])
+      expect(stateAcrossPlaces(entries, now, TODAY)).toMatchObject({
+        state: { status: "in", since: at("14:00") },
+        projectId: null,
+      });
+  });
+
+  it("is out since the latest Check Out of today, and forgets one left open too long", () => {
+    expect(
+      stateAcrossPlaces(
+        [
+          { projectId: "tower", last: entry("check_out", "12:00") },
+          { projectId: "villa", last: entry("check_out", "17:00") },
+          { projectId: null, last: entry("check_in", "20:00", "2026-11-13") },
+        ],
+        now,
+        TODAY,
+      ),
+    ).toEqual({
+      state: { status: "out", since: at("17:00") },
+      projectId: "villa",
+    });
   });
 });
 
