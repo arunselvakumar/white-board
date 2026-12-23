@@ -502,12 +502,14 @@ export class EmployeeSignInHandlers {
 
   /**
    * Active or Inactive (403 `OWNER_EMPLOYEE` for the Owner's Employee: only
-   * the Owner touches it, and nobody makes it Inactive).
+   * the Owner touches it, and nobody makes it Inactive). `leavingDate` is
+   * their last day when made Inactive; today when left out (ADR CM-0075).
    */
   async setActive(input: {
     workspaceId: string;
     id: string;
     active: boolean;
+    leavingDate?: string;
     by: string;
     actor: MemberAccess;
   }): Promise<EmployeeWithSignIn> {

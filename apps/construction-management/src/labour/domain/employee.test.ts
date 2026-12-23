@@ -328,14 +328,23 @@ describe("Employee", () => {
 
   it("toggles active and stops after delete", () => {
     const item = employee();
-    item.deactivate("u1", now);
+    item.deactivate("2026-10-08", "u1", now);
     expect(item.isActive).toBe(false);
+    expect(item.leavingDate).toBe("2026-10-08");
+    item.setLeavingDate("2026-10-07", "u1", now);
+    expect(item.leavingDate).toBe("2026-10-07");
     item.activate("u1", now);
     expect(item.isActive).toBe(true);
+    expect(item.leavingDate).toBeNull();
+    expect(
+      codeOf(() => {
+        item.setLeavingDate("2026-10-07", "u1", now);
+      }),
+    ).toBe("LEAVING_DATE_WHILE_ACTIVE");
     item.delete("u1", now);
     expect(
       codeOf(() => {
-        item.deactivate("u1", now);
+        item.deactivate("2026-10-08", "u1", now);
       }),
     ).toBe("EMPLOYEE_NOT_FOUND");
   });

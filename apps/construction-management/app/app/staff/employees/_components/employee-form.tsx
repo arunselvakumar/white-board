@@ -107,7 +107,6 @@ type TextName =
   | "fatherName"
   | "dateOfBirth"
   | "employeeCode"
-  | "joiningDate"
   | "address"
   | "emergencyContact"
   | "aadhaar"
@@ -578,14 +577,6 @@ export function EmployeeForm({
             name="employeeCode"
             placeholder="E-001"
           />
-          <TextField
-            form={form}
-            id="employee-joining-date"
-            label="Joining date"
-            name="joiningDate"
-            type="date"
-            required
-          />
         </div>
       </FormSection>
 
@@ -659,7 +650,12 @@ export function EmployeeForm({
         </div>
       </FormSection>
 
-      <ExperienceSection form={form} readOnly={readOnly} />
+      <ExperienceSection
+        form={form}
+        isInactive={mode.isInactive === true}
+        timeZone={mode.timeZone}
+        readOnly={readOnly}
+      />
 
       <FormSection title="Work">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -973,10 +969,13 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
 export function NewEmployeeScreen({
   canSeeBank,
   canAddCategory,
+  timeZone,
   roleId,
 }: {
   canSeeBank: boolean;
   canAddCategory: boolean;
+  /** The Company's. */
+  timeZone: string;
   /** A Role to start on, when it is one that can be given. */
   roleId?: string;
 }) {
@@ -988,6 +987,7 @@ export function NewEmployeeScreen({
     showAmounts: true,
     showBank: canSeeBank,
     hasSignIn: false,
+    timeZone,
   };
   const suggested = pickableRoles(roles).find((role) => role.id === roleId);
   const defaults =

@@ -15,6 +15,7 @@ import {
 
 import {
   checkPreviousExperience,
+  leavingDateProblem,
   type PreviousExperience,
   type PreviousExperienceInput,
 } from "./experience";
@@ -585,12 +586,31 @@ export type EmployeeProps = {
    */
   teamMemberId: string | null;
   isActive: boolean;
+  /**
+   * Their last day with the Company (ADR CM-0075): null while Active, and
+   * when Inactive only if nobody knows the day.
+   */
+  leavingDate: CalendarDate | null;
   createdAt: Date;
   updatedAt: Date;
   createdBy: string;
   updatedBy: string;
   deletedAt: Date | null;
 };
+
+/** A leaving date that may be kept, or 400 `LEAVING_DATE_INVALID`. */
+export function assertLeavingDate(
+  value: string,
+  limits: { joiningDate: CalendarDate; today: CalendarDate },
+): CalendarDate {
+  const date = value.trim();
+  const problem = leavingDateProblem(date, limits);
+  if (problem != null)
+    throw new DomainError("LEAVING_DATE_INVALID", problem, {
+      details: { field: "leavingDate" },
+    });
+  return date;
+}
 
 /** What ticking and unticking Projects on Edit Employee changed. */
 export type ProjectChanges = { added: string[]; removed: string[] };
@@ -619,6 +639,7 @@ export class Employee {
       projectIds: uniqueProjectIds(input.projectIds ?? []),
       teamMemberId: null,
       isActive: true,
+      leavingDate: null,
       createdAt: input.now,
       updatedAt: input.now,
       createdBy: input.by,
@@ -648,6 +669,9 @@ export class Employee {
   }
   get isActive(): boolean {
     return this.props.isActive;
+  }
+  get leavingDate(): CalendarDate | null {
+    return this.props.leavingDate;
   }
   get createdAt(): Date {
     return this.props.createdAt;
@@ -792,13 +816,30 @@ export class Employee {
     this.assertLive();
     if (this.props.isActive) return;
     this.props.isActive = true;
+    this.props.leavingDate = null;
     this.touch(by, now);
   }
 
-  deactivate(by: string, now: Date): void {
+  /** Inactive from `leavingDate`, their last day, already checked. */
+  deactivate(leavingDate: CalendarDate, by: string, now: Date): void {
     this.assertLive();
     if (!this.props.isActive) return;
     this.props.isActive = false;
+    this.props.leavingDate = leavingDate;
+    this.touch(by, now);
+  }
+
+  /** Corrects the last day of an Inactive Employee; null when not known. */
+  setLeavingDate(leavingDate: CalendarDate | null, by: string, now: Date) {
+    this.assertLive();
+    if (this.props.leavingDate === leavingDate) return;
+    if (this.props.isActive)
+      throw new DomainError(
+        "LEAVING_DATE_WHILE_ACTIVE",
+        `${this.props.details.name} is Active. Deactivate them to give a leaving date.`,
+        { details: { field: "leavingDate" } },
+      );
+    this.props.leavingDate = leavingDate;
     this.touch(by, now);
   }
 

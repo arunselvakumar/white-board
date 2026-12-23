@@ -95,7 +95,7 @@ employeesPageTest.describe("Employee records", () => {
       );
       await form.experience(2).getByLabel("End date").fill("2022-03-31");
       await expect(form.main).toContainText(
-        "Total experience: 4 years 2 months",
+        "Total experience: 4 years 2 months before joining",
       );
       await form.saveButton.click();
 
@@ -107,7 +107,9 @@ employeesPageTest.describe("Employee records", () => {
       ).toHaveValue("KCP Infra");
       await form.button("Remove Experience 1").click();
       await expect(form.experience(2)).toHaveCount(0);
-      await expect(form.main).toContainText("Total experience: 3 years");
+      await expect(form.main).toContainText(
+        "Total experience: 3 years before joining",
+      );
       await form.saveButton.click();
 
       await employeesPage.row(name).getByRole("link", { name }).click();
@@ -172,6 +174,53 @@ employeesPageTest.describe("Employee records", () => {
       await expect(employeesPage.row(names[1] ?? "")).toContainText(
         "Site Engineer",
       );
+    },
+  );
+
+  employeesPageTest(
+    "should stop the experience on the leaving date, when the Owner deactivates an Employee",
+    async ({ employeesPage, page }) => {
+      const name = unique("Murali K");
+      const form = new AddEmployeePage(page);
+      await form.goto();
+      await form.fill({
+        name,
+        wagePerDay: "900",
+        joiningDate: "2020-01-01",
+      });
+      await form.field("Experience before joining (years)").fill("6");
+      await expect(form.main).toContainText(/6 years before joining, .+ here/);
+      await form.saveButton.click();
+      await expect(employeesPage.row(name)).toBeVisible();
+
+      await employeesPage.rowAction(name, "Deactivate");
+      const confirm = page.getByRole("alertdialog", {
+        name: `Deactivate ${name}?`,
+      });
+      const leavingDate = confirm.getByLabel("Leaving date");
+      await expect(leavingDate).toHaveValue(todayInIndia());
+      await leavingDate.fill("");
+      await confirm.getByRole("button", { name: "Deactivate" }).click();
+      await expect(leavingDate).toHaveAccessibleDescription(
+        "Their last day with you. Enter the leaving date.",
+      );
+      await leavingDate.fill("2019-12-31");
+      await confirm.getByRole("button", { name: "Deactivate" }).click();
+      await expect(leavingDate).toHaveAccessibleDescription(
+        "Their last day with you. The leaving date must be on or after the joining date.",
+      );
+      await leavingDate.fill("2022-12-31");
+      await confirm.getByRole("button", { name: "Deactivate" }).click();
+      await expect(employeesPage.row(name)).toContainText("Left 31 Dec 2022");
+
+      await employeesPage.row(name).getByRole("link", { name }).click();
+      await expect(form.main).toContainText(
+        "Total experience: 9 years (6 years before joining, 3 years here)",
+      );
+      await form.field("Leaving date").fill("2023-12-31");
+      await expect(form.main).toContainText("Total experience: 10 years");
+      await form.saveButton.click();
+      await expect(employeesPage.row(name)).toContainText("Left 31 Dec 2023");
     },
   );
 

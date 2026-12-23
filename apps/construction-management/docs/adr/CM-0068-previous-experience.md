@@ -1,6 +1,6 @@
 # CM-0068 — An Employee's Previous Experience is a list of companies with dates
 
-- Status: accepted (2026-12-22, the owner asked for it)
+- Status: accepted (2026-12-22, the owner asked for it); §2 and §3 amended by [CM-0075](CM-0075-leaving-date-and-experience-here.md)
 - Date: 2026-12-22
 - Amends: [CM-0055](CM-0055-employees-replace-labours-and-site-engineers.md) §1 (Experience was one typed number)
 - Relates to: [CM-0056](CM-0056-employee-grade-and-level.md) (a Level's usual experience stays a guide)

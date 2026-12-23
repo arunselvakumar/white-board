@@ -23,6 +23,7 @@ import {
   type ProjectTeamFilter,
 } from "../application/employee-ports";
 import type { BloodGroup } from "../domain/employee";
+import { totalExperience } from "../domain/experience";
 import { sortByName } from "../domain/grade";
 import { workingHours, type Weekday } from "../domain/wages";
 import { EXPERIENCE, experienceFromRows } from "./prisma-employee-repository";
@@ -232,6 +233,10 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
       last4 == null ? null : `${"X".repeat(length - 4)}${last4}`;
     return rows.map((row) => {
       const role = this.roleOf(roles, row.roleId);
+      const joiningDate = calendarDateFromDb(row.joiningDate);
+      const leavingDate =
+        row.leavingDate == null ? null : calendarDateFromDb(row.leavingDate);
+      const previousExperience = experienceFromRows(row.experience);
       return {
         id: row.id,
         details: {
@@ -248,14 +253,14 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
               : calendarDateFromDb(row.dateOfBirth),
           gender: row.gender,
           bloodGroup: row.bloodGroup as BloodGroup | null,
-          joiningDate: calendarDateFromDb(row.joiningDate),
+          joiningDate,
           mobile: row.mobile,
           email: row.email,
           address: row.address,
           emergencyContact: row.emergencyContact,
           qualification: row.qualification,
           experienceYears: row.experienceYears,
-          previousExperience: experienceFromRows(row.experience),
+          previousExperience,
           specialisation: row.specialisation,
           wageType: row.wageType,
           wagePerDay: row.wagePerDay,
@@ -300,6 +305,12 @@ export class PrismaEmployeeQueries implements EmployeeQueries {
             : (managerNames.get(row.reportsToId) ?? null),
         teamMemberId: row.teamMemberId,
         isActive: row.isActive,
+        leavingDate,
+        experience: totalExperience(
+          { previousExperience, experienceYears: row.experienceYears },
+          { joiningDate, isActive: row.isActive, leavingDate },
+          today,
+        ),
         photoKey: row.photoKey,
         openingBalance: openings.get(row.id) ?? 0,
         balance: balances.get(row.id) ?? 0,

@@ -86,10 +86,11 @@ import { lookupListQuery } from "@/src/queries/masters";
 import { projectOptionsQuery } from "@/src/queries/projects";
 import { rolesQuery } from "@/src/queries/roles";
 
+import { DeactivateDialog } from "./deactivate-dialog";
 import { ImportDialog } from "./import-dialog";
 import { ProjectChips } from "./employee-projects";
 import { TransferDialog, type TransferTarget } from "./transfer-dialog";
-import { TransferHistorySheet } from "./transfer-history-sheet";
+import { TransferHistorySheet, formatDate } from "./transfer-history-sheet";
 import { EmployeeRowsSkeleton } from "./employees-skeletons";
 import { rolesUnder } from "./role-choices";
 
@@ -160,7 +161,14 @@ export type EmployeeActions = RecordActions & { transfer: boolean };
  * The Employees register by Project, Department, Role and Grade, with
  * transfer and import. Each action shows only when the Role allows it.
  */
-export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
+export function EmployeesPage({
+  actions,
+  timeZone,
+}: {
+  actions: EmployeeActions;
+  /** The Company's. */
+  timeZone: string;
+}) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<EmployeeListFilter["status"]>("all");
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -344,6 +352,7 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
         <Suspense fallback={<EmployeeRowsSkeleton />}>
           <EmployeeRows
             actions={actions}
+            timeZone={timeZone}
             filter={{ ...filter, cursor }}
             onPage={(next) => {
               startTransition(() => {
@@ -365,7 +374,7 @@ export function EmployeesPage({ actions }: { actions: EmployeeActions }) {
   );
 }
 
-type ConfirmKind = "activate" | "deactivate" | "delete";
+type ConfirmKind = "activate" | "delete";
 
 const CONFIRM: Record<
   ConfirmKind,
@@ -373,13 +382,8 @@ const CONFIRM: Record<
 > = {
   activate: {
     title: (name) => `Activate ${name}?`,
-    body: "They come back on the attendance screen of their Project.",
+    body: "They come back on the attendance screen of their Project. Their leaving date is removed, and their experience here counts from the joining date again.",
     action: "Activate",
-  },
-  deactivate: {
-    title: (name) => `Deactivate ${name}?`,
-    body: "They leave the attendance screen. Their attendance, payments and balance stay.",
-    action: "Deactivate",
   },
   delete: {
     title: (name) => `Delete ${name}?`,
@@ -400,6 +404,7 @@ function wageText(employee: EmployeeResponse): string {
 
 function EmployeeRows({
   actions,
+  timeZone,
   filter,
   onPage,
   addLink,
@@ -407,6 +412,7 @@ function EmployeeRows({
   className,
 }: {
   actions: EmployeeActions;
+  timeZone: string;
   filter: EmployeeListFilter;
   onPage: (cursor: EmployeeListFilter["cursor"]) => void;
   /** Absent when the viewer may not add. */
@@ -431,6 +437,8 @@ function EmployeeRows({
   } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const [leaving, setLeaving] = useState<EmployeeResponse | null>(null);
+  const [deactivating, setDeactivating] = useState(false);
 
   const filtered =
     filter.search.trim().length > 0 ||
@@ -609,7 +617,14 @@ function EmployeeRows({
                   {employee.isActive ? (
                     <Badge variant="secondary">Active</Badge>
                   ) : (
-                    <Badge variant="outline">Inactive</Badge>
+                    <>
+                      <Badge variant="outline">Inactive</Badge>
+                      {employee.leavingDate == null ? null : (
+                        <p className="text-muted-foreground mt-1 text-xs whitespace-nowrap">
+                          Left {formatDate(employee.leavingDate)}
+                        </p>
+                      )}
+                    </>
                   )}
                 </TableCell>
                 <TableCell>
@@ -656,13 +671,13 @@ function EmployeeRows({
                       {actions.update && !employee.isOwner ? (
                         <DropdownMenuItem
                           onClick={() => {
+                            if (employee.isActive) {
+                              setLeaving(employee);
+                              setDeactivating(true);
+                              return;
+                            }
                             setError(undefined);
-                            setPending({
-                              kind: employee.isActive
-                                ? "deactivate"
-                                : "activate",
-                              employee,
-                            });
+                            setPending({ kind: "activate", employee });
                             setConfirming(true);
                           }}
                         >
@@ -732,6 +747,12 @@ function EmployeeRows({
         onOpenChange={(open) => {
           if (!open) setHistory(null);
         }}
+      />
+      <DeactivateDialog
+        employee={leaving}
+        timeZone={timeZone}
+        open={deactivating}
+        onOpenChange={setDeactivating}
       />
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

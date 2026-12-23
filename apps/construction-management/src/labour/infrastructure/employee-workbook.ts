@@ -13,7 +13,7 @@ import {
 } from "../application/employee-columns";
 import type { EmployeeReadModel } from "../application/employee-ports";
 import { BLOOD_GROUPS } from "../domain/employee";
-import { totalExperienceMonths } from "../domain/experience";
+import { experienceBeforeJoiningMonths } from "../domain/experience";
 import { gradeLabel } from "../domain/grade";
 
 export const XLSX_CONTENT_TYPE =
@@ -163,8 +163,8 @@ const WEEKDAYS = (days: readonly number[]) =>
 
 /**
  * The Employees as a sheet (CM-206, ADR CM-0055): the template's columns
- * plus Status, Balance and Other Roles (ADR CM-0070; the import reads the
- * main Role only), so an export reads like the import. Without
+ * plus Status, Balance, Other Roles (ADR CM-0070; the import reads the main
+ * Role only) and Leaving Date, so an export reads like the import. Without
  * Financial the amounts and bank details are blank; Aadhaar, PAN and the
  * account number are always masked.
  */
@@ -181,18 +181,23 @@ export async function employeeExport(
     "Status",
     "Balance (₹)",
     "Other Roles",
+    "Leaving Date",
   ]);
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 1).width = 10;
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 2).width = 16;
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 2).numFmt = "#,##0.00";
   sheet.getColumn(EMPLOYEE_COLUMNS.length + 3).width = 30;
+  sheet.getColumn(EMPLOYEE_COLUMNS.length + 4).width = 14;
+  sheet.getColumn(EMPLOYEE_COLUMNS.length + 4).numFmt = "yyyy-mm-dd";
   const money = (paise: number | null) => (financial ? rupees(paise) : null);
   const bank = (value: string | null) => (financial ? value : null);
   const capital = (value: string | null) =>
     value == null ? null : value.charAt(0).toUpperCase() + value.slice(1);
   for (const employee of employees) {
     const { details } = employee;
-    const experience = totalExperienceMonths(details);
+    // Before joining, as the import reads it: with the time here added, an
+    // imported export would count it twice (ADR CM-0075).
+    const experience = experienceBeforeJoiningMonths(details);
     const values: Record<EmployeeColumnKey, EmployeeCell> = {
       name: details.name,
       employeeCode: details.employeeCode,
@@ -244,6 +249,7 @@ export async function employeeExport(
       employee.isActive ? "Active" : "Inactive",
       money(employee.balance),
       employee.additionalRoles.map((role) => role.name).join("; ") || null,
+      employee.leavingDate,
     ]);
   }
   return toBytes(workbook);

@@ -8,13 +8,16 @@ import { FieldError } from "@/components/auth/field-error";
 import { FormSection } from "@/components/forms/form-section";
 import {
   MAX_EXPERIENCE,
+  addExperience,
+  experienceBeforeJoiningMonths,
+  experienceHereMonths,
   experienceMonths,
   type PreviousExperienceInput,
 } from "@/src/labour/domain/experience";
-import { isCalendarDate } from "@/src/shared-kernel/calendar-date";
+import { isCalendarDate, todayIn } from "@/src/shared-kernel/calendar-date";
 
 import type { EmployeeFormValues } from "./employee-form-schema";
-import { experienceLabel } from "./experience-label";
+import { experienceLabel, totalExperienceLabel } from "./experience-label";
 
 type Form = UseFormReturn<EmployeeFormValues>;
 
@@ -121,60 +124,173 @@ function ExperienceRow({
   );
 }
 
-/** Years typed when the companies are not known (ADR CM-0068 §3). */
-function TypedYears({ form }: { form: Form }) {
-  const error = form.formState.errors.experienceYears?.message;
+function DateField({
+  form,
+  name,
+  label,
+  hint,
+  required = false,
+}: {
+  form: Form;
+  name: "joiningDate" | "leavingDate";
+  label: string;
+  hint?: string;
+  required?: boolean;
+}) {
+  const id = `employee-${name === "joiningDate" ? "joining" : "leaving"}-date`;
+  const error = form.formState.errors[name]?.message;
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-1.5">
-        <Label htmlFor="employee-experience-years">Experience (years)</Label>
-        <Input
-          id="employee-experience-years"
-          className="h-10"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder="0"
-          aria-invalid={error != null}
-          aria-describedby="employee-experience-years-hint"
-          {...form.register("experienceYears")}
-        />
-        <p
-          id="employee-experience-years-hint"
-          className="text-muted-foreground text-xs"
-        >
-          Whole years, when you do not know the companies.
+    <div className="space-y-1.5">
+      <Label htmlFor={id} required={required}>
+        {label}
+      </Label>
+      <Input
+        id={id}
+        type="date"
+        className="h-10"
+        autoComplete="off"
+        aria-required={required || undefined}
+        aria-invalid={error != null}
+        aria-describedby={
+          [
+            hint == null ? null : `${id}-hint`,
+            error == null ? null : `${id}-error`,
+          ]
+            .filter((part) => part != null)
+            .join(" ") || undefined
+        }
+        {...form.register(name)}
+      />
+      {hint != null && (
+        <p id={`${id}-hint`} className="text-muted-foreground text-xs">
+          {hint}
         </p>
-        <FieldError message={error} />
-      </div>
+      )}
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }
 
+/** Years typed when the companies are not known (ADR CM-0068 §3). */
+function TypedYears({ form }: { form: Form }) {
+  const error = form.formState.errors.experienceYears?.message;
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor="employee-experience-years">
+        Experience before joining (years)
+      </Label>
+      <Input
+        id="employee-experience-years"
+        className="h-10"
+        inputMode="numeric"
+        autoComplete="off"
+        placeholder="0"
+        aria-invalid={error != null}
+        aria-describedby="employee-experience-years-hint"
+        {...form.register("experienceYears")}
+      />
+      <p
+        id="employee-experience-years-hint"
+        className="text-muted-foreground text-xs"
+      >
+        Whole years, when you do not know the companies.
+      </p>
+      <FieldError message={error} />
+    </div>
+  );
+}
+
+/** The total as the dates and years typed so far make it (ADR CM-0075). */
+function TotalLine({
+  form,
+  isInactive,
+  timeZone,
+}: {
+  form: Form;
+  isInactive: boolean;
+  timeZone: string;
+}) {
+  const [joiningDate, leavingDate, experienceYears, previousExperience] =
+    useWatch({
+      control: form.control,
+      name: [
+        "joiningDate",
+        "leavingDate",
+        "experienceYears",
+        "previousExperience",
+      ],
+    });
+  const listed = previousExperience.length > 0;
+  const counted = dated(previousExperience);
+  const years = experienceYears.trim();
+  const before = experienceBeforeJoiningMonths({
+    previousExperience: counted,
+    experienceYears: !listed && /^\d{1,2}$/.test(years) ? Number(years) : null,
+  });
+  const here = isCalendarDate(joiningDate)
+    ? experienceHereMonths(
+        {
+          joiningDate,
+          isActive: !isInactive,
+          leavingDate:
+            isInactive && isCalendarDate(leavingDate) ? leavingDate : null,
+        },
+        todayIn(timeZone),
+      )
+    : null;
+  const label = totalExperienceLabel(addExperience(before, here));
+  if (label == null) return null;
+  return (
+    <p className="text-sm">
+      Total experience: <span className="font-semibold">{label}</span>
+    </p>
+  );
+}
+
 /**
- * The Experience card (ADR CM-0068): the companies they worked for before
- * joining, and the total their dates add up to.
+ * The Experience card (ADR CM-0068, CM-0075): when they joined, where they
+ * worked before, and the total, which counts their time here too.
  */
 export function ExperienceSection({
   form,
+  isInactive,
+  timeZone,
   readOnly,
 }: {
   form: Form;
+  /** Their leaving date can be corrected. */
+  isInactive: boolean;
+  /** The Company's, so the total is the one the API gives. */
+  timeZone: string;
   readOnly: boolean;
 }) {
   const companies = useFieldArray({
     control: form.control,
     name: "previousExperience",
   });
-  const rows = useWatch({ control: form.control, name: "previousExperience" });
-  const counted = dated(rows);
   return (
     <FormSection
       title="Experience"
-      hint="Where they worked before joining. The total is worked out from the dates."
+      hint="When they joined, and where they worked before. The total counts their time here and grows on its own."
     >
-      {companies.fields.length === 0 ? (
-        <TypedYears form={form} />
-      ) : (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <DateField
+          form={form}
+          name="joiningDate"
+          label="Joining date"
+          required
+        />
+        {isInactive && (
+          <DateField
+            form={form}
+            name="leavingDate"
+            label="Leaving date"
+            hint="Their last day with you. When it is blank, their time here is not counted."
+          />
+        )}
+        {companies.fields.length === 0 && <TypedYears form={form} />}
+      </div>
+      {companies.fields.length > 0 && (
         <ul className="space-y-3">
           {companies.fields.map((field, index) => (
             <ExperienceRow
@@ -207,14 +323,7 @@ export function ExperienceSection({
             Add Experience
           </Button>
         )}
-        {counted.length > 0 && (
-          <p className="text-sm">
-            Total experience:{" "}
-            <span className="font-semibold">
-              {experienceLabel(experienceMonths(counted))}
-            </span>
-          </p>
-        )}
+        <TotalLine form={form} isInactive={isInactive} timeZone={timeZone} />
       </div>
     </FormSection>
   );

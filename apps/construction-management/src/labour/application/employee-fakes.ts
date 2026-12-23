@@ -5,6 +5,7 @@ import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 import { conflict, notFound } from "@/src/shared-kernel/domain-error";
 
 import { Employee, type ProjectChanges } from "../domain/employee";
+import { totalExperience } from "../domain/experience";
 import type { EmployeeDirectories } from "./employee-handlers";
 import type {
   EmployeeMove,
@@ -37,6 +38,7 @@ export class FakeEmployeeRepository implements EmployeeRepository {
       projectIds: [...employee.projectIds],
       teamMemberId: employee.teamMemberId,
       isActive: employee.isActive,
+      leavingDate: employee.leavingDate,
       createdAt: employee.createdAt,
       updatedAt: employee.updatedAt,
       createdBy: employee.createdBy,
@@ -168,6 +170,7 @@ export class FakeEmployeeRepository implements EmployeeRepository {
       employee.id,
       this.copy(stored, {
         isActive: employee.isActive,
+        leavingDate: employee.leavingDate,
         updatedAt: employee.updatedAt,
         updatedBy: employee.updatedBy,
       }),
@@ -278,6 +281,15 @@ export class FakeEmployeeRepository implements EmployeeRepository {
     );
   }
 
+  lastAttendance(
+    _workspaceId: string,
+    id: string,
+  ): Promise<CalendarDate | null> {
+    return Promise.resolve(
+      [...(this.attendance.get(id) ?? [])].sort().at(-1) ?? null,
+    );
+  }
+
   transfers(
     _workspaceId: string,
     id: string,
@@ -337,6 +349,16 @@ export function fakeQueries(
               ),
       teamMemberId: employee.teamMemberId,
       isActive: employee.isActive,
+      leavingDate: employee.leavingDate,
+      experience: totalExperience(
+        details,
+        {
+          joiningDate: details.joiningDate,
+          isActive: employee.isActive,
+          leavingDate: employee.leavingDate,
+        },
+        repository.todayIs,
+      ),
       photoKey: null,
       openingBalance: opening,
       balance: opening,

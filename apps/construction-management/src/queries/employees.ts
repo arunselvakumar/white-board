@@ -162,7 +162,8 @@ export function updateEmployee(
 }
 
 export type EmployeeCommand =
-  | { kind: "activate" | "deactivate" | "delete"; id: string }
+  | { kind: "activate" | "delete"; id: string }
+  | { kind: "deactivate"; id: string; leavingDate: string }
   | {
       kind: "transfer";
       employeeIds: string[];
@@ -181,7 +182,12 @@ export function runEmployeeCommand(command: EmployeeCommand): Promise<unknown> {
       transferDate: command.transferDate,
       remark: command.remark,
     });
-  return postJson(itemUrl(command.id, `/${command.kind}`));
+  return postJson(
+    itemUrl(command.id, `/${command.kind}`),
+    command.kind === "deactivate"
+      ? { leavingDate: command.leavingDate }
+      : undefined,
+  );
 }
 
 /** Activate, deactivate, delete and transfer from the list. */

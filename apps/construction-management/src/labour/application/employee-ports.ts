@@ -7,6 +7,7 @@ import type {
   EmployeeDetails,
   ProjectChanges,
 } from "../domain/employee";
+import type { TotalExperience } from "../domain/experience";
 
 /**
  * A row of an Employee's transfer history (CM-206, ADR CM-0033): onto a
@@ -93,8 +94,11 @@ export type EmployeeRepository = {
     audit: AuditEvent;
   }): Promise<void>;
   /**
-   * Writes only whether the Employee is Active, so an edit saved since they
-   * were read stays. `EMPLOYEE_NOT_FOUND` when they were deleted since.
+   * Writes only whether the Employee is Active and their leaving date, so an
+   * edit saved since they were read stays. `EMPLOYEE_NOT_FOUND` when they
+   * were deleted since. The leaving date was checked before this, so it is
+   * refused when their joining date (`EMPLOYEE_CHANGED`) or last attendance
+   * (`LEAVING_DATE_BEFORE_ATTENDANCE`) has moved past it since.
    */
   setActive(employee: Employee, audit: AuditEvent): Promise<void>;
   /**
@@ -130,6 +134,8 @@ export type EmployeeRepository = {
     workspaceId: string,
     id: string,
   ): Promise<CalendarDate | null>;
+  /** The latest live attendance date of an Employee, on any Project or none. */
+  lastAttendance(workspaceId: string, id: string): Promise<CalendarDate | null>;
   /** Oldest first. */
   transfers(workspaceId: string, id: string): Promise<EmployeeTransferRecord[]>;
   /** Today in the Company's time zone: the date of Projects ticked on Edit. */
@@ -167,6 +173,10 @@ export type EmployeeReadModel = {
   /** Their sign-in membership (ADR CM-0055 §4); null when they do not sign in. */
   teamMemberId: string | null;
   isActive: boolean;
+  /** Their last day (ADR CM-0075); null while Active, or when not known. */
+  leavingDate: CalendarDate | null;
+  /** On the Company's today (ADR CM-0075), in whole months. */
+  experience: TotalExperience;
   photoKey: string | null;
   openingBalance: number;
   /** Owed to the Employee today (negative: they owe the Company). */

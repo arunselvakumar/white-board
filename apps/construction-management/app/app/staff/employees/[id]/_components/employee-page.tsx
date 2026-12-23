@@ -29,6 +29,7 @@ import {
 import { projectsLabel } from "@/app/app/staff/employees/_components/employee-projects";
 import { SignInBadge } from "@/app/app/staff/employees/_components/employee-sign-in";
 import { ShareInviteDialog } from "@/app/app/staff/_components/share-invite-dialog";
+import { formatDate } from "@/app/app/staff/employees/_components/transfer-history-sheet";
 import { PersonAttendance } from "@/app/app/_components/person-attendance/person-attendance";
 import { FormAlert } from "@/components/auth/form-alert";
 import { RoleFieldset } from "@/components/view-only";
@@ -77,7 +78,14 @@ function Meta({ employee }: { employee: EmployeeResponse }) {
     <span className="inline-flex flex-wrap items-center gap-2">
       {roleLabel(employee)} · {projectsLabel(employee.projects)}
       <SignInBadge signIn={employee.signIn} />
-      {employee.isActive ? null : <Badge variant="outline">Inactive</Badge>}
+      {employee.isActive ? null : (
+        <Badge variant="outline">
+          Inactive
+          {employee.leavingDate == null
+            ? null
+            : ` · Left ${formatDate(employee.leavingDate)}`}
+        </Badge>
+      )}
     </span>
   );
 }
@@ -94,12 +102,15 @@ export function EmployeePage({
   id,
   canUpdate,
   canAddCategory,
+  timeZone,
   now,
 }: {
   id: string;
   canUpdate: boolean;
   /** Labour Categories Create. */
   canAddCategory: boolean;
+  /** The Company's. */
+  timeZone: string;
   /** For stories: what "Today" is in the feed. */
   now?: Date;
 }) {
@@ -141,6 +152,7 @@ export function EmployeePage({
             employee={data}
             canUpdate={canEdit}
             canAddCategory={canAddCategory}
+            timeZone={timeZone}
           />
         </TabsContent>
         <TabsContent value="attendance" className="pt-4">
@@ -180,10 +192,12 @@ export function EditEmployeeDetails({
   employee,
   canUpdate,
   canAddCategory,
+  timeZone,
 }: {
   employee: EmployeeResponse;
   canUpdate: boolean;
   canAddCategory: boolean;
+  timeZone: string;
 }) {
   const update = useUpdateEmployee(employee.id);
   const resend = useResendEmployeeInvite(employee.id);
@@ -196,7 +210,9 @@ export function EditEmployeeDetails({
     showAmounts: employee.overtimeWagePerHour != null,
     showBank: employee.bank != null,
     hasSignIn: employee.canSignIn,
+    isInactive: !employee.isActive,
     isOwner: employee.isOwner,
+    timeZone,
   };
   const invitePath = employee.signIn?.invitePath ?? null;
   // The invitation goes to their email, or their mobile by SMS.

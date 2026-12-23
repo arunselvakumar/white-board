@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   checkPreviousExperience,
+  experienceBeforeJoiningMonths,
+  experienceHereMonths,
   experienceMonths,
-  totalExperienceMonths,
+  leavingDateProblem,
+  totalExperience,
   type PreviousExperienceInput,
 } from "./experience";
 
@@ -68,20 +71,96 @@ describe("experienceMonths", () => {
   });
 });
 
-describe("totalExperienceMonths", () => {
+describe("experienceBeforeJoiningMonths", () => {
   it("is from the companies, else the years typed, else unknown", () => {
     const previousExperience = [
       { companyName: "Sri Balaji", ...at("2020-01-01", "2020-12-31") },
     ];
     expect(
-      totalExperienceMonths({ previousExperience, experienceYears: null }),
+      experienceBeforeJoiningMonths({
+        previousExperience,
+        experienceYears: null,
+      }),
     ).toBe(12);
     expect(
-      totalExperienceMonths({ previousExperience: [], experienceYears: 6 }),
+      experienceBeforeJoiningMonths({
+        previousExperience: [],
+        experienceYears: 6,
+      }),
     ).toBe(72);
     expect(
-      totalExperienceMonths({ previousExperience: [], experienceYears: null }),
+      experienceBeforeJoiningMonths({
+        previousExperience: [],
+        experienceYears: null,
+      }),
     ).toBeNull();
+  });
+});
+
+describe("experience with the Company (ADR CM-0075)", () => {
+  const active = {
+    joiningDate: "2023-12-24",
+    isActive: true,
+    leavingDate: null,
+  };
+  const left = { ...active, isActive: false, leavingDate: "2025-12-23" };
+
+  it("grows with today while they are Active", () => {
+    expect(experienceHereMonths(active, "2023-12-24")).toBe(0);
+    expect(experienceHereMonths(active, "2024-12-23")).toBe(12);
+    expect(experienceHereMonths(active, "2026-12-23")).toBe(36);
+  });
+
+  it("is 0 before they join", () => {
+    expect(experienceHereMonths(active, "2023-12-23")).toBe(0);
+    expect(
+      experienceHereMonths(
+        { ...left, joiningDate: "2027-01-01", leavingDate: "2027-01-01" },
+        "2026-12-23",
+      ),
+    ).toBe(0);
+  });
+
+  it("stops on the leaving date, and is unknown without one", () => {
+    expect(experienceHereMonths(left, "2025-12-23")).toBe(24);
+    expect(experienceHereMonths(left, "2030-01-01")).toBe(24);
+    expect(
+      experienceHereMonths({ ...left, leavingDate: null }, "2030-01-01"),
+    ).toBeNull();
+  });
+
+  it("adds the parts that are known", () => {
+    const typed = { previousExperience: [], experienceYears: 6 };
+    const unknown = { previousExperience: [], experienceYears: null };
+    const gone = { ...left, leavingDate: null };
+    expect(totalExperience(typed, active, "2026-12-23")).toEqual({
+      before: 72,
+      here: 36,
+      total: 108,
+    });
+    expect(totalExperience(unknown, active, "2026-12-23").total).toBe(36);
+    expect(totalExperience(typed, gone, "2026-12-23").total).toBe(72);
+    expect(totalExperience(unknown, gone, "2026-12-23").total).toBeNull();
+  });
+});
+
+describe("leavingDateProblem", () => {
+  const limits = { joiningDate: "2026-04-01", today: "2026-12-23" };
+
+  it("takes a day from the joining date to today", () => {
+    expect(leavingDateProblem("2026-04-01", limits)).toBeNull();
+    expect(leavingDateProblem("2026-12-23", limits)).toBeNull();
+    expect(leavingDateProblem("2026-03-31", limits)).toMatch(/joining date/);
+    expect(leavingDateProblem("2026-12-24", limits)).toMatch(/after today/);
+    expect(leavingDateProblem("2026-02-30", limits)).toMatch(/Enter/);
+    expect(leavingDateProblem("", limits)).toMatch(/Enter/);
+  });
+
+  it("takes only the joining date of someone who has not come yet", () => {
+    const ahead = { joiningDate: "2027-01-10", today: "2026-12-23" };
+    expect(leavingDateProblem("2027-01-10", ahead)).toBeNull();
+    expect(leavingDateProblem("2027-01-11", ahead)).toMatch(/after today/);
+    expect(leavingDateProblem("2026-12-23", ahead)).toMatch(/joining date/);
   });
 });
 

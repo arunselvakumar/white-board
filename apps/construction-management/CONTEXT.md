@@ -100,8 +100,12 @@ The companies an Employee worked for before joining, each with a name, a start d
 _Avoid_: work history, employment history, past jobs
 
 **Total Experience**:
-How long an Employee had worked before joining, from the dates of their Previous Experience: time at two companies at once counts once, and time with this Company is not in it. When the companies are not known, the whole years typed instead.
+How long an Employee has worked: before joining, plus their time with this Company (ADR CM-0075). Before joining is from the dates of their Previous Experience, time at two companies at once counted once, or the whole years typed when the companies are not known. The time here runs from the joining date to today, or to the Leaving Date. Worked out each time, never stored.
 _Avoid_: seniority, tenure
+
+**Leaving Date**:
+An Inactive Employee's last day with the Company, given when they are deactivated (ADR CM-0075). An Active Employee has none; activating someone again removes it.
+_Avoid_: exit date, relieving date, termination date
 
 **Labour Category**:
 The trade an Employee or a Vendor's headcount is booked under (Mason, Carpenter, Helper…). Seeded per Company; seed rows can be disabled, not renamed. Kept in Masters → Labour → Categories (ADR CM-0035), and addable from the Employee form.
