@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@repo/ui/components/select";
 
+import { coordinate } from "@/app/app/_components/map/coordinates";
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { fieldForCode } from "@/lib/server-errors";
@@ -35,7 +36,7 @@ import {
   type HrmsBranch,
 } from "@/src/queries/hrms-branches";
 
-import { FenceMapPicker, coordinate } from "./fence-map-picker";
+import { FenceMapPicker } from "./fence-map-picker";
 
 const COORDINATE = /^-?\d{1,3}(\.\d+)?$/;
 

@@ -183,6 +183,15 @@ model ConstructionProjectsLocation {
   projectId   String    @map("project_id") @db.Uuid
   name        String
   description String?
+  /// Where it is (ADR CM-0074): address and GPS, all six set or all null (a
+  /// check constraint). Null only on Locations nobody has tagged yet.
+  address     String?
+  city        String?
+  /// GST state code (`GST_STATES`).
+  stateCode   String?   @map("state_code") @db.Char(2)
+  pincode     String?   @db.Char(6)
+  latitude    Decimal?  @db.Decimal(9, 6)
+  longitude   Decimal?  @db.Decimal(9, 6)
   position    Int
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)

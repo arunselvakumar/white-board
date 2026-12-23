@@ -24,6 +24,7 @@ function view(location: Location): LocationView {
     id: location.id,
     name: location.name,
     description: location.description,
+    place: location.place,
     position: location.position,
     createdAt: location.createdAt,
     updatedAt: location.updatedAt,

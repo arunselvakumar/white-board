@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { prisma } from "@repo/construction-db";
 import { StatusCodes } from "http-status-codes";
 import { describe, expect, it } from "vitest";
@@ -9,6 +11,7 @@ import {
   memberWith,
   ownerWithCompany,
 } from "@/test/companies";
+import { LOCATION_PLACE } from "@/test/location-place";
 import { TEST_ORIGIN } from "@/test/sessions";
 
 import { POST as deleteProject } from "../delete/route";
@@ -21,6 +24,7 @@ type LocationBody = {
   id: string;
   name: string;
   description: string | null;
+  place: typeof LOCATION_PLACE | null;
   position: number;
   updatedAt: string;
 };
@@ -46,10 +50,17 @@ async function codeOf(response: Response): Promise<string> {
 function add(
   cookie: string,
   projectId: string,
-  body: { name: string; description?: string | null },
+  body: {
+    name: string;
+    description?: string | null;
+    place?: Record<string, unknown>;
+  },
 ) {
   return createLocation(
-    jsonRequest(`${BASE}/${projectId}/locations`, cookie, body),
+    jsonRequest(`${BASE}/${projectId}/locations`, cookie, {
+      place: LOCATION_PLACE,
+      ...body,
+    }),
     params(projectId),
   );
 }
@@ -107,6 +118,7 @@ function edit(
       {
         name: location.name,
         description: location.description,
+        place: location.place ?? LOCATION_PLACE,
         expectedUpdatedAt: location.updatedAt,
         ...body,
       },
@@ -236,6 +248,90 @@ describe("Locations HTTP (CM-405)", () => {
     });
     expect(clash.status).toBe(StatusCodes.CONFLICT);
     expect(await codeOf(clash)).toBe("LOCATION_NAME_IN_USE");
+  });
+
+  it("keeps the address and GPS, and lets an untagged Location be tagged", async () => {
+    const owner = await ownerWithCompany();
+    const projectId = await addProject(owner.workspaceId, owner.userId);
+    const response = await add(owner.cookie, projectId, {
+      name: "Pump house",
+      place: {
+        ...LOCATION_PLACE,
+        city: "  Coimbatore ",
+        pincode: "641 005",
+        latitude: 10.99466612,
+      },
+    });
+    expect(response.status).toBe(StatusCodes.CREATED);
+    const pump = await json<LocationBody>(response);
+    expect(pump.place).toEqual(LOCATION_PLACE);
+
+    const moved = { ...LOCATION_PLACE, latitude: -10.5, pincode: "600001" };
+    const edited = await edit(owner.cookie, projectId, pump, { place: moved });
+    expect(edited.status).toBe(StatusCodes.OK);
+    const listed = await json<{ items: LocationBody[] }>(
+      await list(owner.cookie, projectId),
+    );
+    expect(listed.items[0]?.place).toEqual(moved);
+
+    // One from before addresses: listed with none, still moved, tagged on edit.
+    const old = await prisma.constructionProjectsLocation.create({
+      data: {
+        id: randomUUID(),
+        workspaceId: owner.workspaceId,
+        projectId,
+        name: "Site office",
+        position: 1,
+        createdBy: owner.userId,
+        updatedBy: owner.userId,
+      },
+    });
+    const up = await move(owner.cookie, projectId, old.id, "up");
+    const office = (await json<{ items: LocationBody[] }>(up)).items[0];
+    expect(office).toMatchObject({ id: old.id, place: null });
+    if (office == null) throw new Error("Expected the Location");
+    const tagged = await edit(owner.cookie, projectId, office, {
+      place: LOCATION_PLACE,
+    });
+    expect((await json<LocationBody>(tagged)).place).toEqual(LOCATION_PLACE);
+
+    // The database refuses half a place, whoever writes it.
+    await expect(
+      prisma.constructionProjectsLocation.update({
+        where: { id: old.id },
+        data: { latitude: null },
+      }),
+    ).rejects.toThrow(/locations_place_check/);
+  });
+
+  it("refuses an address or GPS that is missing or wrong", async () => {
+    const owner = await ownerWithCompany();
+    const projectId = await addProject(owner.workspaceId, owner.userId);
+    for (const [wrong, code] of [
+      [{ address: " " }, "LOCATION_ADDRESS_REQUIRED"],
+      [{ address: "x".repeat(301) }, "LOCATION_ADDRESS_TOO_LONG"],
+      [{ city: "" }, "LOCATION_CITY_REQUIRED"],
+      [{ city: "x".repeat(81) }, "LOCATION_CITY_TOO_LONG"],
+      [{ stateCode: "99" }, "LOCATION_STATE_INVALID"],
+      [{ pincode: "01234" }, "LOCATION_PINCODE_INVALID"],
+      [{ latitude: 90.1 }, "LOCATION_LATITUDE_INVALID"],
+      [{ longitude: -181 }, "LOCATION_LONGITUDE_INVALID"],
+    ] as const) {
+      const response = await add(owner.cookie, projectId, {
+        name: "Pump house",
+        place: { ...LOCATION_PLACE, ...wrong },
+      });
+      expect(response.status, code).toBe(StatusCodes.BAD_REQUEST);
+      expect(await codeOf(response)).toBe(code);
+    }
+    const without = await createLocation(
+      jsonRequest(`${BASE}/${projectId}/locations`, owner.cookie, {
+        name: "Pump house",
+      }),
+      params(projectId),
+    );
+    expect(without.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await names(owner.cookie, projectId)).toEqual([]);
   });
 
   it("follows projects.locations flags and Project visibility", async () => {

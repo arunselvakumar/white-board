@@ -37,6 +37,7 @@ type MenuDefinition = {
 const DEFINITIONS = [
   // Project Management: project-level menus.
   ["projects.project", "Project", "project_management", "CRUDF", true],
+  ["projects.locations", "Locations", "project_management", "CRUD", true],
   [
     "site_work.daily_worksheet",
     "Daily Worksheet",
@@ -88,7 +89,6 @@ const DEFINITIONS = [
     "CRDNF",
     true,
   ],
-  ["projects.locations", "Create Location", "project_management", "CRUD", true],
   [
     "site_work.equipment_usage",
     "Equipment Usage",

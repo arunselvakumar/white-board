@@ -12,6 +12,7 @@ import {
   memberWith,
   ownerWithCompany,
 } from "@/test/companies";
+import { LOCATION_PLACE } from "@/test/location-place";
 import { TEST_ORIGIN } from "@/test/sessions";
 
 import { POST as deleteLocation } from "../locations/[locationId]/delete/route";
@@ -50,7 +51,10 @@ async function addLocation(
   name: string,
 ): Promise<Named> {
   const response = await createLocation(
-    jsonRequest(`${BASE}/${projectId}/locations`, cookie, { name }),
+    jsonRequest(`${BASE}/${projectId}/locations`, cookie, {
+      name,
+      place: LOCATION_PLACE,
+    }),
     params(projectId),
   );
   expect(response.status).toBe(StatusCodes.CREATED);

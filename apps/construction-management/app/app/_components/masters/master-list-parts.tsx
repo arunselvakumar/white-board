@@ -205,6 +205,7 @@ export function MasterRow({
 /** Asks before a delete; shows why the server refused (in use). */
 export function ConfirmDeleteDialog({
   name,
+  verb = "Delete",
   description,
   error,
   pending,
@@ -213,6 +214,8 @@ export function ConfirmDeleteDialog({
 }: {
   /** Null while closed. */
   name: string | null;
+  /** The word on the title and the button. */
+  verb?: "Delete" | "Remove";
   description: string;
   error: string | undefined;
   pending: boolean;
@@ -228,7 +231,9 @@ export function ConfirmDeleteDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Delete {name ?? ""}?</AlertDialogTitle>
+          <AlertDialogTitle>
+            {verb} {name ?? ""}?
+          </AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <FormAlert message={error} />
@@ -240,7 +245,7 @@ export function ConfirmDeleteDialog({
             disabled={pending}
             onClick={onConfirm}
           >
-            Delete
+            {verb}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
