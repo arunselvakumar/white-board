@@ -1,8 +1,12 @@
+import type { LocationPlace } from "../domain/location";
+
 /** A live Location in the Team Member's order. */
 export type LocationView = {
   id: string;
   name: string;
   description: string | null;
+  /** Null until someone tags it (ADR CM-0074). */
+  place: LocationPlace | null;
   position: number;
   createdAt: Date;
   updatedAt: Date;

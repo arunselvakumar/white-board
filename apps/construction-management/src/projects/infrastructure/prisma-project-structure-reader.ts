@@ -4,6 +4,7 @@ import type {
   LocationView,
   ProjectStructureReader,
 } from "../application/structure-read-model";
+import { placeOf } from "./location-place-row";
 
 /**
  * Reads of a Project's Locations from `construction_projects` (CM-405):
@@ -24,6 +25,7 @@ export class PrismaProjectStructureReader implements ProjectStructureReader {
       id: row.id,
       name: row.name,
       description: row.description,
+      place: placeOf(row),
       position: row.position,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,

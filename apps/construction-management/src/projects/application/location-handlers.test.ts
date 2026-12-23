@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { DomainError } from "@/src/shared-kernel/domain-error";
+import { LOCATION_PLACE } from "@/test/location-place";
 
 import type { Location } from "../domain/location";
 import type { Project } from "../domain/project";
@@ -86,7 +87,7 @@ describe("LocationHandlers (CM-405)", () => {
       handlers.create({
         viewer: OWNER,
         projectId: PROJECT_ID,
-        details: { name },
+        details: { name, place: LOCATION_PLACE },
         by: "owner",
       });
     const a = await add("Chainage 0+000");
@@ -130,7 +131,7 @@ describe("LocationHandlers (CM-405)", () => {
           viewer: OWNER,
           projectId: PROJECT_ID,
           locationId: a.id,
-          details: { name: "X" },
+          details: { name: "X", place: LOCATION_PLACE },
           expectedUpdatedAt: new Date(0),
           by: "owner",
         }),

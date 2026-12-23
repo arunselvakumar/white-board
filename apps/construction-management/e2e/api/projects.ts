@@ -29,7 +29,17 @@ export async function createLocation(
 ): Promise<{ id: string; name: string }> {
   const created = await api.post<{ id: string }>(
     `${PROJECTS}/${projectId}/locations`,
-    { name },
+    {
+      name,
+      place: {
+        address: "Plot 14, Lakeview Road, Singanallur",
+        city: "Coimbatore",
+        stateCode: "33",
+        pincode: "641005",
+        latitude: 10.994666,
+        longitude: 77.021367,
+      },
+    },
   );
   return { id: created.id, name };
 }

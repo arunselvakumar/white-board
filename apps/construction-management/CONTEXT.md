@@ -209,7 +209,7 @@ A Team Member's mark on a Project they want at the top of their Projects home. E
 _Avoid_: favourite, star, bookmark
 
 **Location**:
-A named place on a Project where work happens: "Block A", "Chainage 0+000 – 2+500", "Culvert C3", with an optional description, in the Team Member's order. Every Project has Locations; Wings (Phases, Floors and Units), Amenities and Common Developments were removed by ADR CM-0061. Not an office location.
+A named place on a Project where work happens: "Block A", "Chainage 0+000 – 2+500", "Culvert C3", with its address, its GPS coordinates (its **pin** on the map; ADR CM-0074) and an optional description, in the Team Member's order. One from before addresses has no pin until someone tags it. Every Project has Locations; Wings (Phases, Floors and Units), Amenities and Common Developments were removed by ADR CM-0061. Not an office location.
 _Avoid_: site, area, zone
 
 **Location Type**:

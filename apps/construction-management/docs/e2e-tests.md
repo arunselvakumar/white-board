@@ -112,6 +112,8 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should open the new Project's dashboard and list it on Projects, when the Owner adds a Project                  | **@pr** | `projects.spec.ts`      |
 | should group Projects under their client, when a Project names a client                                         |         | `projects.spec.ts`      |
 | should list the Locations in order, when the Owner divides an Infrastructure Project                            |         | `project-setup.spec.ts` |
+| should show the Location on the map with its address, when the Owner tags it where they stand                   |         | `project-setup.spec.ts` |
+| should move the pin and then take the Location away, when the Owner edits it                                    |         | `project-setup.spec.ts` |
 | should drop a module from the Project menu, when the Owner hides it                                             |         | `project-setup.spec.ts` |
 | should put the Project first on Projects, when the Owner pins it                                                |         | `project-setup.spec.ts` |
 | should keep the client and contract details, when the Owner edits the Project                                   |         | `project-setup.spec.ts` |

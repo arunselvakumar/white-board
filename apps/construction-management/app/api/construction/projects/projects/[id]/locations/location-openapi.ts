@@ -8,6 +8,7 @@ import type {
 import { ConstructionProjectsProjectParamsModel } from "../../project-models";
 import {
   ConstructionProjectsLocationParamsModel,
+  ConstructionProjectsLocationPlaceModel,
   ConstructionProjectsLocationResponseModel,
   CreateConstructionProjectsLocationRequestModel,
   ListConstructionProjectsLocationsResponseModel,
@@ -28,6 +29,7 @@ const ERRORS = [
 
 /** Locations' models. */
 export const locationOpenApiComponents: OpenApiComponents = {
+  ConstructionProjectsLocationPlaceModel,
   ConstructionProjectsLocationResponseModel,
   ListConstructionProjectsLocationsResponseModel,
   CreateConstructionProjectsLocationRequestModel,
@@ -64,7 +66,7 @@ export const locationOpenApiOperations: OpenApiOperation[] = [
     method: "post",
     path: `${ITEM}/{locationId}/update`,
     summary:
-      "Edit a Location's name and description (409 LOCATION_CHANGED when expectedUpdatedAt is stale, LOCATION_NAME_IN_USE)",
+      "Edit a Location's name, description, address and GPS (409 LOCATION_CHANGED when expectedUpdatedAt is stale, LOCATION_NAME_IN_USE)",
     tags: PROJECTS,
     params: ConstructionProjectsLocationParamsModel,
     body: UpdateConstructionProjectsLocationRequestModel,

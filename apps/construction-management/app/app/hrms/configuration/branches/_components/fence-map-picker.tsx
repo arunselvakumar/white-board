@@ -8,6 +8,7 @@ import { Input } from "@repo/ui/components/input";
 import { Label } from "@repo/ui/components/label";
 
 import { FieldError } from "@/components/auth/field-error";
+import { coordinate } from "@/app/app/_components/map/coordinates";
 import { FenceMapSkeleton } from "@/app/app/hrms/_components/hrms-skeletons";
 
 import type { FenceMapProps } from "./fence-map";
@@ -16,13 +17,6 @@ const FenceMap = dynamic<FenceMapProps>(() => import("./fence-map"), {
   ssr: false,
   loading: () => <FenceMapSkeleton />,
 });
-
-/** Parsed coordinates, or null while a field is blank or not a number. */
-export function coordinate(value: string): number | null {
-  const trimmed = value.trim();
-  if (trimmed === "" || !/^-?\d+(\.\d+)?$/.test(trimmed)) return null;
-  return Number(trimmed);
-}
 
 export type FencePickerValue = {
   latitude: string;

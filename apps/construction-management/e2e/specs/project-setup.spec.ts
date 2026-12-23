@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { createProject } from "../api/projects";
+import { createLocation, createProject } from "../api/projects";
 import { unique } from "../api/session";
 import { projectDashboardPageTest } from "../helpers/projectDashboardPageTest";
 import { LocationsPage } from "../pages/LocationsPage";
@@ -24,6 +24,73 @@ projectDashboardPageTest.describe("Project setup", () => {
       await expect(items).toHaveCount(2);
       await expect(items.nth(0)).toContainText("Km 0 – Km 5");
       await expect(items.nth(1)).toContainText("Km 5 – Km 10");
+    },
+  );
+
+  projectDashboardPageTest(
+    "should show the Location on the map with its address, when the Owner tags it where they stand",
+    async ({ project, page, context }) => {
+      await context.grantPermissions(["geolocation"]);
+      await context.setGeolocation({ latitude: 10.993406, longitude: 77.0228 });
+      const locationsPage = new LocationsPage(page, project.id);
+      await locationsPage.goto();
+
+      await locationsPage.addLocationButton.click();
+      await locationsPage.fillAddress(
+        "Pump house",
+        "Survey No. 212/3, Lake Bund Road",
+      );
+      await locationsPage.saveButton.click();
+      await expect(
+        locationsPage.dialog.getByText("Tag this Location on the map"),
+      ).toBeVisible();
+      await locationsPage.dialog
+        .getByRole("button", { name: "Use my current location" })
+        .click();
+      await expect(locationsPage.dialog.getByLabel("Latitude")).toHaveValue(
+        "10.993406",
+      );
+      await locationsPage.saveButton.click();
+
+      await expect(locationsPage.pin("Pump house")).toBeVisible();
+      const row = locationsPage.locations.getByRole("listitem");
+      await expect(row).toContainText("Survey No. 212/3, Lake Bund Road");
+      await expect(row).toContainText("Coimbatore, Tamil Nadu 641005");
+      await expect(row).toContainText("10.993406, 77.022800");
+    },
+  );
+
+  projectDashboardPageTest(
+    "should move the pin and then take the Location away, when the Owner edits it",
+    async ({ owner, project, page }) => {
+      await createLocation(owner.api, project.id, "Pump house");
+      await createLocation(owner.api, project.id, "Store yard");
+      const locationsPage = new LocationsPage(page, project.id);
+      await locationsPage.goto();
+      const rows = locationsPage.locations.getByRole("listitem");
+
+      await locationsPage.button("Edit Store yard").click();
+      const latitude = locationsPage.dialog.getByLabel("Latitude");
+      await expect(latitude).toHaveValue("10.994666");
+      await locationsPage.dialog
+        .getByRole("region", { name: /^Map/ })
+        .click({ position: { x: 120, y: 90 } });
+      await expect(latitude).not.toHaveValue("10.994666");
+      const moved = await latitude.inputValue();
+      await locationsPage.saveButton.click();
+      await expect(rows.nth(1)).toContainText(moved);
+
+      await locationsPage.button("Edit Store yard").click();
+      await locationsPage.dialog
+        .getByRole("button", { name: "Remove Location" })
+        .click();
+      await page
+        .getByRole("alertdialog")
+        .getByRole("button", { name: "Remove" })
+        .click();
+      await expect(rows).toHaveCount(1);
+      await expect(locationsPage.pin("Store yard")).toHaveCount(0);
+      await expect(locationsPage.pin("Pump house")).toBeVisible();
     },
   );
 

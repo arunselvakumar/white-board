@@ -6,6 +6,7 @@ import { isUniqueViolation } from "@/src/shared-kernel/prisma-errors";
 
 import { Location, locationNotFound } from "../domain/location";
 import type { LocationRepository } from "../domain/structure-repository";
+import { placeColumns, placeOf } from "./location-place-row";
 
 type Row = Prisma.ConstructionProjectsLocationGetPayload<object>;
 
@@ -18,6 +19,7 @@ function toLocation(row: Row): Location {
     projectId: row.projectId,
     name: row.name,
     description: row.description,
+    place: placeOf(row),
     position: row.position,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -97,6 +99,7 @@ export class PrismaLocationRepository implements LocationRepository {
             projectId: location.projectId,
             name: location.name,
             description: location.description,
+            ...placeColumns(location.place),
             position: location.position,
             createdAt: location.createdAt,
             updatedAt: location.updatedAt,
@@ -121,6 +124,7 @@ export class PrismaLocationRepository implements LocationRepository {
         const ok = await write(tx, location, expectedUpdatedAt, {
           name: location.name,
           description: location.description,
+          ...placeColumns(location.place),
         });
         if (!ok) throw changed();
         await recordAudit(tx, audit);

@@ -574,6 +574,7 @@ M4 answered the open questions below with recommended defaults in [ADR CM-0013](
 ### CM-405
 
 - A Location's name ≤ 80 and unique in the Project ignoring case (409 `LOCATION_NAME_IN_USE`), description ≤ 300 (blank is none). New Locations go last.
+- A Location has a `place`: `address` (≤ 300), `city` (≤ 80), `stateCode` (a GST state code), `pincode` (six digits), `latitude` and `longitude` (six decimals), all required on Add and Edit (400 `LOCATION_ADDRESS_REQUIRED`, `LOCATION_STATE_INVALID`, `LOCATION_LATITUDE_INVALID`, …). It is null only on Locations from before [ADR CM-0074](../adr/CM-0074-locations-on-a-map.md) that nobody has tagged. The screen shows every tagged one on a map with the addresses below.
 - **Reorder** is one Location at a time: `POST …/locations/{locationId}/move` with `up` / `down` swaps positions with the neighbour (both rows compare-and-set; nothing happens at the ends) and answers the list in its new order. Edit is guarded by `updatedAt` (409 `LOCATION_CHANGED`); a move bumps both rows' `updatedAt`.
 - Delete is a tombstone, refused through `StructureUsage` (409 `LOCATION_IN_USE`); the name is free again.
 - Permissions: `projects.locations` (create / read / update, which covers moving, / delete) plus project visibility (404). Screen: `/app/projects/{id}/locations`.
