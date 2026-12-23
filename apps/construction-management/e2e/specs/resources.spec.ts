@@ -301,4 +301,26 @@ resourcesPageTest.describe("Project Teams", () => {
       );
     },
   );
+
+  // Teams and Activity are drawn on the server too (ADR-0052). A difference
+  // React finds between the two reaches the page as an uncaught error.
+  resourcesPageTest(
+    "should draw the same page on the server and in the browser, when Teams and Activity are opened by address",
+    async ({ resourcesPage, project, page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+
+      for (const screen of [
+        resourcesPage,
+        new ProjectActivityPage(page, project.id),
+      ])
+        // The difference depends on timing, so one visit can miss it.
+        for (let visit = 0; visit < 4; visit += 1) {
+          await screen.goto();
+          await expect(screen.projectNavLink("Teams")).toBeVisible();
+        }
+
+      expect(errors).toEqual([]);
+    },
+  );
 });

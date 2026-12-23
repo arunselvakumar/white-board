@@ -8,7 +8,6 @@ import {
   useId,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
@@ -24,6 +23,8 @@ import {
 } from "@repo/ui/components/select";
 import { Spinner } from "@repo/ui/components/spinner";
 import { cn } from "@repo/ui/lib/utils";
+
+import { useIsClient } from "@/lib/use-is-client";
 
 import {
   checkInPersonPhotoUrl,
@@ -79,17 +80,6 @@ type Problem =
   | { kind: "network"; input: RecordCheckInInput }
   /** The photo could not be taken. */
   | { kind: "capture"; message: string };
-
-const noSubscription = () => () => undefined;
-
-/** The screen is portaled to `<body>`, which only exists in the browser. */
-function useIsClient(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
-  );
-}
 
 /** The page behind the screen does not scroll while it is open. */
 function useLockedPageScroll() {
@@ -456,6 +446,7 @@ function Screen({
  */
 export function CheckInCaptureScreen(props: CheckInCaptureProps) {
   const labelId = useId();
+  // The screen is portaled to `<body>`, which only exists in the browser.
   const isClient = useIsClient();
   if (!isClient) return null;
   return createPortal(

@@ -2,12 +2,7 @@
 
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
-import {
-  Component,
-  type ReactNode,
-  Suspense,
-  useSyncExternalStore,
-} from "react";
+import { Component, type ReactNode, Suspense } from "react";
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
 import { Button } from "@repo/ui/components/button";
 import { EmptyState } from "@repo/ui/components/empty-state";
@@ -19,6 +14,7 @@ import {
 
 import { NoAccess } from "@/components/no-access";
 import { isServerRendered } from "@/lib/server-rendered-routes";
+import { useIsClient } from "@/lib/use-is-client";
 import { isPermissionDenied } from "@/src/queries/http";
 
 /**
@@ -45,17 +41,6 @@ export function PageFallback() {
         />
       </SkeletonGroup>
     </div>
-  );
-}
-
-const noSubscription = () => () => undefined;
-
-/** False on the server and during hydration, true after. */
-function useIsClient(): boolean {
-  return useSyncExternalStore(
-    noSubscription,
-    () => true,
-    () => false,
   );
 }
 

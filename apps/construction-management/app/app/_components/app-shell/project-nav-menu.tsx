@@ -43,6 +43,7 @@ import {
   type ProjectNavGroup,
   type ProjectNavSection,
 } from "@/lib/project-nav";
+import { useIsClient } from "@/lib/use-is-client";
 import {
   MenuSkeleton,
   SKELETON_WIDTHS,
@@ -172,10 +173,15 @@ export function ProjectNavMenu({
   const { data: project } = useQuery(projectQuery(projectId));
   const {
     data: home,
-    isPending: loading,
+    isPending,
     error,
     refetch,
   } = useQuery(projectHomeQuery(projectId));
+  // The Project's layout reads both on the server, but below this menu, so the
+  // server sends the skeletons. `ProjectHydrationBoundary` can fill the cache
+  // before the browser has hydrated the menu, which must match them first.
+  const isClient = useIsClient();
+  const loading = !isClient || isPending;
   const groups = projectNavGroups(home);
   const current = activeProjectSegment(
     pathname,
@@ -209,7 +215,7 @@ export function ProjectNavMenu({
             </SidebarMenuButton>
           </SidebarMenuItem>
           <li className="flex min-w-0 items-center gap-3 px-3 py-1">
-            {project == null ? (
+            {!isClient || project == null ? (
               <MenuSkeleton width="80%" />
             ) : (
               <>
