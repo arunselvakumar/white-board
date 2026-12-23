@@ -149,6 +149,9 @@ model ConstructionLabourEmployee {
   photoKey             String?                    @map("photo_key")
   /// Inactive Employees leave the attendance list; their records stay.
   isActive             Boolean                    @default(true) @map("is_active")
+  /// Their last day with the Company (ADR CM-0075); always null while
+  /// Active, and null when Inactive only if the day is not known.
+  leavingDate          DateTime?                  @map("leaving_date") @db.Date
   createdAt            DateTime                   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt            DateTime                   @default(now()) @map("updated_at") @db.Timestamptz(3)
   createdBy            String                     @map("created_by")

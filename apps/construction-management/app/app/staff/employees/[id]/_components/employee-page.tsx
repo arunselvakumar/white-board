@@ -29,6 +29,7 @@ import {
 import { projectsLabel } from "@/app/app/staff/employees/_components/employee-projects";
 import { SignInBadge } from "@/app/app/staff/employees/_components/employee-sign-in";
 import { ShareInviteDialog } from "@/app/app/staff/_components/share-invite-dialog";
+import { formatDate } from "@/app/app/staff/employees/_components/transfer-history-sheet";
 import { PersonAttendance } from "@/app/app/_components/person-attendance/person-attendance";
 import { FormAlert } from "@/components/auth/form-alert";
 import { RoleFieldset } from "@/components/view-only";
@@ -77,7 +78,14 @@ function Meta({ employee }: { employee: EmployeeResponse }) {
     <span className="inline-flex flex-wrap items-center gap-2">
       {roleLabel(employee)} · {projectsLabel(employee.projects)}
       <SignInBadge signIn={employee.signIn} />
-      {employee.isActive ? null : <Badge variant="outline">Inactive</Badge>}
+      {employee.isActive ? null : (
+        <Badge variant="outline">
+          Inactive
+          {employee.leavingDate == null
+            ? null
+            : ` · Left ${formatDate(employee.leavingDate)}`}
+        </Badge>
+      )}
     </span>
   );
 }
@@ -196,6 +204,7 @@ export function EditEmployeeDetails({
     showAmounts: employee.overtimeWagePerHour != null,
     showBank: employee.bank != null,
     hasSignIn: employee.canSignIn,
+    isInactive: !employee.isActive,
     isOwner: employee.isOwner,
   };
   const invitePath = employee.signIn?.invitePath ?? null;

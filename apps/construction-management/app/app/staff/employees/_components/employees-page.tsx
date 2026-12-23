@@ -45,11 +45,13 @@ import {
 } from "@repo/ui/components/dropdown-menu";
 import { EmptyState } from "@repo/ui/components/empty-state";
 import { FilterTabs, type FilterTab } from "@repo/ui/components/filter-tabs";
+import { Input } from "@repo/ui/components/input";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
 } from "@repo/ui/components/input-group";
+import { Label } from "@repo/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -68,6 +70,7 @@ import {
 import { cn } from "@repo/ui/lib/utils";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
+import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { formatPaise } from "@/components/money/money-input";
 import type { RecordActions } from "@/lib/record-actions";
@@ -88,8 +91,12 @@ import { rolesQuery } from "@/src/queries/roles";
 
 import { ImportDialog } from "./import-dialog";
 import { ProjectChips } from "./employee-projects";
-import { TransferDialog, type TransferTarget } from "./transfer-dialog";
-import { TransferHistorySheet } from "./transfer-history-sheet";
+import {
+  TransferDialog,
+  localToday,
+  type TransferTarget,
+} from "./transfer-dialog";
+import { TransferHistorySheet, formatDate } from "./transfer-history-sheet";
 import { EmployeeRowsSkeleton } from "./employees-skeletons";
 import { rolesUnder } from "./role-choices";
 
@@ -373,12 +380,12 @@ const CONFIRM: Record<
 > = {
   activate: {
     title: (name) => `Activate ${name}?`,
-    body: "They come back on the attendance screen of their Project.",
+    body: "They come back on the attendance screen of their Project. Their leaving date is removed, and their experience here counts from the joining date again.",
     action: "Activate",
   },
   deactivate: {
     title: (name) => `Deactivate ${name}?`,
-    body: "They leave the attendance screen. Their attendance, payments and balance stay.",
+    body: "They leave the attendance screen, and their experience here stops on the leaving date. Their attendance, payments and balance stay.",
     action: "Deactivate",
   },
   delete: {
@@ -430,7 +437,11 @@ function EmployeeRows({
     employee: EmployeeResponse;
   } | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const [error, setError] = useState<string | undefined>();
+  const [leavingDate, setLeavingDate] = useState("");
+  const [error, setError] = useState<{
+    field: "leavingDate" | null;
+    message: string;
+  } | null>(null);
 
   const filtered =
     filter.search.trim().length > 0 ||
@@ -609,7 +620,14 @@ function EmployeeRows({
                   {employee.isActive ? (
                     <Badge variant="secondary">Active</Badge>
                   ) : (
-                    <Badge variant="outline">Inactive</Badge>
+                    <>
+                      <Badge variant="outline">Inactive</Badge>
+                      {employee.leavingDate == null ? null : (
+                        <p className="text-muted-foreground mt-1 text-xs whitespace-nowrap">
+                          Left {formatDate(employee.leavingDate)}
+                        </p>
+                      )}
+                    </>
                   )}
                 </TableCell>
                 <TableCell>
@@ -656,7 +674,13 @@ function EmployeeRows({
                       {actions.update && !employee.isOwner ? (
                         <DropdownMenuItem
                           onClick={() => {
-                            setError(undefined);
+                            const today = localToday();
+                            setError(null);
+                            setLeavingDate(
+                              today < employee.joiningDate
+                                ? employee.joiningDate
+                                : today,
+                            );
                             setPending({
                               kind: employee.isActive
                                 ? "deactivate"
@@ -675,7 +699,7 @@ function EmployeeRows({
                           <DropdownMenuItem
                             variant="destructive"
                             onClick={() => {
-                              setError(undefined);
+                              setError(null);
                               setPending({ kind: "delete", employee });
                               setConfirming(true);
                             }}
@@ -741,7 +765,35 @@ function EmployeeRows({
             </AlertDialogTitle>
             <AlertDialogDescription>{confirm?.body}</AlertDialogDescription>
           </AlertDialogHeader>
-          <FormAlert message={error} />
+          {pending?.kind === "deactivate" && (
+            <div className="space-y-1.5">
+              <Label htmlFor="employee-leaving-date" required>
+                Leaving date
+              </Label>
+              <Input
+                id="employee-leaving-date"
+                type="date"
+                className="h-10"
+                value={leavingDate}
+                aria-required
+                aria-invalid={error?.field === "leavingDate"}
+                onChange={(event) => {
+                  setLeavingDate(event.target.value);
+                }}
+              />
+              <p className="text-muted-foreground text-xs">
+                Their last day with you.
+              </p>
+              <FieldError
+                message={
+                  error?.field === "leavingDate" ? error.message : undefined
+                }
+              />
+            </div>
+          )}
+          <FormAlert
+            message={error?.field == null ? error?.message : undefined}
+          />
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <Button
@@ -750,14 +802,22 @@ function EmployeeRows({
               disabled={command.isPending}
               onClick={() => {
                 if (pending == null) return;
+                const { kind, employee } = pending;
                 command.mutate(
-                  { kind: pending.kind, id: pending.employee.id },
+                  kind === "deactivate"
+                    ? { kind, id: employee.id, leavingDate }
+                    : { kind, id: employee.id },
                   {
                     onSuccess: () => {
                       setConfirming(false);
                     },
                     onError: (caught) => {
-                      setError(fieldForCode(caught, {}).message);
+                      setError(
+                        fieldForCode(caught, {
+                          LEAVING_DATE_INVALID: "leavingDate",
+                          LEAVING_DATE_BEFORE_ATTENDANCE: "leavingDate",
+                        } as const),
+                      );
                     },
                   },
                 );

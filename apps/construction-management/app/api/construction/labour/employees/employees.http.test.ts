@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { GET as getOpenApi } from "@/app/api/openapi.json/route";
 import { PrismaEmployeeRepository } from "@/src/labour/infrastructure/prisma-employee-repository";
-import { calendarDateToDb } from "@/src/shared-kernel/calendar-date";
+import { calendarDateToDb, todayIn } from "@/src/shared-kernel/calendar-date";
 import type { Flag } from "@/src/shared-kernel/access";
 import { newId } from "@/src/shared-kernel/ids";
 import { jsonRequest, memberWith, ownerWithCompany } from "@/test/companies";
@@ -47,6 +47,10 @@ type Employee = {
     startDate: string;
     endDate: string;
   }[];
+  experienceBeforeJoiningMonths: number | null;
+  experienceHereMonths: number | null;
+  totalExperienceMonths: number | null;
+  leavingDate: string | null;
   id: string;
   name: string;
   employeeCode: string | null;
@@ -448,7 +452,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(labour).toMatchObject({
       experienceYears: null,
       previousExperience: [kcp, balaji],
-      totalExperienceMonths: 36 + 67,
+      experienceBeforeJoiningMonths: 36 + 67,
     });
 
     // Left out, they stay.
@@ -474,7 +478,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     );
     expect(one).toMatchObject({
       previousExperience: [balaji],
-      totalExperienceMonths: 36,
+      experienceBeforeJoiningMonths: 36,
     });
     const register = (
       await workbookOf(
@@ -497,7 +501,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(typed).toMatchObject({
       experienceYears: 4,
       previousExperience: [],
-      totalExperienceMonths: 48,
+      experienceBeforeJoiningMonths: 48,
     });
     expect(
       await prisma.constructionLabourEmployeeExperience.count({
@@ -1606,6 +1610,137 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect(entries.reduce((sum, entry) => sum + entry.amount, 0)).toBe(0);
     // The Employee Id is free again.
     await created(company.cookie, labourBody(tower, { employeeCode: "T-1" }));
+  });
+
+  it("counts the time here into the total until the leaving date (ADR CM-0075)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const labour = await created(
+      company.cookie,
+      labourBody(tower, { joiningDate: "2023-01-01", experienceYears: 6 }),
+    );
+    expect(labour.experienceBeforeJoiningMonths).toBe(72);
+    expect(labour.leavingDate).toBeNull();
+    // Joined over three years ago, whatever today is.
+    expect(labour.experienceHereMonths).toBeGreaterThanOrEqual(36);
+    expect(labour.totalExperienceMonths).toBe(
+      72 + (labour.experienceHereMonths ?? 0),
+    );
+    const early = await update(company.cookie, labour, {
+      leavingDate: "2025-06-30",
+    });
+    expect(early.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await codeOf(early)).toBe("LEAVING_DATE_WHILE_ACTIVE");
+
+    await markAttendance(company.workspaceId, labour.id, tower, "2025-06-10");
+    const deactivate = (leavingDate: string) =>
+      deactivateLabour(
+        jsonRequest(`${BASE}/${labour.id}/deactivate`, company.cookie, {
+          leavingDate,
+        }),
+        params(labour.id),
+      );
+    for (const [date, status, code] of [
+      ["2022-12-31", StatusCodes.BAD_REQUEST, "LEAVING_DATE_INVALID"],
+      ["2999-01-01", StatusCodes.BAD_REQUEST, "LEAVING_DATE_INVALID"],
+      ["2025-06-09", StatusCodes.CONFLICT, "LEAVING_DATE_BEFORE_ATTENDANCE"],
+    ] as const) {
+      const refused = await deactivate(date);
+      expect(refused.status).toBe(status);
+      expect(await codeOf(refused)).toBe(code);
+    }
+    expect((await get(company.cookie, labour.id)).isActive).toBe(true);
+
+    const gone = await json<Employee>(await deactivate("2025-06-30"));
+    expect(gone).toMatchObject({
+      isActive: false,
+      leavingDate: "2025-06-30",
+      experienceHereMonths: 30,
+      totalExperienceMonths: 102,
+    });
+
+    const register = (
+      await workbookOf(
+        await exportLabours(
+          jsonRequest(`${BASE}/export?projectId=${tower}`, company.cookie),
+        ),
+      )
+    ).worksheets[0];
+    const header = register?.getRow(1).values as unknown[];
+    const cell = (name: string) =>
+      register?.getRow(2).getCell(header.indexOf(name)).value;
+    // Before joining only, so that an import does not count it twice.
+    expect(cell("Experience (Years)")).toBe(6);
+    expect(cell("Leaving Date")).toBe("2025-06-30");
+
+    // Left out, it stays; corrected; then cleared as not known.
+    const renamed = await json<Employee>(
+      await update(company.cookie, gone, { name: "Dhuresh P" }),
+    );
+    expect(renamed.leavingDate).toBe("2025-06-30");
+    const tooEarly = await update(company.cookie, renamed, {
+      leavingDate: "2025-06-09",
+    });
+    expect(await codeOf(tooEarly)).toBe("LEAVING_DATE_BEFORE_ATTENDANCE");
+    const corrected = await json<Employee>(
+      await update(company.cookie, renamed, {
+        experienceYears: 6,
+        leavingDate: "2025-12-31",
+      }),
+    );
+    expect(corrected).toMatchObject({
+      leavingDate: "2025-12-31",
+      totalExperienceMonths: 72 + 36,
+    });
+    const unknown = await json<Employee>(
+      await update(company.cookie, corrected, {
+        experienceYears: 6,
+        leavingDate: null,
+      }),
+    );
+    expect(unknown).toMatchObject({
+      isActive: false,
+      leavingDate: null,
+      experienceHereMonths: null,
+      totalExperienceMonths: 72,
+    });
+
+    await json<Employee>(
+      await update(company.cookie, unknown, {
+        experienceYears: 6,
+        leavingDate: "2025-12-31",
+      }),
+    );
+    const back = await json<Employee>(
+      await activateLabour(
+        jsonRequest(`${BASE}/${labour.id}/activate`, company.cookie, {}),
+        params(labour.id),
+      ),
+    );
+    expect(back).toMatchObject({ isActive: true, leavingDate: null });
+    expect(back.experienceHereMonths).toBeGreaterThanOrEqual(36);
+  });
+
+  it("leaves today when no date is given, and on the joining date when that is ahead", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const today = todayIn("Asia/Kolkata");
+    for (const [joiningDate, leavingDate] of [
+      ["2026-09-01", today],
+      ["2999-01-01", "2999-01-01"],
+    ] as const) {
+      const labour = await created(
+        company.cookie,
+        labourBody(tower, { joiningDate }),
+      );
+      const gone = await json<Employee>(
+        await deactivateLabour(
+          jsonRequest(`${BASE}/${labour.id}/deactivate`, company.cookie, {}),
+          params(labour.id),
+        ),
+      );
+      expect(gone).toMatchObject({ isActive: false, leavingDate });
+    }
   });
 
   it("keeps Reports To: another active Employee, never themselves or a loop, cleared when they go (ADR CM-0035)", async () => {

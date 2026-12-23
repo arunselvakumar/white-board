@@ -7,7 +7,6 @@ import {
 } from "@/src/composition/employee-sign-ins";
 import type { EmployeeReadModel } from "@/src/labour/application/employee-ports";
 import { BLOOD_GROUPS, GENDERS } from "@/src/labour/domain/employee";
-import { totalExperienceMonths } from "@/src/labour/domain/experience";
 import { MEMBER_TYPES } from "@/src/organization/domain/team-member";
 import {
   PASSWORD_MAX,
@@ -110,11 +109,23 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
     .describe(
       "The companies they worked for before joining, latest first (ADR CM-0068).",
     ),
-  totalExperienceMonths: z
+  experienceBeforeJoiningMonths: z
     .int()
     .nullable()
     .describe(
       "Whole months before joining: from `previousExperience`, time at two companies at once counted once, else `experienceYears` × 12; null when neither is known.",
+    ),
+  experienceHereMonths: z
+    .int()
+    .nullable()
+    .describe(
+      "Whole months with this Company, from the joining date to today, or to `leavingDate` once Inactive (ADR CM-0075); null when Inactive with no leaving date.",
+    ),
+  totalExperienceMonths: z
+    .int()
+    .nullable()
+    .describe(
+      "`experienceBeforeJoiningMonths` and `experienceHereMonths` added, a null one left out; null when both are.",
     ),
   specialisation: z.string().nullable(),
   wageType: z.enum(["daily", "monthly"]),
@@ -163,6 +174,11 @@ export const ConstructionLabourEmployeeResponseModel = z.object({
     "Null when they do not sign in.",
   ),
   isActive: z.boolean(),
+  leavingDate: calendarDate
+    .nullable()
+    .describe(
+      "Their last day (ADR CM-0075); null while Active, or when it is not known.",
+    ),
   /** Same-origin URL of the photo (versioned), or null. */
   photoUrl: z.string().nullable(),
   createdAt: z.iso.datetime(),
@@ -204,7 +220,9 @@ export function toEmployeeResponse(
     qualification: details.qualification,
     experienceYears: details.experienceYears,
     previousExperience: details.previousExperience,
-    totalExperienceMonths: totalExperienceMonths(details),
+    experienceBeforeJoiningMonths: item.experience.before,
+    experienceHereMonths: item.experience.here,
+    totalExperienceMonths: item.experience.total,
     specialisation: details.specialisation,
     wageType: details.wageType,
     wagePerDay: money(details.wagePerDay),
@@ -240,6 +258,7 @@ export function toEmployeeResponse(
             joinedAt: signIn.joinedAt?.toISOString() ?? null,
           },
     isActive: item.isActive,
+    leavingDate: item.leavingDate,
     photoUrl:
       item.photoKey == null
         ? null
@@ -393,8 +412,24 @@ export type CreateConstructionLabourEmployeeRequestModel = z.infer<
   typeof CreateConstructionLabourEmployeeRequestModel
 >;
 
+export const DeactivateConstructionLabourEmployeeRequestModel = z.object({
+  leavingDate: z
+    .string()
+    .optional()
+    .describe(
+      "Their last day, YYYY-MM-DD: from the joining date to today, and not before their last attendance; today when left out (ADR CM-0075).",
+    ),
+});
+
 export const UpdateConstructionLabourEmployeeRequestModel = z.object({
   ...employeeFields,
+  leavingDate: z
+    .string()
+    .nullable()
+    .optional()
+    .describe(
+      "Corrects the last day of an Inactive Employee, YYYY-MM-DD; null when it is not known; omit to keep. 400 LEAVING_DATE_WHILE_ACTIVE for an Active one: deactivate them instead (ADR CM-0075).",
+    ),
   /** Omit to keep the stored wage. */
   wagePerDay: paise.nullable().optional(),
   wagePerMonth: paise.nullable().optional(),

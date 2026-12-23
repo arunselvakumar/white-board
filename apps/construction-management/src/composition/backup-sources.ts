@@ -1583,6 +1583,7 @@ const SPECS: Record<string, EntitySpec> = {
     col("fatherName", "Father's Name", "t.father_name"),
     col("gender", "Gender", "t.gender::text", "enum"),
     col("joiningDate", "Joining Date", "t.joining_date", "date"),
+    col("leavingDate", "Leaving Date", "t.leaving_date", "date"),
     col(
       "previousExperience",
       "Previous Experience",

@@ -20,6 +20,7 @@ import type { ListCursor, NameCursor } from "@/src/shared-kernel/list-cursor";
 
 import {
   Employee,
+  assertLeavingDate,
   assertTransferDate,
   employeeDetails,
   last4,
@@ -67,7 +68,8 @@ export type CreateEmployeeInput = EmployeeDetailsInput & {
  * CM-0056). Previous Experience left out keeps its companies (ADR
  * CM-0068). Roles besides the main one left out keep theirs (ADR CM-0070).
  * Projects left out keep theirs; the ones ticked or unticked are
- * on or off from today (ADR CM-0033).
+ * on or off from today (ADR CM-0033). A leaving date left out stays; null
+ * says it is not known (ADR CM-0075).
  */
 export type UpdateEmployeeInput = Omit<
   EmployeeDetailsInput,
@@ -88,6 +90,8 @@ export type UpdateEmployeeInput = Omit<
   bankName?: string | null;
   openingBalance?: number | null;
   projectIds?: readonly string[];
+  /** Only an Inactive Employee has one. */
+  leavingDate?: string | null;
   expectedUpdatedAt: Date;
 };
 
@@ -123,6 +127,7 @@ export function employeeSnapshot(employee: Employee) {
     projectIds: [...employee.projectIds],
     teamMemberId: employee.teamMemberId,
     isActive: employee.isActive,
+    leavingDate: employee.leavingDate,
   };
 }
 
@@ -625,6 +630,19 @@ export class EmployeeHandlers {
     const joiningDateChanged = details.joiningDate !== current.joiningDate;
     if (joiningDateChanged)
       await this.assertJoiningDate(employee, details.joiningDate);
+    const wantedLeaving =
+      patch.leavingDate === undefined
+        ? employee.leavingDate
+        : patch.leavingDate;
+    const leavingDate =
+      wantedLeaving == null
+        ? null
+        : await this.leavingDateFor(
+            employee,
+            wantedLeaving,
+            details.joiningDate,
+            today,
+          );
 
     const stored = await this.employees.openingBalance(
       input.workspaceId,
@@ -638,6 +656,7 @@ export class EmployeeHandlers {
 
     const now = this.clock();
     employee.update(details, input.by, now);
+    employee.setLeavingDate(leavingDate, input.by, now);
     let projects: (ProjectChanges & { date: CalendarDate }) | null = null;
     if (wantedProjects != null) {
       const changes = employee.setProjects(wantedProjects, input.by, now);
@@ -701,14 +720,43 @@ export class EmployeeHandlers {
   }
 
   /**
-   * Active or Inactive. 403 `OWNER_EMPLOYEE` for the Owner's Employee:
-   * nobody makes it Inactive, and only the Owner touches it (ADR CM-0062
-   * §4).
+   * A leaving date the Employee may have (ADR CM-0075): between joining and
+   * today, and not before their last attendance day.
+   */
+  private async leavingDateFor(
+    employee: Employee,
+    value: string,
+    joiningDate: CalendarDate,
+    today: CalendarDate,
+  ): Promise<CalendarDate> {
+    const leavingDate = assertLeavingDate(value, { joiningDate, today });
+    if (leavingDate === employee.leavingDate) return leavingDate;
+    const lastDay = await this.employees.lastAttendance(
+      employee.workspaceId,
+      employee.id,
+    );
+    if (lastDay != null && leavingDate < lastDay)
+      throw new DomainError(
+        "LEAVING_DATE_BEFORE_ATTENDANCE",
+        `The leaving date must be on or after the last attendance day (${lastDay}).`,
+        { kind: "conflict", details: { field: "leavingDate" } },
+      );
+    return leavingDate;
+  }
+
+  /**
+   * Active or Inactive. Made Inactive, they keep `leavingDate` as their last
+   * day: today when left out, or the joining date when that is still ahead;
+   * made Active, they have none (ADR CM-0075). 403 `OWNER_EMPLOYEE` for the
+   * Owner's Employee: nobody makes it Inactive, and only the Owner touches
+   * it (ADR CM-0062 §4).
    */
   async setActive(input: {
     workspaceId: string;
     id: string;
     active: boolean;
+    /** Read only when `active` is false. */
+    leavingDate?: string;
     by: string;
     /** Who acts; the Owner when left out (seeds, tests). */
     actor?: MemberAccess;
@@ -721,8 +769,22 @@ export class EmployeeHandlers {
     );
     if (employee.isActive !== input.active) {
       const now = this.clock();
+      const before = {
+        isActive: employee.isActive,
+        leavingDate: employee.leavingDate,
+      };
       if (input.active) employee.activate(input.by, now);
-      else employee.deactivate(input.by, now);
+      else {
+        const today = await this.employees.today(input.workspaceId);
+        const { joiningDate } = employee.details;
+        const leavingDate = await this.leavingDateFor(
+          employee,
+          input.leavingDate ?? (today < joiningDate ? joiningDate : today),
+          joiningDate,
+          today,
+        );
+        employee.deactivate(leavingDate, input.by, now);
+      }
       await this.employees.setActive(
         employee,
         this.audit(
@@ -730,8 +792,11 @@ export class EmployeeHandlers {
           input.by,
           input.active ? "employee.activated" : "employee.deactivated",
           {
-            before: { isActive: !input.active },
-            after: { isActive: input.active },
+            before,
+            after: {
+              isActive: employee.isActive,
+              leavingDate: employee.leavingDate,
+            },
           },
         ),
       );

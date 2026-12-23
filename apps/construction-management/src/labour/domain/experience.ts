@@ -167,15 +167,92 @@ export function experienceMonths(
 }
 
 /**
- * An Employee's total experience before joining, in whole months: from
- * their companies' dates, else the years typed for them; null when neither
- * is known.
+ * An Employee's experience before joining, in whole months: from their
+ * companies' dates, else the years typed for them; null when neither is
+ * known.
  */
-export function totalExperienceMonths(details: {
-  previousExperience: readonly PreviousExperience[];
+export function experienceBeforeJoiningMonths(details: {
+  previousExperience: readonly Pick<
+    PreviousExperience,
+    "startDate" | "endDate"
+  >[];
   experienceYears: number | null;
 }): number | null {
   if (details.previousExperience.length > 0)
     return experienceMonths(details.previousExperience);
   return details.experienceYears == null ? null : details.experienceYears * 12;
+}
+
+/** When an Employee joined, and left if they have. */
+export type Employment = {
+  joiningDate: CalendarDate;
+  isActive: boolean;
+  /** Their last day; null while Active, or when it is not known. */
+  leavingDate: CalendarDate | null;
+};
+
+/**
+ * What is wrong with a leaving date (ADR CM-0075), or null: a real date, on
+ * or after the joining date and not after today. Someone who never came
+ * leaves on their joining date, though it is still ahead.
+ */
+export function leavingDateProblem(
+  value: string,
+  { joiningDate, today }: { joiningDate: CalendarDate; today: CalendarDate },
+): string | null {
+  if (!isCalendarDate(value)) return "Enter the leaving date.";
+  if (value < joiningDate)
+    return "The leaving date must be on or after the joining date.";
+  if (value > today && value !== joiningDate)
+    return "The leaving date cannot be after today.";
+  return null;
+}
+
+/**
+ * Whole months with this Company: from the joining date to `today`, or to
+ * the leaving date once Inactive (ADR CM-0075). 0 before they join; null
+ * when they left on a day nobody knows.
+ */
+export function experienceHereMonths(
+  { joiningDate, isActive, leavingDate }: Employment,
+  today: CalendarDate,
+): number | null {
+  if (!isActive && leavingDate == null) return null;
+  const until =
+    leavingDate != null && leavingDate < today ? leavingDate : today;
+  return joiningDate > until
+    ? 0
+    : experienceMonths([{ startDate: joiningDate, endDate: until }]);
+}
+
+export type TotalExperience = {
+  /** Before joining; null when not known. */
+  before: number | null;
+  /** With this Company; null when not known. */
+  here: number | null;
+  /** The parts that are known, added; null when neither is. */
+  total: number | null;
+};
+
+export function addExperience(
+  before: number | null,
+  here: number | null,
+): TotalExperience {
+  return {
+    before,
+    here,
+    total: before == null && here == null ? null : (before ?? 0) + (here ?? 0),
+  };
+}
+
+/** An Employee's experience on `today`, in whole months; never stored. */
+export function totalExperience(
+  details: Parameters<typeof experienceBeforeJoiningMonths>[0],
+  employment: Employment,
+  today: CalendarDate,
+): TotalExperience {
+  return addExperience(
+    experienceBeforeJoiningMonths(details),
+    experienceHereMonths(employment, today),
+  );
 }

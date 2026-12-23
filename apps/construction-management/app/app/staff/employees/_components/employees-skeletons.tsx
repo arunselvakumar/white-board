@@ -84,7 +84,6 @@ export function EmployeeFormSkeleton() {
               { label: "Father's name" },
               { label: "Blood group", control: "select" },
               { label: "Employee Id" },
-              { label: "Joining date" },
             ]}
           />
         </FormSectionSkeleton>
@@ -118,7 +117,10 @@ export function EmployeeFormSkeleton() {
           <FormSkeleton
             columns={2}
             actions={0}
-            fields={[{ label: "Experience (years)" }]}
+            fields={[
+              { label: "Joining date" },
+              { label: "Experience before joining (years)" },
+            ]}
           />
         </FormSectionSkeleton>
         <FormSectionSkeleton title="Work">

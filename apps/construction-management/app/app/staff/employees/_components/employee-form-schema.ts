@@ -25,6 +25,7 @@ import { QueryHttpError } from "@/src/queries/http";
 import {
   COMPANY_NAME_MAX,
   checkPreviousExperience,
+  leavingDateProblem,
 } from "@/src/labour/domain/experience";
 import { isValidAadhaar, isValidPan } from "@/src/shared-kernel/tax-ids";
 
@@ -111,6 +112,8 @@ const employeeObject = z.object({
   bloodGroup: z.union([z.literal(""), z.enum(BLOOD_GROUP_OPTIONS)]),
   employeeCode: upto(30),
   joiningDate: z.string().min(1, "Enter the joining date"),
+  /** Shown, checked and sent only for an Inactive Employee (ADR CM-0075). */
+  leavingDate: z.string(),
 
   /** A Department's id, `NO_DEPARTMENT`, or "" before one is chosen. */
   departmentId: z.string().min(1, "Choose a Department"),
@@ -217,6 +220,8 @@ export type EmployeeFormValues = z.infer<typeof employeeObject>;
  * - `hasSignIn`: Edit of an Employee who already signs in. Their password
  *   is changed with Set password, not here; turning "Can sign in" off
  *   removes the sign-in.
+ * - `isInactive`: Edit of an Inactive Employee: their leaving date can be
+ *   corrected (ADR CM-0075).
  * - `isOwner`: the Owner's Employee: its Role and sign-in stay as they are
  *   (ADR CM-0062 §4), so neither is sent.
  */
@@ -224,6 +229,7 @@ export type EmployeeFormMode = {
   showAmounts: boolean;
   showBank: boolean;
   hasSignIn: boolean;
+  isInactive?: boolean;
   isOwner?: boolean;
 };
 
@@ -271,6 +277,17 @@ export function employeeFormSchema(mode: EmployeeFormMode) {
         ["joiningDate"],
         "The joining date must be after the date of birth",
       );
+    if (
+      mode.isInactive === true &&
+      values.joiningDate !== "" &&
+      values.leavingDate !== ""
+    ) {
+      const problem = leavingDateProblem(values.leavingDate, {
+        joiningDate: values.joiningDate,
+        today: todayIso(),
+      });
+      if (problem != null) issue(["leavingDate"], problem.replace(/\.$/, ""));
+    }
     if (values.previousExperience.length === 0) {
       if (!isExperienceYears(values.experienceYears))
         issue(["experienceYears"], "A whole number of years, 0 to 60");
@@ -325,6 +342,7 @@ export function employeeFormDefaults(
     bloodGroup: employee?.bloodGroup ?? "",
     employeeCode: text(employee?.employeeCode),
     joiningDate: text(employee?.joiningDate),
+    leavingDate: text(employee?.leavingDate),
     departmentId:
       employee == null
         ? role.departmentId
@@ -504,6 +522,9 @@ export function updateEmployeePayload(
     ...(options.showBank ? bank(values, true) : {}),
     aadhaar: secret(values.aadhaar, true),
     pan: secret(values.pan, true),
+    ...(options.isInactive === true
+      ? { leavingDate: orNull(values.leavingDate) }
+      : {}),
     // The Owner's sign-in is left out, so it stays (ADR CM-0062 §4).
     ...(options.isOwner === true
       ? {}
@@ -537,6 +558,8 @@ const EMPLOYEE_ERROR_FIELDS: Record<string, EmployeeField> = {
   JOINING_DATE_INVALID: "joiningDate",
   JOINING_DATE_AFTER_TRANSFER: "joiningDate",
   JOINING_DATE_AFTER_ATTENDANCE: "joiningDate",
+  LEAVING_DATE_INVALID: "leavingDate",
+  LEAVING_DATE_BEFORE_ATTENDANCE: "leavingDate",
   MOBILE_INVALID: "mobile",
   MOBILE_REQUIRED: "mobile",
   MOBILE_IN_USE: "mobile",

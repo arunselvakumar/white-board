@@ -137,12 +137,20 @@ export function employeeFromRow(
     projectIds: row.projects.map((project) => project.projectId),
     teamMemberId: row.teamMemberId,
     isActive: row.isActive,
+    leavingDate:
+      row.leavingDate == null ? null : calendarDateFromDb(row.leavingDate),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     createdBy: row.createdBy,
     updatedBy: row.updatedBy,
     deletedAt: row.deletedAt,
   });
+}
+
+function leavingDateColumn({ leavingDate }: Employee) {
+  return {
+    leavingDate: leavingDate == null ? null : calendarDateToDb(leavingDate),
+  };
 }
 
 function isCodeClash(error: unknown): boolean {
@@ -289,6 +297,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
       labourCategoryId: details.labourCategoryId,
       reportsToId: details.reportsToId,
       isActive: employee.isActive,
+      ...leavingDateColumn(employee),
       updatedAt: employee.updatedAt,
       updatedBy: employee.updatedBy,
     };
@@ -551,6 +560,7 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
         },
         data: {
           isActive: employee.isActive,
+          ...leavingDateColumn(employee),
           updatedAt: employee.updatedAt,
           updatedBy: employee.updatedBy,
         },
@@ -765,6 +775,18 @@ export class PrismaEmployeeRepository implements EmployeeRepository {
     const row = await this.db.constructionLabourAttendance.findFirst({
       where: { workspaceId, employeeId: id, deletedAt: null },
       orderBy: { attendanceDate: "asc" },
+      select: { attendanceDate: true },
+    });
+    return row == null ? null : calendarDateFromDb(row.attendanceDate);
+  }
+
+  async lastAttendance(
+    workspaceId: string,
+    id: string,
+  ): Promise<CalendarDate | null> {
+    const row = await this.db.constructionLabourAttendance.findFirst({
+      where: { workspaceId, employeeId: id, deletedAt: null },
+      orderBy: { attendanceDate: "desc" },
       select: { attendanceDate: true },
     });
     return row == null ? null : calendarDateFromDb(row.attendanceDate);

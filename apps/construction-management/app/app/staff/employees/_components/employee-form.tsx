@@ -107,7 +107,6 @@ type TextName =
   | "fatherName"
   | "dateOfBirth"
   | "employeeCode"
-  | "joiningDate"
   | "address"
   | "emergencyContact"
   | "aadhaar"
@@ -578,14 +577,6 @@ export function EmployeeForm({
             name="employeeCode"
             placeholder="E-001"
           />
-          <TextField
-            form={form}
-            id="employee-joining-date"
-            label="Joining date"
-            name="joiningDate"
-            type="date"
-            required
-          />
         </div>
       </FormSection>
 
@@ -659,7 +650,11 @@ export function EmployeeForm({
         </div>
       </FormSection>
 
-      <ExperienceSection form={form} readOnly={readOnly} />
+      <ExperienceSection
+        form={form}
+        isInactive={mode.isInactive === true}
+        readOnly={readOnly}
+      />
 
       <FormSection title="Work">
         <div className="grid gap-4 sm:grid-cols-2">

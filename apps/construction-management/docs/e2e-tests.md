@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-150 tests, 38 tagged @pr, 10 also on a phone.
+151 tests, 38 tagged @pr, 10 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -89,6 +89,7 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should move the Labour and keep the history, when the Owner transfers them to another Project                             |                 | `labour-records.spec.ts`   |
 | should open the photo large, when the Owner clicks it on the Employee's page                                              |                 | `employee-records.spec.ts` |
 | should total the experience and keep it on Edit, when the Owner adds an Employee with previous companies                  |                 | `employee-records.spec.ts` |
+| should stop the experience on the leaving date, when the Owner deactivates an Employee                                    |                 | `employee-records.spec.ts` |
 | should add every row, when the Owner imports Labours from the filled-in sample sheet                                      |                 | `labour-records.spec.ts`   |
 | should leave an inactive Labour off the attendance sheet, when the Owner deactivates them                                 |                 | `labour-records.spec.ts`   |
 | should owe the Vendor heads × rate, when the Owner adds a Vendor with a rate card and records a day                       |                 | `vendors.spec.ts`          |
