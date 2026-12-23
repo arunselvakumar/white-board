@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { logError } from "@repo/logging";
+
 import {
   addCalendarDays,
   classesOn,
@@ -1201,7 +1203,12 @@ export class ClassWorkHandlers {
         throw attachmentNotFound();
       try {
         await this.staffBatch(member, item.batchId);
-      } catch {
+      } catch (error) {
+        if (
+          !(error instanceof DomainError) &&
+          !(error instanceof BatchNotFoundError)
+        )
+          logError("A Batch could not be read for an attachment", error);
         throw attachmentNotFound();
       }
     } else {

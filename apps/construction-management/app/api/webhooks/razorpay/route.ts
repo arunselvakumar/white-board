@@ -1,3 +1,4 @@
+import { currentLogLine, logWarning } from "@repo/logging";
 import { StatusCodes } from "http-status-codes";
 
 import { jsonError } from "@/app/api/_lib/json-error";
@@ -29,6 +30,12 @@ export async function POST(request: Request): Promise<Response> {
         "WEBHOOK_SIGNATURE_INVALID",
         "The webhook signature does not match.",
       );
+    currentLogLine()?.setId("webhookResult", outcome.result);
+    // Money may have moved for something we cannot settle: someone must look.
+    if (outcome.result === "not_found" || outcome.result === "amount_mismatch")
+      logWarning("A Razorpay payment did not match an order", undefined, {
+        webhookResult: outcome.result,
+      });
     const body: ReceiveConstructionOrganizationRazorpayWebhookResponseModel = {
       received: true,
       result: outcome.result,

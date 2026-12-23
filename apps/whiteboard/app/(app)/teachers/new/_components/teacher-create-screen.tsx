@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -37,7 +38,11 @@ export function TeacherCreateScreen() {
           teacherId,
           await encodeTeacherDocument(document.kind, document.file),
         );
-      } catch {
+      } catch (error) {
+        reportClientError(error, {
+          kind: "handled",
+          source: "teacher-document",
+        });
         failed.push(document);
       }
     }

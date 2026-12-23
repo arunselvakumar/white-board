@@ -1,3 +1,4 @@
+import { reportingFetch } from "@repo/logging/browser";
 import {
   emailOTPClient,
   organizationClient,
@@ -19,6 +20,7 @@ const impersonationClient = () =>
 function createClient(origin: string) {
   return createAuthClient({
     baseURL: `${origin}${AUTH_BASE_PATH}`,
+    fetchOptions: { customFetchImpl: reportingFetch },
     plugins: [
       phoneNumberClient(),
       emailOTPClient(),

@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { assertEditableDay, canEditDay } from "../domain/attendance";
 import {
   applyClassroomItems,
@@ -212,11 +214,10 @@ export class DailyReportHandlers {
             date,
           });
         } catch (error) {
-          console.error(
-            "Daily Report email failed",
-            { childId: family.childId, date },
-            error,
-          );
+          logError("Daily Report email failed", error, {
+            childId: family.childId,
+            date,
+          });
         }
       }),
     );

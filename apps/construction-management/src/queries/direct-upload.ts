@@ -1,3 +1,4 @@
+import { reportClientError, reportingFetch } from "@repo/logging/browser";
 import { uploadPresigned } from "@vercel/blob/client";
 
 import type { StartUploadResponse } from "@/app/api/_lib/attachments";
@@ -106,7 +107,9 @@ function sendThroughApp(
     };
     xhr.onerror = () => {
       settle();
-      reject(uploadFailed());
+      const error = uploadFailed();
+      reportClientError(error, { kind: "handled", source: "upload" });
+      reject(error);
     };
     xhr.onabort = () => {
       settle();
@@ -142,7 +145,7 @@ async function sendThumbnail(
   const thumbnail = await makeThumbnail(file);
   if (thumbnail == null || signal?.aborted === true) return;
   try {
-    await fetch(url, {
+    await reportingFetch(url, {
       method: "POST",
       headers: { "content-type": "image/webp" },
       body: thumbnail,
@@ -186,8 +189,9 @@ export async function directUpload<T>(input: {
           onProgress?.(Math.round(percentage));
         },
       });
-    } catch {
+    } catch (error) {
       if (signal?.aborted === true) throw cancelled();
+      reportClientError(error, { kind: "handled", source: "upload" });
       throw uploadFailed();
     }
   } else {

@@ -1,3 +1,5 @@
+import { reportClientError } from "@repo/logging/browser";
+
 export type DeviceLocation = {
   latitude: number;
   longitude: number;
@@ -13,6 +15,11 @@ export class LocationError extends Error {
     super(message);
     this.name = "LocationError";
   }
+
+  /** Turned off by the person, so not reported to our logs. */
+  get expected(): boolean {
+    return this.reason === "denied" || this.reason === "unsupported";
+  }
 }
 
 /**
@@ -22,8 +29,12 @@ export class LocationError extends Error {
  */
 export function getDeviceLocation(timeoutMs = 15_000): Promise<DeviceLocation> {
   return new Promise((resolve, reject) => {
+    const fail = (error: LocationError) => {
+      reportClientError(error, { kind: "handled", source: "location" });
+      reject(error);
+    };
     if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      reject(
+      fail(
         new LocationError(
           "unsupported",
           "This browser cannot share your location. Open the app in Chrome or Safari on your phone.",
@@ -43,21 +54,21 @@ export function getDeviceLocation(timeoutMs = 15_000): Promise<DeviceLocation> {
       },
       (error) => {
         if (error.code === error.PERMISSION_DENIED)
-          reject(
+          fail(
             new LocationError(
               "denied",
               "Location permission is off. Allow location for this site in your browser settings, then try again.",
             ),
           );
         else if (error.code === error.TIMEOUT)
-          reject(
+          fail(
             new LocationError(
               "timeout",
               "Your location took too long to find. Step outside or near a window and try again.",
             ),
           );
         else
-          reject(
+          fail(
             new LocationError(
               "unavailable",
               "Your phone could not find its location. Turn on location (GPS) and try again.",

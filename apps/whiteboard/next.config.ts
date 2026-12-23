@@ -8,6 +8,7 @@ const nextConfig: NextConfig = {
     "@repo/whiteboard-db",
     "@repo/auth",
     "@repo/email-templates",
+    "@repo/logging",
   ],
   serverExternalPackages: ["@prisma/client"],
   outputFileTracingRoot: fileURLToPath(new URL("../..", import.meta.url)),

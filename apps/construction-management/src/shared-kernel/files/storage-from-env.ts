@@ -1,3 +1,4 @@
+import { trackCall } from "@repo/logging";
 import path from "node:path";
 
 import { LocalFileStorage } from "./local-file-storage";
@@ -47,11 +48,13 @@ function shared(): ObjectStorage {
  */
 export function objectStorage(): ObjectStorage {
   return {
-    put: (key, bytes, contentType) => shared().put(key, bytes, contentType),
-    get: (key) => shared().get(key),
-    head: (key) => shared().head(key),
-    delete: (key) => shared().delete(key),
-    list: (prefix, options) => shared().list(prefix, options),
+    put: (key, bytes, contentType) =>
+      trackCall("storage", () => shared().put(key, bytes, contentType)),
+    get: (key) => trackCall("storage", () => shared().get(key)),
+    head: (key) => trackCall("storage", () => shared().head(key)),
+    delete: (key) => trackCall("storage", () => shared().delete(key)),
+    list: (prefix, options) =>
+      trackCall("storage", () => shared().list(prefix, options)),
     get directUploads() {
       return shared().directUploads;
     },

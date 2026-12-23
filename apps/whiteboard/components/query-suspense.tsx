@@ -1,6 +1,7 @@
 "use client";
 
 import { WarningCircleIcon } from "@phosphor-icons/react/ssr";
+import { reportClientError } from "@repo/logging/browser";
 import { EmptyState } from "@repo/ui/components/empty-state";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
@@ -89,6 +90,10 @@ class QueryErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: Error): QueryErrorBoundaryState {
     return { error };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, { kind: "render", source: "page" });
   }
 
   override componentDidUpdate(previous: QueryErrorBoundaryProps) {

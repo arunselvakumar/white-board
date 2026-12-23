@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { assertCan, can, type MemberAccess } from "@/src/shared-kernel/access";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 import {
@@ -1129,7 +1131,7 @@ export class SalaryRunHandlers {
         await this.payslipBytes(workspaceId, slip, by);
       } catch (error) {
         // The first download stores it instead.
-        console.error("Payslip could not be stored", slip.id, error);
+        logError("Payslip could not be stored", error, { slipId: slip.id });
       }
     }
   }
@@ -1206,11 +1208,9 @@ export class SalaryRunHandlers {
         calculated += result.calculated;
       } catch (error) {
         // One Company's failure must not stop the others; the next run retries.
-        console.error(
-          "Automatic salary calculation failed for a Company",
-          company.workspaceId,
-          error,
-        );
+        logError("Automatic salary calculation failed for a Company", error, {
+          workspaceId: company.workspaceId,
+        });
       }
     }
     return { companies: companies.length, calculated };

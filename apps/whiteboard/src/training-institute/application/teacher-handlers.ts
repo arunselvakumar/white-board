@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { DomainError } from "../domain/errors";
 import { Teacher } from "../domain/teacher";
 import type { TeacherRepository } from "../domain/teacher-repository";
@@ -348,11 +350,7 @@ export class TeacherHandlers {
       });
       teacher.markInvited(invitationId, new Date());
     } catch (error) {
-      console.error(
-        "Teacher invitation failed",
-        { teacherId: teacher.id },
-        error,
-      );
+      logError("Teacher invitation failed", error, { teacherId: teacher.id });
       teacher.markInvitationFailed(new Date());
     }
     await this.teachers.save(teacher);

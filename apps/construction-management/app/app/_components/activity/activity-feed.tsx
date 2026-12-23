@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import {
   QueryErrorResetBoundary,
   type InfiniteData,
@@ -281,6 +282,10 @@ class FeedErrorBoundary extends Component<BoundaryProps, { failed: boolean }> {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, { kind: "render", source: "activity-feed" });
   }
 
   override render() {

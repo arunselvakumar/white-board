@@ -1,3 +1,4 @@
+import { reportingFetch } from "@repo/logging/browser";
 import {
   emailOTPClient,
   organizationClient,
@@ -10,6 +11,7 @@ import { AUTH_BASE_PATH } from "../urls";
 function createClient(origin: string) {
   return createAuthClient({
     baseURL: `${origin}${AUTH_BASE_PATH}`,
+    fetchOptions: { customFetchImpl: reportingFetch },
     plugins: [usernameClient(), emailOTPClient(), organizationClient()],
   });
 }

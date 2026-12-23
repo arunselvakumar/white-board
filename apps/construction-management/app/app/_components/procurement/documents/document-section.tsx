@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { Component, Suspense, type ReactNode } from "react";
 import { Button } from "@repo/ui/components/button";
@@ -60,6 +61,10 @@ class SectionErrorBoundary extends Component<
 
   static getDerivedStateFromError(error: Error) {
     return { error };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, { kind: "render", source: "document-section" });
   }
 
   override render() {

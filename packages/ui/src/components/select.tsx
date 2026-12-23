@@ -322,11 +322,14 @@ function SelectContent({
             aria-label={listLabel}
             className="group/select-list relative grid min-h-0 flex-1 gap-px overflow-y-auto overscroll-contain"
           >
+            {/* No height until it is on a row. In a list opened before its items
+                load it would overflow, and Base UI would show a "more below"
+                arrow that then stays on top of the first item. */}
             <span
               ref={pillRef}
               aria-hidden
               data-slot="select-pill"
-              className="bg-accent pointer-events-none absolute inset-x-0 top-0 h-(--select-row) rounded-[6px] opacity-0 transition-[transform,opacity] duration-[220ms,150ms] ease-[var(--ease-glide),ease] motion-reduce:duration-[0ms,150ms]"
+              className="bg-accent pointer-events-none absolute inset-x-0 top-0 rounded-[6px] opacity-0 transition-[transform,opacity] duration-[220ms,150ms] ease-[var(--ease-glide),ease] motion-reduce:duration-[0ms,150ms]"
             />
             {children}
           </SelectPrimitive.List>

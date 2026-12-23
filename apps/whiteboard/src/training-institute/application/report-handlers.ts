@@ -3,6 +3,8 @@
 // R11 or R18 to linked parents. Opening, printing, downloading or emailing a
 // report never changes a record; only settings and R18 remarks are written.
 
+import { logError } from "@repo/logging";
+
 import { DomainError } from "../domain/errors";
 import {
   canDownload,
@@ -520,7 +522,8 @@ export class ReportHandlers {
             },
           });
           result.sent.push({ studentName: student.name, email });
-        } catch {
+        } catch (error) {
+          logError("Report email failed", error, { studentId: student.id });
           result.notSent.push({
             studentName: student.name,
             reason: `not sent: ${email} failed`,

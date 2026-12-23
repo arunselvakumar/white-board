@@ -1,6 +1,7 @@
 "use server";
 
 import { WorkspaceAccessError, getAuth, workspaces } from "@repo/auth/server";
+import { logError } from "@repo/logging";
 import { z } from "zod";
 
 import { AVAILABLE_INSTITUTION_TYPE_VALUES } from "@/lib/institution-type";
@@ -56,7 +57,9 @@ export async function createWorkspace(
           academicYearStartMonth: parsed.data.academicYearStartMonth,
         });
       } catch (error) {
-        console.error("Preschool setup failed", error);
+        logError("Preschool setup failed", error, {
+          workspaceId: workspace.id,
+        });
         return { ok: false, message: PRESCHOOL_SETUP_FAILED };
       }
     }
@@ -65,7 +68,7 @@ export async function createWorkspace(
     if (error instanceof WorkspaceAccessError) {
       return { ok: false, message: error.message };
     }
-    console.error("Workspace Creation failed", error);
+    logError("Workspace Creation failed", error);
     return {
       ok: false,
       message: "Could not create your workspace. Please try again.",

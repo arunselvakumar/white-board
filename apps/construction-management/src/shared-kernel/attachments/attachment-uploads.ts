@@ -1,3 +1,5 @@
+import { logError, logWarning } from "@repo/logging";
+
 import { DomainError, conflict, notFound } from "../domain-error";
 import { cleanFileName } from "../files/file-name";
 import { fileTooLarge, sniffImageType } from "../files/image-file";
@@ -158,7 +160,7 @@ export class AttachmentUploads {
       try {
         await this.storage.delete(key);
       } catch (error) {
-        console.error(`Could not delete ${key} from storage`, error);
+        logError("Could not delete a stored file", error, { key });
       }
     }
   }
@@ -328,7 +330,12 @@ export class AttachmentUploads {
     key: string,
     recorded: () => Promise<RecordedUpload<T>>,
   ): Promise<void> {
-    const found = await recorded().catch(() => "unknown" as const);
+    const found = await recorded().catch((error: unknown) => {
+      logWarning("Could not check whether an upload is recorded", error, {
+        key,
+      });
+      return "unknown" as const;
+    });
     if (found == null) await this.discardWithThumbnail(key);
   }
 

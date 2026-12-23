@@ -2,6 +2,7 @@ import {
   constructionAuthRouteHandlers,
   getCompanyAuthFromHeaders,
 } from "@repo/auth/construction/server";
+import { logError } from "@repo/logging";
 
 import { deletePushSubscriptionsOfSessions } from "@/src/composition/push-subscriptions";
 
@@ -21,7 +22,7 @@ export async function POST(request: Request): Promise<Response> {
     try {
       await deletePushSubscriptionsOfSessions([sessionId]);
     } catch (error) {
-      console.error("Sign-out could not delete push subscriptions", error);
+      logError("Sign-out could not delete push subscriptions", error);
     }
   return response;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import {
   QueryErrorResetBoundary,
   useSuspenseQuery,
@@ -148,6 +149,10 @@ class DemosErrorBoundary extends Component<
 
   static getDerivedStateFromError(): DemosErrorBoundaryState {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportClientError(error, { kind: "render", source: "upcoming-demos" });
   }
 
   override render() {

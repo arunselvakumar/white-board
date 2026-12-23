@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { MemberAccess } from "@/src/shared-kernel/access";
 import {
   AttachmentUploads,
@@ -410,7 +412,7 @@ export class TrackingDocumentFiles {
     try {
       await this.media.dispatch([event]);
     } catch (error) {
-      console.error("Could not update the Project Gallery", error);
+      logError("Could not update the Project Gallery", error);
     }
   }
 

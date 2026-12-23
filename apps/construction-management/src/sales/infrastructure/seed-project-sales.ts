@@ -1,4 +1,5 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import type {
   DomainEvent,
@@ -143,10 +144,10 @@ export class SeedProjectSalesListener implements DomainEventListener {
         now: event.occurredAt,
       });
     } catch (error) {
-      console.error(
-        `Seeding sales lists for a new Project failed (workspaceId ${event.workspaceId}, projectId ${event.projectId})`,
-        error,
-      );
+      logError("Seeding sales lists for a new Project failed", error, {
+        workspaceId: event.workspaceId,
+        projectId: event.projectId,
+      });
     }
   }
 }

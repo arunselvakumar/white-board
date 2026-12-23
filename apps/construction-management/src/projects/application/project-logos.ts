@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import { notFound } from "@/src/shared-kernel/domain-error";
 import {
@@ -65,7 +67,7 @@ export class ProjectLogos {
     try {
       await this.storage.delete(key);
     } catch (error) {
-      console.error(`Could not delete ${key} from storage`, error);
+      logError("Could not delete a stored file", error, { key });
     }
   }
 

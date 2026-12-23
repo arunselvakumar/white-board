@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import {
   ageRangeText,
   assertClassroomFor,
@@ -686,11 +688,9 @@ export class ChildHandlers {
     try {
       await this.deps.invoicer.onAdmitted(admission);
     } catch (error) {
-      console.error(
-        "Raising Invoices for an Admission failed",
-        { admissionId: admission.admissionId },
-        error,
-      );
+      logError("Raising Invoices for an Admission failed", error, {
+        admissionId: admission.admissionId,
+      });
     }
   }
 
@@ -707,7 +707,7 @@ export class ChildHandlers {
           email,
         });
       } catch (error) {
-        console.error("Parent invitation failed", { childId }, error);
+        logError("Parent invitation failed", error, { childId });
       }
     }
   }

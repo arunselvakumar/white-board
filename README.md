@@ -9,6 +9,7 @@ Turborepo monorepo for Whiteboard, managed with [Bun](https://bun.com).
 - `apps/construction-management` — Next.js Construction Management app (port 3002)
 - `packages/db/whiteboard` (`@repo/whiteboard-db`) — Whiteboard's Prisma schema, migrations, and client
 - `packages/db/construction` (`@repo/construction-db`) — Construction Management's Prisma schema, migrations, and client
+- `packages/logging` (`@repo/logging`) — canonical log lines for both apps, server and browser ([ADR-0057](./docs/adr/0057-canonical-log-lines.md))
 - `packages/ui` — shared [shadcn/ui](https://ui.shadcn.com) component library (Tailwind CSS v4)
 - `packages/eslint-config` — strict shared ESLint configs (type-aware)
 - `packages/typescript-config` — shared TypeScript configs

@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { QueueHandler } from "@/src/shared-kernel/queue";
 
 import type { ReportJob } from "../domain/report-job";
@@ -54,7 +56,7 @@ export async function expireOldReports(deps: {
       for (const key of [job.xlsxKey, job.pdfKey])
         if (key != null)
           await deps.storage.delete(key).catch((error: unknown) => {
-            console.error(`Report file ${key} could not be deleted`, error);
+            logError("Could not delete a stored file", error, { key });
           });
     }
     if (jobs.length < BATCH || changed === 0) break;

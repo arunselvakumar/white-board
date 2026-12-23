@@ -1,3 +1,5 @@
+import { currentLogLine, trackCall } from "@repo/logging";
+
 import type {
   ClassOccurrenceRecord,
   MeetingGateway,
@@ -30,21 +32,31 @@ export class RealtimeKitMeetingGateway implements MeetingGateway {
     }
   }
 
+  /** The status is logged: our own error says only that classes are down. */
+  private async call(path: string, init: RequestInit): Promise<Response> {
+    const response = await trackCall("realtimeKit", () =>
+      this.fetcher(
+        `https://api.cloudflare.com/client/v4/accounts/${this.config.accountId}/realtime/kit/${this.config.appId}${path}`,
+        init,
+      ),
+    );
+    if (!response.ok)
+      currentLogLine()?.set("realtimeKitStatusCode", response.status);
+    return response;
+  }
+
   private async post(
     path: string,
     body: Record<string, unknown>,
   ): Promise<Record<string, unknown>> {
-    const response = await this.fetcher(
-      `https://api.cloudflare.com/client/v4/accounts/${this.config.accountId}/realtime/kit/${this.config.appId}${path}`,
-      {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${this.config.apiToken}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify(body),
+    const response = await this.call(path, {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${this.config.apiToken}`,
+        "content-type": "application/json",
       },
-    );
+      body: JSON.stringify(body),
+    });
     const payload: unknown = await response.json();
     if (
       !response.ok ||
@@ -127,17 +139,14 @@ export class RealtimeKitMeetingGateway implements MeetingGateway {
   }
 
   async deactivateMeeting(meetingId: string): Promise<void> {
-    const response = await this.fetcher(
-      `https://api.cloudflare.com/client/v4/accounts/${this.config.accountId}/realtime/kit/${this.config.appId}/meetings/${meetingId}`,
-      {
-        method: "PATCH",
-        headers: {
-          authorization: `Bearer ${this.config.apiToken}`,
-          "content-type": "application/json",
-        },
-        body: JSON.stringify({ status: "INACTIVE" }),
+    const response = await this.call(`/meetings/${meetingId}`, {
+      method: "PATCH",
+      headers: {
+        authorization: `Bearer ${this.config.apiToken}`,
+        "content-type": "application/json",
       },
-    );
+      body: JSON.stringify({ status: "INACTIVE" }),
+    });
     const payload: unknown = await response.json();
     if (
       !response.ok ||

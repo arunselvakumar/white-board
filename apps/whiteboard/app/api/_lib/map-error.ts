@@ -1,3 +1,4 @@
+import { currentLogLine, logFailure } from "@repo/logging";
 import { StatusCodes } from "http-status-codes";
 import { z } from "zod";
 
@@ -138,6 +139,13 @@ export function mapError(error: unknown): Response {
     );
   }
   if (error instanceof z.ZodError) {
+    // Which fields and rules; Zod's messages can repeat what was typed.
+    currentLogLine()?.setText(
+      "validationErrors",
+      error.issues
+        .map((issue) => `${issue.path.join(".")} (${issue.code})`)
+        .join(", "),
+    );
     return jsonError(
       StatusCodes.BAD_REQUEST,
       "VALIDATION_ERROR",
@@ -171,6 +179,7 @@ export function mapError(error: unknown): Response {
       code === "CLASS_PROVIDER_UNAVAILABLE") &&
     error instanceof Error
   ) {
+    logFailure(error);
     return jsonError(StatusCodes.SERVICE_UNAVAILABLE, code, error.message);
   }
   if (code != null && NOT_FOUND_CODES.has(code) && error instanceof Error) {
@@ -183,7 +192,7 @@ export function mapError(error: unknown): Response {
     }
     return jsonError(StatusCodes.BAD_REQUEST, code, error.message, details);
   }
-  console.error(error);
+  logFailure(error);
   return jsonError(
     StatusCodes.INTERNAL_SERVER_ERROR,
     "INTERNAL_ERROR",
@@ -197,5 +206,6 @@ export function parseOrThrow<T>(
   if (!result.success) {
     throw result.error;
   }
+  currentLogLine()?.copyIds(result.data);
   return result.data;
 }

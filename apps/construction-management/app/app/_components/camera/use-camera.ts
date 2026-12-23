@@ -1,5 +1,6 @@
 "use client";
 
+import { reportClientError } from "@repo/logging/browser";
 import {
   useCallback,
   useEffect,
@@ -189,6 +190,8 @@ export function useCamera(): Camera {
             return media.getUserMedia({ video: true, audio: false });
           });
       } catch (error) {
+        if (cameraFailureOf(error) !== "denied")
+          reportClientError(error, { kind: "handled", source: "camera" });
         if (run === generation.current) {
           setCanSwitch(false);
           setStatus(cameraFailureOf(error));

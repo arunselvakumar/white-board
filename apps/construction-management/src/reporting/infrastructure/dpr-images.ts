@@ -2,6 +2,7 @@ import sharp from "sharp";
 
 import type { ReportStorage } from "../application/ports";
 import type { DprImageLoader, PrintableImage } from "./dpr-pdf";
+import { skipImage } from "./report-image-skipped";
 
 /** Longest side of a printed photo, in pixels: sharp enough for a 3-up grid. */
 const PHOTO_PIXELS = 720;
@@ -46,8 +47,8 @@ export async function printableImage(
       ),
       format: "jpeg",
     };
-  } catch {
-    return null;
+  } catch (error) {
+    return skipImage(error);
   }
 }
 

@@ -1,3 +1,5 @@
+import { reportRequestError } from "@repo/logging/browser";
+
 export type ErrorEnvelope = {
   code: string;
   message: string;
@@ -54,16 +56,23 @@ export async function apiJson<T>(
   }
 
   const transport = meta?.fetch ?? browserFetch(input);
-  const response = await transport(input, { ...init, headers });
-  if (!response.ok) {
-    throw new QueryHttpError(
-      response.status,
-      await readErrorEnvelope(response),
-    );
-  }
+  let response: Response | undefined;
+  try {
+    response = await transport(input, { ...init, headers });
+    if (!response.ok) {
+      throw new QueryHttpError(
+        response.status,
+        await readErrorEnvelope(response),
+      );
+    }
 
-  if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+    if (response.status === 204) return undefined as T;
+    return (await response.json()) as T;
+  } catch (error) {
+    // Only in the browser; on the server the route logged it (ADR-0057).
+    reportRequestError(error, { input, init, response });
+    throw error;
+  }
 }
 
 function browserFetch(input: RequestInfo | URL): QueryTransport {

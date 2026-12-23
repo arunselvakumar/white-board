@@ -17,6 +17,7 @@ import type {
   ReportTable,
 } from "../domain/report-document";
 import type { DprImageLoader } from "./dpr-pdf";
+import { skipImage } from "./report-image-skipped";
 
 const SIZES = {
   a4: { width: 841.89, height: 595.28 },
@@ -515,8 +516,8 @@ async function embedLogo(
     return image.format === "png"
       ? await pdf.embedPng(image.bytes)
       : await pdf.embedJpg(image.bytes);
-  } catch {
-    return null;
+  } catch (error) {
+    return skipImage(error);
   }
 }
 

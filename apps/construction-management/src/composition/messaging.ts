@@ -1,4 +1,5 @@
 import { prisma } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 import { after } from "next/server";
 
 import {
@@ -169,7 +170,7 @@ function kickPush(ids: readonly string[]): Promise<void> {
           handlers: [createPushQueueHandler()],
         }).drain({ budgetMs: PUSH_DRAIN_BUDGET_MS, ids });
       } catch (error) {
-        console.error("Push drain failed", error);
+        logError("Push drain failed", error);
       }
     });
   } catch {
@@ -204,7 +205,9 @@ const safeListener: DomainEventListener = {
     try {
       await createNotificationListeners().handle(event);
     } catch (error) {
-      console.error(`Notifications for ${event.type} failed`, error);
+      logError("Notifications for an event failed", error, {
+        eventType: event.type,
+      });
     }
   },
 };

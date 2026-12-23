@@ -1,3 +1,5 @@
+import { reportClientError } from "@repo/logging/browser";
+
 import { QueryHttpError } from "@/src/queries/http";
 
 /**
@@ -12,5 +14,7 @@ export function fieldForCode<Field extends string>(
     const field = fields[error.code] ?? null;
     return { field, message: error.message };
   }
+  // Not an answer from the API, so nothing else has logged it.
+  reportClientError(error, { kind: "handled", source: "form" });
   return { field: null, message: "Something went wrong. Please try again." };
 }

@@ -1,8 +1,13 @@
 import { betterAuth } from "better-auth";
 import { toNextJsHandler } from "better-auth/next-js";
 
+import { isAllowedAuthPath } from "../../allowed-paths";
 import { createEmailSender } from "../../email/sender";
-import { createConstructionAuthOptions } from "../config";
+import { withAuthLogging } from "../../logging";
+import {
+  constructionAuthPaths,
+  createConstructionAuthOptions,
+} from "../config";
 import { createSmsSender } from "../sms";
 
 function createConstructionAuth() {
@@ -32,4 +37,7 @@ if (process.env["NODE_ENV"] !== "production") {
 export type ConstructionAuth = typeof constructionAuth;
 
 /** Route handlers for `app/api/auth/[...all]/route.ts`. */
-export const constructionAuthRouteHandlers = toNextJsHandler(constructionAuth);
+export const constructionAuthRouteHandlers = withAuthLogging(
+  toNextJsHandler(constructionAuth),
+  (pathname) => isAllowedAuthPath(pathname, constructionAuthPaths()),
+);

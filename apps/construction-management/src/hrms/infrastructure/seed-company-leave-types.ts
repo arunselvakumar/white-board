@@ -1,4 +1,5 @@
 import { prisma, type PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import type {
   DomainEvent,
@@ -40,7 +41,9 @@ export class SeedCompanyLeaveTypesListener implements DomainEventListener {
         now: event.occurredAt,
       });
     } catch (error) {
-      console.error("Seeding leave types for a new Company failed", error);
+      logError("Seeding leave types for a new Company failed", error, {
+        workspaceId: event.workspaceId,
+      });
     }
   }
 }

@@ -1,3 +1,4 @@
+import { reportClientError } from "@repo/logging/browser";
 import type { FieldValues, Path, UseFormSetError } from "react-hook-form";
 
 import { QueryHttpError } from "@/src/queries/http";
@@ -12,6 +13,8 @@ export function applyHttpFormError<TFieldValues extends FieldValues>(
   fallback: string,
 ): void {
   if (!(error instanceof QueryHttpError)) {
+    // Not an answer from the API, so nothing else has logged it.
+    reportClientError(error, { kind: "handled", source: "form" });
     setError("root", { message: fallback });
     return;
   }

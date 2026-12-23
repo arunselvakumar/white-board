@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     "@repo/construction-db",
     "@repo/auth",
     "@repo/email-templates",
+    "@repo/logging",
   ],
   serverExternalPackages: ["@prisma/client"],
   // On Vercel, skip `next build`'s own type check: CI's `check-types` already

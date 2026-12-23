@@ -32,6 +32,7 @@
     "@repo/auth": "*",
     "@repo/construction-db": "*",
     "@repo/email-templates": "*",
+    "@repo/logging": "*",
     "@repo/ui": "*",
     "@tanstack/react-query": "^5.102.8",
     "@vercel/blob": "2.8.1",

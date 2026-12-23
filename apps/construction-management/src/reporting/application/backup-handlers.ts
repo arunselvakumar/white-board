@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { isCalendarDate } from "@/src/shared-kernel/calendar-date";
 import {
   conflict,
@@ -180,7 +182,7 @@ export class BackupHandlers {
     );
     for (const key of keys)
       await this.deps.storage.delete(key).catch((error: unknown) => {
-        console.error(`Backup file ${key} could not be deleted`, error);
+        logError("Could not delete a stored file", error, { key });
       });
   }
 

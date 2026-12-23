@@ -651,7 +651,8 @@ describe("Notifications HTTP (CM-904)", () => {
       ]),
     ).resolves.toBeUndefined();
     expect(logged).toHaveBeenCalledWith(
-      "Notifications for TaskAssigned failed",
+      "Notifications for an event failed",
+      { eventType: "TaskAssigned" },
       expect.any(Error),
     );
   });

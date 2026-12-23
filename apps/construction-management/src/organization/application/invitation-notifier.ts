@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type {
   DomainEvent,
   DomainEventListener,
@@ -63,6 +65,8 @@ export class InvitationNotifier implements DomainEventListener {
     const results = await Promise.allSettled(sends);
     for (const result of results)
       if (result.status === "rejected")
-        console.error("Invitation could not be sent", result.reason);
+        logError("Invitation could not be sent", result.reason, {
+          memberId: event.memberId,
+        });
   }
 }

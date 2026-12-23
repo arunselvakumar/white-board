@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import type { AuditEvent } from "@/src/shared-kernel/audit";
 import {
   addDays,
@@ -466,7 +468,7 @@ export class CheckInHandlers {
     try {
       await this.storage.delete(photoKey);
     } catch (error) {
-      console.error(`Could not delete ${photoKey} from storage`, error);
+      logError("Could not delete a stored file", error, { key: photoKey });
     }
   }
 

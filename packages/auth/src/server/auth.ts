@@ -1,8 +1,10 @@
 import { betterAuth } from "better-auth";
 import { toNextJsHandler } from "better-auth/next-js";
 
+import { isAllowedAuthPath } from "../allowed-paths";
 import { createAuthOptions } from "../config";
 import { createEmailSender } from "../email/sender";
+import { withAuthLogging } from "../logging";
 
 function createAuth() {
   return betterAuth(createAuthOptions(emailSender));
@@ -24,4 +26,7 @@ if (process.env["NODE_ENV"] !== "production") {
 export type Auth = typeof auth;
 
 /** Route handlers for `app/api/auth/[...all]/route.ts`. */
-export const authRouteHandlers = toNextJsHandler(auth);
+export const authRouteHandlers = withAuthLogging(
+  toNextJsHandler(auth),
+  isAllowedAuthPath,
+);

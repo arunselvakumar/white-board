@@ -1,3 +1,4 @@
+import { trackCall } from "@repo/logging";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 import type {
@@ -53,9 +54,8 @@ export class RazorpayGateway implements PaymentGateway {
     const auth = Buffer.from(`${this.keyId}:${this.keySecret}`).toString(
       "base64",
     );
-    const response = await this.fetchImpl(
-      "https://api.razorpay.com/v1/orders",
-      {
+    const response = await trackCall("razorpay", () =>
+      this.fetchImpl("https://api.razorpay.com/v1/orders", {
         method: "POST",
         headers: {
           authorization: `Basic ${auth}`,
@@ -67,7 +67,7 @@ export class RazorpayGateway implements PaymentGateway {
           receipt,
           notes,
         }),
-      },
+      }),
     );
     if (!response.ok)
       throw new Error(

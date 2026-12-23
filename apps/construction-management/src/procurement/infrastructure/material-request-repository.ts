@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@repo/construction-db";
+import { logError } from "@repo/logging";
 
 import { optionalText } from "@/src/shared-kernel/approval";
 import { recordAudit } from "@/src/shared-kernel/audit";
@@ -686,7 +687,7 @@ export async function removeFromGallery(
   try {
     await media.dispatch([event]);
   } catch (error) {
-    console.error("Could not update the Project Gallery", error);
+    logError("Could not update the Project Gallery", error);
   }
 }
 

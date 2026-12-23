@@ -1,3 +1,5 @@
+import { currentLogLine, logWarning } from "@repo/logging";
+
 import { DomainError, notFound } from "@/src/shared-kernel/domain-error";
 import { newId } from "@/src/shared-kernel/ids";
 import { PLAN_GRANTS, type PlanGrant } from "@/src/shared-kernel/plan";
@@ -301,7 +303,8 @@ export class SubscriptionHandlers {
     let event: WebhookEvent;
     try {
       event = JSON.parse(input.rawBody) as WebhookEvent;
-    } catch {
+    } catch (error) {
+      logWarning("A signed Razorpay webhook was not JSON", error);
       return { verified: true, result: "ignored" };
     }
     const payment = event.payload?.payment?.entity;
@@ -309,6 +312,10 @@ export class SubscriptionHandlers {
       text(payment?.order_id) ?? text(event.payload?.order?.entity?.id);
     const paymentId = text(payment?.id);
     if (gatewayOrderId == null) return { verified: true, result: "ignored" };
+    currentLogLine()
+      ?.setId("webhookEvent", text(event.event))
+      .setId("gatewayOrderId", gatewayOrderId)
+      .setId("gatewayPaymentId", paymentId);
     switch (event.event) {
       case "payment.captured":
       case "order.paid": {

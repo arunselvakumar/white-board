@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import { conflict, notFound } from "@/src/shared-kernel/domain-error";
 import { companyFileKey, type StoredObject } from "@/src/shared-kernel/files";
 import { newId as defaultNewId } from "@/src/shared-kernel/ids";
@@ -142,7 +144,9 @@ export function createReportExecutor(deps: {
     try {
       await deps.events.dispatch([event]);
     } catch (error) {
-      console.error(`ReportFinished for ${job.id} was not delivered`, error);
+      logError("ReportFinished was not delivered", error, {
+        reportJobId: job.id,
+      });
     }
   }
 
@@ -257,7 +261,7 @@ export function createReportExecutor(deps: {
             error: null,
           });
       } catch (error) {
-        console.error(`Report job ${id} failed`, error);
+        logError("Report job failed", error, { reportJobId: id });
         await discard();
         if (signal?.aborted !== true)
           await failJob(id, workspaceId, failureMessage(error));
@@ -304,7 +308,9 @@ export function inlineReportRunner(
           controller.abort();
           // The run keeps going in the background until its next check.
           run.catch((error: unknown) => {
-            console.error(`Report job ${job.id} failed after its limit`, error);
+            logError("Report job failed after its limit", error, {
+              reportJobId: job.id,
+            });
           });
           await executor.timeOut(job, limit);
         }

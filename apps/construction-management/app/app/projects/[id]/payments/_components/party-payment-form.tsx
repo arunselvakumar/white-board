@@ -391,10 +391,9 @@ function PaymentForm({
         allocations: allocationRows,
         confirmDuplicateReference: confirm,
       });
-      const { failed } = await uploads.uploadAll(payment.id, files);
-      if (failed.length > 0)
-        // The payment stands; its page lets the member add them again.
-        console.warn(`Files not uploaded: ${failed.join(", ")}`);
+      // A file that fails does not undo the payment; its page lets the
+      // member add it again.
+      await uploads.uploadAll(payment.id, files);
       router.push(paths.payment(payment.id));
     } catch (error) {
       if (

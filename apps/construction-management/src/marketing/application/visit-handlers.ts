@@ -1,3 +1,5 @@
+import { logError } from "@repo/logging";
+
 import {
   assertCan,
   can,
@@ -1297,7 +1299,7 @@ export class VisitHandlers {
       try {
         await this.deps.storage.delete(key);
       } catch (error) {
-        console.error(`Could not delete ${key} from storage`, error);
+        logError("Could not delete a stored file", error, { key });
       }
     }
   }
