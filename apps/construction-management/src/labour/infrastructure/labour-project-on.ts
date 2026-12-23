@@ -39,6 +39,34 @@ export async function onProjectOn(
 }
 
 /**
+ * The Projects one Employee was on at `date`, by the rule of `onProjectOn`:
+ * the latest history row on or before it that names a Project decides.
+ * Deleted Projects are not left out.
+ */
+export async function projectIdsOn(
+  db: Db,
+  workspaceId: string,
+  employeeId: string,
+  date: CalendarDate,
+): Promise<string[]> {
+  const rows = await db.constructionLabourEmployeeTransfer.findMany({
+    where: {
+      workspaceId,
+      employeeId,
+      transferDate: { lte: calendarDateToDb(date) },
+    },
+    orderBy: [{ transferDate: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+    select: { fromProjectId: true, toProjectId: true },
+  });
+  const on = new Set<string>();
+  for (const { fromProjectId, toProjectId } of rows) {
+    if (fromProjectId != null) on.delete(fromProjectId);
+    if (toProjectId != null) on.add(toProjectId);
+  }
+  return [...on];
+}
+
+/**
  * Whether the Employee was under no Project on `date` (ADR CM-0058), by the
  * company-wide sheet's rule (ADR CM-0057): joined by then, and on no live
  * Project. A deleted Project counts as none.
@@ -65,19 +93,10 @@ export async function onNoProjectOn(
     select: { id: true },
   });
   if (joined == null) return false;
-  const rows = await db.constructionLabourEmployeeTransfer.findMany({
-    where: { workspaceId, employeeId, transferDate: { lte: day } },
-    orderBy: [{ transferDate: "asc" }, { createdAt: "asc" }, { id: "asc" }],
-    select: { fromProjectId: true, toProjectId: true },
-  });
-  const on = new Set<string>();
-  for (const { fromProjectId, toProjectId } of rows) {
-    if (fromProjectId != null) on.delete(fromProjectId);
-    if (toProjectId != null) on.add(toProjectId);
-  }
-  if (on.size === 0) return true;
+  const on = await projectIdsOn(db, workspaceId, employeeId, date);
+  if (on.length === 0) return true;
   const live = await db.constructionProjectsProject.findFirst({
-    where: { workspaceId, id: { in: [...on] }, deletedAt: null },
+    where: { workspaceId, id: { in: on }, deletedAt: null },
     select: { id: true },
   });
   return live == null;

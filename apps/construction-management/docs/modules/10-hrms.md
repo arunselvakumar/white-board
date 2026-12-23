@@ -536,7 +536,7 @@ The legacy app shows one salary row per employee per month; a "run" groups them 
 
 ### 2. Daily check-in / check-out
 
-1. Employee opens app; Projects home shows "Not checked in / Check In" banner (`geo_fence_required` flag).
+1. Employee opens Attendance → My Attendance.
 2. Taps Check In. If GPS required: device location sent; server resolves `my-fences`.
    - No fence configured → "Office location is not configured".
    - Outside every fence → "Outside Fence", blocked.
@@ -798,7 +798,7 @@ M3 answered every open question below in [ADR CM-0012](../adr/CM-0012-hrms-produ
 12. Team Today states: checked in, checked out, not checked in, on leave, holiday, week off; an entry left open on an earlier day is flagged "Open from earlier".
 13. Permissions on `hrms.attendance`: read → today; create → own check-in, check-out, missed checkout and back-dated day; View All → Team Today; approve / reject → approvals; report → monthly summary; export → Excel. The summary and Excel show everyone with View All, otherwise only the member's own row.
 14. The monthly Excel (Summary and Days sheets) is a direct download built in the hrms context; there is no PDF version.
-15. The Projects home banner shows only to a member who may check in and has not checked in today on a working day; it links to My Attendance.
+15. HRMS check-in is on My Attendance only. The card on the Projects home was removed: the bar on every page is a Project's Check-In, not HRMS attendance ([ADR CM-0076](../adr/CM-0076-own-check-in-on-every-page.md)).
 16. Every change is audited with before/after and the reason; check-in and check-out both keep coordinates (6 decimals), accuracy and the matched fence.
 
 **Leave (CM-310 … CM-313)**

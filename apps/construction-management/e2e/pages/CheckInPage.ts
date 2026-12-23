@@ -34,8 +34,11 @@ export class CheckInPage extends ProjectPage {
     return this.page.getByRole("combobox", { name: "Entry" });
   }
 
+  /** In the capture screen: the shell's check-in bar has the same words. */
   public submitButton(action: "Check In" | "Check Out"): Locator {
-    return this.button(action);
+    return this.page
+      .getByRole("dialog")
+      .getByRole("button", { name: action, exact: true });
   }
 
   public get doneButton() {

@@ -33,6 +33,7 @@ import {
   defaultAction,
   personState,
   readDeviceFix,
+  stateAcrossPlaces,
   timesFromEntries,
   voidReason,
   type CheckInAction,
@@ -41,6 +42,7 @@ import {
   type DeviceFix,
   type EntryDecision,
   type LiveEntry,
+  type PlaceEntry,
   type SiteFence,
 } from "../domain/check-in";
 import { createdDayMark, timesDayMark } from "../domain/check-in-day";
@@ -172,6 +174,20 @@ export type CheckInStore = {
     projectId: string | null,
     date: CalendarDate,
   ): Promise<boolean>;
+  /** The live Employee a signed-in User is; null when they are none. */
+  employeeOfUser(workspaceId: string, userId: string): Promise<string | null>;
+  /** The Projects the Employee was on at `date`, deleted ones too. */
+  projectIdsOn(
+    workspaceId: string,
+    employeeId: string,
+    date: CalendarDate,
+  ): Promise<string[]>;
+  /** The person's last live entry since `since` at each place. */
+  lastByPlace(
+    workspaceId: string,
+    person: { kind: CheckInPersonKind; id: string },
+    since: Date,
+  ): Promise<PlaceEntry[]>;
   /** Active Employees on the Project on `date`, whatever their Role. */
   employeesOn(
     workspaceId: string,
@@ -291,6 +307,23 @@ export type CheckInDayReadModel = {
   checkOut: string | null;
   breakMinutes: number | null;
   note: string | null;
+};
+
+/** Where an entry is recorded; both null under no Project. */
+export type CheckInPlace = {
+  projectId: string | null;
+  projectName: string | null;
+};
+
+/** The signed-in Employee's own check-in (ADR CM-0076). */
+export type OwnCheckInReadModel = {
+  employeeId: string;
+  timeZone: string;
+  state: { status: "in" | "out" | "none"; since: Date | null };
+  /** Where they are checked in; null unless they are in. */
+  checkedInAt: CheckInPlace | null;
+  /** Where they may check in today, by name. */
+  places: CheckInPlace[];
 };
 
 /** What every read carries around it. */
@@ -1207,6 +1240,110 @@ export class CheckInHandlers {
       person: this.personModel(found.person, role, standing, now, today),
       entries: await this.entryModels(workspaceId, entries),
     };
+  }
+
+  /** The Employee the signed-in User is; null when they are none. */
+  employeeOfUser(workspaceId: string, userId: string): Promise<string | null> {
+    return this.store.employeeOfUser(workspaceId, userId);
+  }
+
+  /**
+   * An Employee's own check-in, over all their places (ADR CM-0076): where
+   * they stand, and where they may check in. Null when there is nothing for
+   * them to record: inactive, or not joined yet. A Check In that can no
+   * longer be closed (its Project was deleted, or they were taken off it)
+   * does not count, so it never keeps them from checking in.
+   */
+  async own(
+    workspaceId: string,
+    employeeId: string,
+  ): Promise<OwnCheckInReadModel | null> {
+    const now = this.clock();
+    const [timeZone, found] = await Promise.all([
+      this.store.timeZone(workspaceId),
+      this.store.employee(workspaceId, employeeId),
+    ]);
+    if (found?.employee.isActive !== true) return null;
+    const today = todayIn(timeZone, now);
+    const [onToday, last] = await Promise.all([
+      this.store.projectIdsOn(workspaceId, employeeId, today),
+      this.store.lastByPlace(
+        workspaceId,
+        { kind: "employee", id: employeeId },
+        new Date(now.getTime() - STANDING_WINDOW_MS),
+      ),
+    ]);
+    const projects = await this.projects.find(workspaceId, [
+      ...new Set([...onToday, ...last.flatMap((at) => at.projectId ?? [])]),
+    ]);
+    const place = (projectId: string | null): CheckInPlace => ({
+      projectId,
+      projectName:
+        projectId == null ? null : (projects.get(projectId)?.name ?? null),
+    });
+    const closable = await Promise.all(
+      last.map(
+        async ({ projectId, last: entry }) =>
+          projectId == null ||
+          (projects.has(projectId) &&
+            (await this.store.employeeIsAt(
+              workspaceId,
+              employeeId,
+              projectId,
+              entry.attendanceDate,
+            ))),
+      ),
+    );
+    const { state, projectId } = stateAcrossPlaces(
+      last.filter((_, index) => closable[index]),
+      now,
+      today,
+    );
+    const live = onToday.filter((id) => projects.has(id));
+    const places =
+      live.length > 0
+        ? live.map(place).sort((a, b) =>
+            (a.projectName ?? "").localeCompare(b.projectName ?? "", "en", {
+              sensitivity: "base",
+              numeric: true,
+            }),
+          )
+        : (await this.store.employeeIsAt(workspaceId, employeeId, null, today))
+          ? [place(null)]
+          : [];
+    if (places.length === 0 && state.status !== "in") return null;
+    return {
+      employeeId,
+      timeZone,
+      state: {
+        status: state.status,
+        since: state.status === "none" ? null : state.since,
+      },
+      checkedInAt: state.status === "in" ? place(projectId) : null,
+      places,
+    };
+  }
+
+  /**
+   * An Employee checks themselves in at one place at a time (ADR CM-0076):
+   * each place's day is paid, so a second one is refused until they check
+   * out of the first.
+   */
+  async assertNotInElsewhere(
+    workspaceId: string,
+    employeeId: string,
+    projectId: string | null,
+  ): Promise<void> {
+    const own = await this.own(workspaceId, employeeId);
+    if (own?.checkedInAt == null || own.checkedInAt.projectId === projectId)
+      return;
+    throw conflict(
+      "ALREADY_CHECKED_IN",
+      own.checkedInAt.projectName == null
+        ? "You are already checked in. Check out first."
+        : `You are already checked in at ${own.checkedInAt.projectName}. Check out there first.`,
+      { since: own.state.since?.toISOString() },
+    );
   }
 
   /**

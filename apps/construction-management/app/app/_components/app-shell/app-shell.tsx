@@ -41,6 +41,7 @@ import { APP_NAV_ICONS } from "./app-nav-icons";
 import { BrandMark } from "@/components/app-shell/brand-mark";
 import { MastersNavMenu } from "./masters-nav-menu";
 import { NAV_BUTTON_CLASS } from "./nav-button-class";
+import { CheckInBar } from "./check-in-bar";
 import { CompanyDeletionBanner } from "./company-deletion-banner";
 import { DepartmentMenu } from "./department-menu";
 import { DepartmentsNavMenu } from "./departments-nav-menu";
@@ -73,6 +74,8 @@ const MAIN_CLASS = `${PAGE_WATERMARK_HOST_CLASS} flex min-w-0 flex-1 flex-col ou
  * outside a Project: the main menu is then a page.
  * Every menu shows only what the viewer's Role opens (ADR CM-0059):
  * `menuAccess` is what the server read for this page.
+ * Every page has the viewer's own Check In or Check Out pinned above it
+ * (ADR CM-0076).
  */
 export function AppShell({
   children,
@@ -114,6 +117,7 @@ function ShellLayout({ children }: { children: ReactNode }) {
       <SidebarProvider className="bg-background flex-col">
         <SkipLink />
         <MenuTopBar pathname={pathname} />
+        <CheckInBar />
         <PlanBanner />
         <CompanyDeletionBanner />
         <main id="main-content" tabIndex={-1} className={MAIN_CLASS}>
@@ -202,6 +206,7 @@ function ShellLayout({ children }: { children: ReactNode }) {
             <NotificationBell />
           </div>
         </SidebarPhoneBar>
+        <CheckInBar />
         <PlanBanner />
         <CompanyDeletionBanner />
         {/* tabIndex -1: Skip to content can move focus here without adding a Tab stop. */}

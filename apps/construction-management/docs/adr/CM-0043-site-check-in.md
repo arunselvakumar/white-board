@@ -1,6 +1,6 @@
 # CM-0043 — Check-In on a Project: a photo log for Labours, Site Engineers and Vendors, and what it does to a Labour's day
 
-- Status: accepted (2026-11-14, the owner's answers to ten questions)
+- Status: accepted (2026-11-14, the owner's answers to ten questions); §8 and question 1 amended by [CM-0076](CM-0076-own-check-in-on-every-page.md): an Employee records themselves without Attendance Create
 - Date: 2026-11-14
 - PRD: [Attendance Check-In](../prd/attendance-check-in.md)
 - Amends: [CM-0011](CM-0011-attendance-check-in-out-and-working-hours.md) ("Times are typed by the supervisor. There is no biometric or geo check-in"; a day's break is one typed number), [CM-0020](CM-0020-project-sidebar-menu.md) §3 (Attendance folds out into Labour and Vendor), `CONTEXT.md` ("check-in" was an HRMS word only)

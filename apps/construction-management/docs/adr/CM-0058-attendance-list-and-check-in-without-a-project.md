@@ -1,6 +1,6 @@
 # CM-0058 — The attendance list: choose an Employee, take their attendance with a photo or by hand, on a Project or not
 
-- Status: accepted (2026-12-20, the owner asked for it with a picture of another product's list)
+- Status: accepted (2026-12-20, the owner asked for it with a picture of another product's list); §3 amended by [CM-0076](CM-0076-own-check-in-on-every-page.md): an Employee records themselves without Employees Read
 - Date: 2026-12-20
 - Amends: [CM-0057](CM-0057-every-employees-attendance-in-hrms.md) §1 (the page opens on the list; **Mark** is now **Mark many**) and its consequence that Check-In is only a Project's, [CM-0043](CM-0043-site-check-in.md) §1 (an entry named a Project)
 - Relates to: [CM-0011](CM-0011-attendance-check-in-out-and-working-hours.md) (times and overtime), [CM-0012](CM-0012-hrms-product-decisions.md) (Branches & Sites), [CM-0044](CM-0044-check-ins-in-the-activity-feeds-and-teams-rows-open-profiles.md) (check-in entries in Activity), [CM-0050](CM-0050-role-department.md) (Departments)

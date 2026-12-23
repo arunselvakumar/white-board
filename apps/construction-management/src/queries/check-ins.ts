@@ -13,6 +13,7 @@ import {
   type ConstructionLabourCheckInPersonResponseModel,
   type GetConstructionLabourCheckInEmployeeDayResponseModel,
   type GetConstructionLabourCheckInPersonResponseModel,
+  type GetConstructionLabourOwnCheckInResponseModel,
   type ListConstructionLabourCheckInEntriesResponseModel,
   type ListConstructionLabourCheckInPeopleResponseModel,
   type RecordConstructionLabourCheckInRequestModel,
@@ -22,12 +23,17 @@ import {
 
 import { apiJson, QueryHttpError } from "./http";
 import { LABOUR_ATTENDANCE_KEY } from "./labour-attendance";
+import { PROJECT_ACTIVITY_KEY } from "./projects";
 
 export { CHECK_IN_NAME_SEARCH_MAX, CHECK_INS_PATH };
 
 export type CheckInPeople = ListConstructionLabourCheckInPeopleResponseModel;
 export type CheckInPerson = ConstructionLabourCheckInPersonResponseModel;
 export type CheckInPersonView = GetConstructionLabourCheckInPersonResponseModel;
+/** The signed-in Employee's own check-in (ADR CM-0076). */
+export type OwnCheckIn = NonNullable<
+  GetConstructionLabourOwnCheckInResponseModel["checkIn"]
+>;
 /** An Employee's entries of one day, and what may be recorded next. */
 export type CheckInEmployeeDay =
   GetConstructionLabourCheckInEmployeeDayResponseModel;
@@ -41,6 +47,10 @@ export type VoidCheckInResult = VoidConstructionLabourCheckInResponseModel;
 
 /** Every Check-In query key starts here. */
 export const CHECK_INS_KEY = ["labour", "check-ins"] as const;
+
+export const OWN_CHECK_IN_PATH = `${CHECK_INS_PATH}/me`;
+
+const OWN_CHECK_IN_KEY = [...CHECK_INS_KEY, "me"] as const;
 
 /** Keys of one Project's Check-In reads (null: no Project), for invalidation. */
 const projectKeys = {
@@ -76,6 +86,23 @@ export function checkInPeopleQuery(projectId: string) {
     refetchOnWindowFocus: "always",
   });
 }
+
+/**
+ * The signed-in Employee's own check-in (ADR CM-0076), for the bar on every
+ * page. Read again on focus and every five minutes: somebody else may check
+ * them in or out, and a day ends while a page stays open.
+ */
+export const ownCheckInQuery = queryOptions({
+  queryKey: OWN_CHECK_IN_KEY,
+  queryFn: ({ meta }) =>
+    apiJson<GetConstructionLabourOwnCheckInResponseModel>(
+      OWN_CHECK_IN_PATH,
+      undefined,
+      meta,
+    ),
+  refetchInterval: 5 * 60_000,
+  refetchOnWindowFocus: true,
+});
 
 /** One person, their state and today's entries: the capture screen. */
 export function checkInPersonQuery(
@@ -177,8 +204,9 @@ export function voidCheckIn(input: {
 
 /**
  * After an entry or a void: the person, the lists and the log of the
- * Project, and Employee attendance, since an Employee's day follows their
- * entries (ADR CM-0043 §3): the Project's sheet and the company-wide ones.
+ * Project, its Activity, the viewer's own check-in (it may be theirs), and
+ * Employee attendance, since an Employee's day follows their entries (ADR
+ * CM-0043 §3): the Project's sheet and the company-wide ones.
  */
 function invalidateAfter(
   queryClient: QueryClient,
@@ -188,9 +216,14 @@ function invalidateAfter(
   const keys = [
     projectKeys.person(projectId, person.kind, person.id),
     projectKeys.employeeDay(projectId, person.id),
+    OWN_CHECK_IN_KEY,
     ...(projectId == null
       ? []
-      : [projectKeys.people(projectId), projectKeys.log(projectId)]),
+      : [
+          projectKeys.people(projectId),
+          projectKeys.log(projectId),
+          [...PROJECT_ACTIVITY_KEY, projectId],
+        ]),
     ...(person.kind === "employee" ? [LABOUR_ATTENDANCE_KEY] : []),
   ];
   return Promise.all(

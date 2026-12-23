@@ -86,6 +86,9 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should show the Check In with its photo and place on the Labour's and the Project's Activity, when a Labour is checked in |                 | `check-in.spec.ts`         |
 | should open the Labour's page, when the Owner clicks anywhere on their row on Teams                                       |                 | `check-in.spec.ts`         |
 | should show the Check In and the Project on a Vendor's and a Site Engineer's Activity tab, when they are checked in       |                 | `check-in.spec.ts`         |
+| should check an Employee in and out from the bar on any page, when their Role has no Attendance permission                | @mobile         | `own-check-in.spec.ts`     |
+| should ask which Project, when the Employee is on several                                                                 |                 | `own-check-in.spec.ts`     |
+| should stay at the top without covering the page, when the page scrolls                                                   |                 | `own-check-in.spec.ts`     |
 | should move the Labour and keep the history, when the Owner transfers them to another Project                             |                 | `labour-records.spec.ts`   |
 | should open the photo large, when the Owner clicks it on the Employee's page                                              |                 | `employee-records.spec.ts` |
 | should total the experience and keep it on Edit, when the Owner adds an Employee with previous companies                  |                 | `employee-records.spec.ts` |

@@ -51,6 +51,23 @@ export async function requireAccess(
 }
 
 /**
+ * `requireAccess` for what a member does for themselves, which no menu
+ * grants (their own check-in, ADR CM-0076). The caller has checked that the
+ * record is theirs. A write flag still needs a live plan: 402
+ * `PLAN_EXPIRED`.
+ */
+export async function requireSelfAccess(
+  session: CompanySession,
+  flag: Flag,
+): Promise<AccessSession | Response> {
+  if (isWriteFlag(flag)) {
+    const ended = await requirePlanActive(session);
+    if (ended != null) return ended;
+  }
+  return { ...session, access: await loadMemberAccess(prisma, session) };
+}
+
+/**
  * `requireAccess` for an action more than one flag allows, e.g. uploading
  * a file for a new drawing (`create`) or a new revision (`update`): 403
  * `PERMISSION_DENIED` unless the member holds at least one of `flags`.

@@ -40,7 +40,7 @@ export function RoleMenuPreview({
   return (
     <aside
       aria-labelledby={headingId}
-      className="bg-sidebar text-sidebar-foreground rounded-xl px-3 py-4 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto"
+      className="bg-sidebar text-sidebar-foreground rounded-xl px-3 py-4 xl:sticky xl:top-[calc(1.5rem+var(--page-top))] xl:max-h-[calc(100dvh-3rem-var(--page-top))] xl:overflow-y-auto"
     >
       <h3 id={headingId} className="px-2 font-semibold">
         What this Role sees

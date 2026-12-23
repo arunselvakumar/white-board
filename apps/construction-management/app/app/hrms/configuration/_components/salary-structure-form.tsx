@@ -698,7 +698,7 @@ function SalaryStructureForm({
           </div>
         )}
       </fieldset>
-      <div className="lg:sticky lg:top-6">
+      <div className="lg:sticky lg:top-[calc(1.5rem+var(--page-top))]">
         <SalarySample
           structure={preview.structure}
           problem={preview.problem}

@@ -13,6 +13,30 @@ html[data-impersonating] {
   --impersonation-bar: 2.25rem;
 }
 
+/*
+ * What else stays at the top while a page scrolls: the phone bar, then the
+ * viewer's own check-in (ADR CM-0076), 3.5rem with 0.75rem above it. A
+ * page's own sticky bar starts at `--page-top`, below all of them.
+ */
+:root {
+  --phone-bar: 0px;
+  --check-in-bar: 0px;
+  --shell-top: calc(var(--impersonation-bar) + var(--phone-bar));
+  --page-top: calc(var(--shell-top) + var(--check-in-bar));
+  /* A field reached with Tab is not left under the pinned bars. */
+  scroll-padding-top: var(--page-top);
+}
+
+@media (width < 48rem) {
+  :root:has([data-slot="sidebar-phone-bar"]) {
+    --phone-bar: 3.5rem;
+  }
+}
+
+:root:has([data-slot="check-in-bar"]) {
+  --check-in-bar: 4.25rem;
+}
+
 html[data-impersonating] body {
   padding-top: var(--impersonation-bar);
 }

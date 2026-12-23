@@ -45,7 +45,6 @@ import { EmptyState } from "@repo/ui/components/empty-state";
 import { cn } from "@repo/ui/lib/utils";
 
 import { PageHeader } from "@/app/app/_components/app-shell/page-header";
-import { CheckInBanner } from "@/app/app/projects/_components/hrms/check-in-banner";
 import { groupByClient } from "@/src/projects/domain/client-groups";
 import {
   PROJECT_COLORS,
@@ -347,7 +346,6 @@ export function ProjectsHome({
             canCreate && data.counts.all > 0 ? newProjectLink() : undefined
           }
         />
-        <CheckInBanner />
         <div className="@container">
           <div className="grid grid-cols-2 gap-3 sm:gap-4 @4xl:grid-cols-4">
             {STATS.map((stat) => (

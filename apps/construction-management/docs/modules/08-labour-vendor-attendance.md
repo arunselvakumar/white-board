@@ -12,6 +12,8 @@
 
 > **Since [ADR CM-0070](../adr/CM-0070-an-employee-may-hold-several-roles.md) (2026-12-22):** an Employee may hold several Roles: a main one, and others besides it. They have one wage and one attendance day whatever their Roles; attendance shows the main one.
 
+> **Since [ADR CM-0076](../adr/CM-0076-own-check-in-on-every-page.md) (2026-12-23):** every Employee who signs in has their own Check In or Check Out in a bar on every page, and needs no permission to record themselves.
+
 This module covers the workers on site who are not team members: **Labour** (individual daily- or monthly-wage workers employed directly and assigned to a project) and **Vendor labour** (headcount supplied by a labour-supply vendor, a gang or piece-rate contractor, paid per category per shift). It records who turned up each day, overtime, shifts, and paid leave, and turns that into wages owed. The payments themselves are recorded in module 07 (Labour payments, Vendor payments).
 
 It is separate from **HRMS attendance** (module 10), which is geo-fenced check-in/check-out for team members on the payroll. Labour are records, not app users; they never log in.

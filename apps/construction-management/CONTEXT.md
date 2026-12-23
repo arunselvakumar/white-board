@@ -315,6 +315,10 @@ _Avoid_: muster (for the daily entry)
 The screen under a Project's Attendance where the member holding the phone or tablet checks in an Employee or a Vendor of that Project: a photo from the camera, the server's time and the location (ADR CM-0043). Each **Check In** or **Check Out** is one **check-in entry** in the Project's **Check-In log**; a person may have several a day. An Employee's entries write their day's In, Out and break, and the first one marks them Present, whatever their Role (ADR CM-0055). A Vendor's entries are a log only. An Employee on no Project is checked in the same way from All Employees, under **No Project** (ADR CM-0058). Not HRMS check-in, which a member does for themselves on their own phone.
 _Avoid_: punch, kiosk, Attendance Mode, face attendance (nothing compares faces)
 
+**Your check-in**:
+The bar at the top of every page with the signed-in Employee's own Check In or Check Out (ADR CM-0076). It records a check-in entry like a Project's Check-In does, for themselves only, and needs no permission. It is not HRMS attendance.
+_Avoid_: banner, attendance reminder
+
 **Void** (a check-in entry):
 Striking out a wrong check-in entry with a reason. Entries are never edited or deleted; an Employee's day is worked out again from the entries left.
 _Avoid_: delete, cancel (for an entry)

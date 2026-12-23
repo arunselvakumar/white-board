@@ -5,6 +5,7 @@ import { EVERY_DAY, updateHrmsSettings } from "../api/hrms";
 import { unique } from "../api/session";
 import { companyTest } from "../helpers/companyTest";
 import { HrmsPage } from "../pages/HrmsPage";
+import { MyAttendancePage } from "../pages/MyAttendancePage";
 
 /** Chennai Central, where the test member "stands". */
 const CHENNAI = { latitude: 13.0827, longitude: 80.2707 };
@@ -48,13 +49,10 @@ companyTest.describe("HRMS calendar and dashboard", () => {
         geolocation: CHENNAI,
         permissions: ["geolocation"],
       });
-      await memberPage.goto("/app/hrms/attendance/my");
-      await memberPage
-        .getByRole("button", { name: "Check In", exact: true })
-        .click();
-      await expect(
-        memberPage.getByRole("button", { name: "Check Out", exact: true }),
-      ).toBeVisible();
+      const attendancePage = new MyAttendancePage(memberPage);
+      await attendancePage.goto();
+      await attendancePage.checkInButton.click();
+      await expect(attendancePage.checkOutButton).toBeVisible();
 
       const dashboard = new HrmsPage(page);
       await dashboard.goto();
