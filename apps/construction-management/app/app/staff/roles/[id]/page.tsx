@@ -19,7 +19,11 @@ export default async function EditRolePage({
   if (!actions.read) return <NoAccess what="Role Management" />;
   return (
     <QuerySuspense fallback={<RoleFormSkeleton />}>
-      <EditRoleScreen id={id} canUpdate={actions.update} />
+      <EditRoleScreen
+        id={id}
+        canUpdate={actions.update}
+        canSeeEmployees={actions.employees}
+      />
     </QuerySuspense>
   );
 }

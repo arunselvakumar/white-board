@@ -1,4 +1,6 @@
 import {
+  infiniteQueryOptions,
+  keepPreviousData,
   queryOptions,
   useMutation,
   useQueryClient,
@@ -80,6 +82,24 @@ export function employeesQuery(filter: EmployeeListFilter) {
     queryKey: [...EMPLOYEES_KEY, "list", params.toString()],
     queryFn: () =>
       apiJson<EmployeeList>(`${EMPLOYEES_API}?${params.toString()}`),
+  });
+}
+
+/** Everyone on a Role, main or not (ADR CM-0070), 25 at a time. */
+export function roleEmployeesQuery(roleId: string, search: string) {
+  const params = new URLSearchParams({ roleId, limit: "25" });
+  if (search.trim().length > 0) params.set("q", search.trim());
+  return infiniteQueryOptions({
+    queryKey: [...EMPLOYEES_KEY, "on-role", params.toString()],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => {
+      const page = new URLSearchParams(params);
+      if (pageParam != null) page.set("after", pageParam);
+      return apiJson<EmployeeList>(`${EMPLOYEES_API}?${page.toString()}`);
+    },
+    getNextPageParam: (last) => last.nextCursor,
+    // A search keeps the names on screen until its own arrive.
+    placeholderData: keepPreviousData,
   });
 }
 

@@ -8,6 +8,8 @@ export type RoleActions = {
   create: boolean;
   update: boolean;
   delete: boolean;
+  /** Read on Employees: a Role's count opens who is on it (ADR CM-0073). */
+  employees: boolean;
 };
 
 /** The Owner's, and every story's unless it says otherwise. */
@@ -16,4 +18,5 @@ export const ALL_ROLE_ACTIONS: RoleActions = {
   create: true,
   update: true,
   delete: true,
+  employees: true,
 };

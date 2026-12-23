@@ -15,6 +15,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -74,6 +75,7 @@ import {
   useRolesView,
 } from "./open-departments";
 import type { RoleActions } from "./role-actions";
+import { RoleEmployeesSheet } from "./role-employees-sheet";
 import { RolesListSkeleton } from "./roles-list-skeleton";
 
 export const ROLES_META =
@@ -105,18 +107,59 @@ function AddRoleLink() {
   );
 }
 
+/** How many are on a Role; a button that lists them when the viewer may read Employees. */
+function RoleEmployeeCount({
+  role,
+  onOpen,
+  className,
+}: {
+  role: Role;
+  /** Null when the viewer may not read Employees. */
+  onOpen: (() => void) | null;
+  className?: string;
+}) {
+  if (role.employeeCount === 0 || onOpen == null)
+    return (
+      <p
+        className={cn("text-muted-foreground text-sm tabular-nums", className)}
+      >
+        {role.employeeCount === 0
+          ? "No Employees"
+          : employeeCount(role.employeeCount)}
+      </p>
+    );
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-haspopup="dialog"
+      aria-label={`${employeeCount(role.employeeCount)} on ${role.name}`}
+      onClick={onOpen}
+      className={cn("shrink-0 tabular-nums", className)}
+    >
+      <Users aria-hidden="true" />
+      {employeeCount(role.employeeCount)}
+      <ChevronRight aria-hidden="true" className="text-muted-foreground" />
+    </Button>
+  );
+}
+
 function RoleRow({
   role,
   added,
   actions,
+  onShowEmployees,
   onDelete,
 }: {
   role: Role;
   /** Added just now: marked New. */
   added: boolean;
   actions: RoleActions;
+  onShowEmployees: () => void;
   onDelete: () => void;
 }) {
+  const openEmployees = actions.employees ? onShowEmployees : null;
   const router = useRouter();
   const blocked = deleteBlockedReason(role);
   const row = useRef<HTMLLIElement>(null);
@@ -146,13 +189,17 @@ function RoleRow({
           </p>
         ) : null}
         {/* On a phone the count sits under the name. */}
-        <p className="text-muted-foreground text-xs sm:hidden">
-          {employeeCount(role.employeeCount)}
-        </p>
+        <RoleEmployeeCount
+          role={role}
+          onOpen={openEmployees}
+          className="mt-1 sm:hidden"
+        />
       </div>
-      <p className="text-muted-foreground hidden w-40 shrink-0 text-right text-sm tabular-nums sm:block">
-        {employeeCount(role.employeeCount)}
-      </p>
+      <RoleEmployeeCount
+        role={role}
+        onOpen={openEmployees}
+        className="max-sm:hidden"
+      />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -216,6 +263,7 @@ function DepartmentSection({
   onOpenChange,
   addedRoleId,
   actions,
+  onShowEmployees,
   onDelete,
 }: {
   group: RoleGroup<Role>;
@@ -223,6 +271,7 @@ function DepartmentSection({
   onOpenChange: (open: boolean) => void;
   addedRoleId: string | null;
   actions: RoleActions;
+  onShowEmployees: (role: Role) => void;
   onDelete: (role: Role) => void;
 }) {
   const id = useId();
@@ -307,6 +356,9 @@ function DepartmentSection({
                   role={role}
                   added={role.id === addedRoleId}
                   actions={actions}
+                  onShowEmployees={() => {
+                    onShowEmployees(role);
+                  }}
                   onDelete={() => {
                     onDelete(role);
                   }}
@@ -344,6 +396,8 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
   useForgetSavedRoleOnLeave();
   const remove = useDeleteRole();
   const [query, setQuery] = useState("");
+  /** The Role whose Employees the panel lists. */
+  const [listed, setListed] = useState<Role | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Role | null>(null);
   const [deleteError, setDeleteError] = useState<string | undefined>();
 
@@ -458,6 +512,7 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
                     }}
                     addedRoleId={view.addedRoleId}
                     actions={actions}
+                    onShowEmployees={setListed}
                     onDelete={(role) => {
                       setDeleteError(undefined);
                       setPendingDelete(role);
@@ -469,6 +524,13 @@ function RolesListContent({ actions }: { actions: RoleActions }) {
           </div>
         )}
       </div>
+      <RoleEmployeesSheet
+        role={listed}
+        canUpdateRole={actions.update}
+        onClose={() => {
+          setListed(null);
+        }}
+      />
       <AlertDialog
         open={pendingDelete != null}
         onOpenChange={(open) => {

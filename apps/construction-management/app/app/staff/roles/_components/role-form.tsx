@@ -58,6 +58,7 @@ import type {
 
 import { RoleFormSkeleton } from "../[id]/_components/roles-skeletons";
 import { showSavedRole } from "./open-departments";
+import { RoleEmployeesSheet } from "./role-employees-sheet";
 
 const NAME_MAX = 100;
 
@@ -517,9 +518,12 @@ function AddRoleForm({
 export function EditRoleScreen({
   id,
   canUpdate,
+  canSeeEmployees,
 }: {
   id: string;
   canUpdate: boolean;
+  /** Read on Employees: the count opens who is on the Role (ADR CM-0073). */
+  canSeeEmployees: boolean;
 }) {
   const { data, refetch, isRefetching } = useSuspenseQuery(roleQuery(id));
   const update = useUpdateRole(id);
@@ -530,6 +534,22 @@ export function EditRoleScreen({
     defaultValues: valuesOf(data),
   });
   const [stale, setStale] = useState(false);
+  const [showEmployees, setShowEmployees] = useState(false);
+  const count = canSeeEmployees ? (
+    <Button
+      type="button"
+      variant="link"
+      className="h-auto p-0 text-[length:inherit] underline"
+      aria-haspopup="dialog"
+      onClick={() => {
+        setShowEmployees(true);
+      }}
+    >
+      {employeeCount(data.employeeCount)}
+    </Button>
+  ) : (
+    employeeCount(data.employeeCount)
+  );
 
   const reload = async () => {
     const fresh = await refetch();
@@ -545,11 +565,14 @@ export function EditRoleScreen({
       meta={
         <span className="inline-flex items-center gap-1.5">
           <Users aria-hidden="true" className="size-4" />
-          {data.employeeCount === 0
-            ? "No Employees are on this Role yet."
-            : canEdit
-              ? `Changes apply to the ${employeeCount(data.employeeCount)} on this Role.`
-              : `${employeeCount(data.employeeCount)} on this Role.`}
+          {data.employeeCount === 0 ? (
+            "No Employees are on this Role yet."
+          ) : (
+            <span>
+              {canEdit ? "Changes apply to the " : null}
+              {count} on this Role.
+            </span>
+          )}
         </span>
       }
     >
@@ -598,6 +621,12 @@ export function EditRoleScreen({
             </Alert>
           ) : null
         }
+      />
+      <RoleEmployeesSheet
+        role={showEmployees ? data : null}
+        onClose={() => {
+          setShowEmployees(false);
+        }}
       />
     </FormPage>
   );

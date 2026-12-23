@@ -98,6 +98,11 @@ export function employeePagePath(id: string): AppHref {
   return pageHref("/app/staff/employees/[id]", { id });
 }
 
+/** Employees with the Role filter set, main Role or not (ADR CM-0073). */
+export function employeesOnRolePath(roleId: string): AppHref {
+  return `${EMPLOYEES_PATH}?roleId=${encodeURIComponent(roleId)}`;
+}
+
 export function vendorPagePath(id: string): AppHref {
   return pageHref("/app/staff/vendors/[id]", { id });
 }

@@ -1,8 +1,10 @@
 import { expect } from "@playwright/test";
 
+import { createEmployee } from "../api/labour";
 import { createProject } from "../api/projects";
 import { unique } from "../api/session";
 import { rolesPageTest } from "../helpers/rolesPageTest";
+import { EmployeesPage } from "../pages/EmployeesPage";
 import { ProjectActivityPage } from "../pages/ProjectActivityPage";
 import { ProjectFormPage } from "../pages/ProjectFormPage";
 import { ProjectsPage } from "../pages/ProjectsPage";
@@ -432,6 +434,142 @@ rolesPageTest.describe("Role Management", () => {
       ).toBeVisible();
       await expect(new RoleFormPage(page).roleNameField).not.toBeEditable();
       await expect(rolesPage.button("Save")).toHaveCount(0);
+    },
+  );
+
+  rolesPageTest(
+    "should list everyone on a Role with their other Roles, when the Owner clicks its Employee count",
+    async ({ owner, page, rolesPage }) => {
+      const department = "Project and Execution";
+      const site = await createRole(owner.api, {}, unique("Site"), department);
+      const safety = await createRole(owner.api, {}, unique("Safety"));
+      const project = await createProject(owner.api);
+      const main = await createEmployee(owner.api, {
+        projectId: project.id,
+        name: unique("Priya Nair"),
+        role: site.name,
+      });
+      const besides = await createEmployee(owner.api, {
+        projectId: null,
+        name: unique("Imran Sheikh"),
+        role: safety.name,
+        otherRoles: [site.name],
+      });
+      await owner.api.post(
+        `/api/construction/labour/employees/${besides.id}/deactivate`,
+      );
+
+      await rolesPage.goto();
+      await rolesPage.departmentToggle(department).click();
+      const count = rolesPage.employeeCountButton(site.name);
+      await expect(count).toHaveText("2 Employees");
+      await count.click();
+      const panel = rolesPage.employeesPanel(site.name);
+      await expect(panel).toContainText(`${department} · 2 Employees`);
+      const people = panel.getByRole("listitem");
+      await expect(people).toHaveCount(2);
+      await expect(people.filter({ hasText: main.name })).toContainText(
+        project.name,
+      );
+      const second = people.filter({ hasText: besides.name });
+      await expect(second).toContainText("Inactive");
+      await expect(second).toContainText("No Project");
+      await expect(second).toContainText(`Main role: ${safety.name}`);
+
+      await panel.getByRole("searchbox").fill(main.name);
+      await expect(people).toHaveCount(1);
+      await panel.getByRole("searchbox").fill("nobody at all");
+      await expect(panel).toContainText("No one on this Role matches");
+      // The next search waits for its own answer before it says so again.
+      const answers: (() => void)[] = [];
+      const held = new Promise<void>((resolve) => {
+        answers.push(resolve);
+      });
+      await page.route(/\/labour\/employees\?.*q=/, async (route) => {
+        await held;
+        await route.continue();
+      });
+      await panel.getByRole("searchbox").fill(besides.name);
+      await expect(panel.getByText("Loading Employees")).toBeAttached();
+      await expect(panel).not.toContainText("No one on this Role matches");
+      for (const answer of answers) answer();
+      await expect(people).toHaveCount(1);
+      await page.unrouteAll({ behavior: "wait" });
+      await page.keyboard.press("Escape");
+      await expect(panel).toBeHidden();
+      await expect(count).toBeFocused();
+
+      // The same people on the Employees list, with the Role chosen there.
+      await count.click();
+      await panel.getByRole("link", { name: "Open in Employees" }).click();
+      const employees = new EmployeesPage(page);
+      await expect(employees.roleFilter).toContainText(site.name);
+      await expect(employees.row(main.name)).toBeVisible();
+      await expect(employees.row(besides.name)).toBeVisible();
+      await expect(employees.table.getByRole("row")).toHaveCount(3);
+
+      // And from the Role's own page, to one person's.
+      const form = new RoleFormPage(page, site.id);
+      await form.goto();
+      await page.getByRole("button", { name: "2 Employees" }).click();
+      await expect(panel.getByRole("link", { name: "Edit Role" })).toHaveCount(
+        0,
+      );
+      await people.filter({ hasText: main.name }).getByRole("link").click();
+      await expect(page).toHaveURL(`/app/staff/employees/${main.id}`);
+    },
+  );
+
+  rolesPageTest(
+    "should list the rest of a Role's Employees, when the Owner clicks Load more",
+    async ({ owner, page, rolesPage }) => {
+      const role = await createRole(owner.api, {}, unique("Mason"));
+      for (let index = 0; index < 26; index += 1)
+        await createEmployee(owner.api, { projectId: null, role: role.name });
+      await rolesPage.goto();
+      await rolesPage.departmentToggle("No department").click();
+      await rolesPage.employeeCountButton(role.name).click();
+      const panel = rolesPage.employeesPanel(role.name);
+      await expect(panel.getByRole("listitem")).toHaveCount(25);
+      await panel.getByRole("button", { name: "Load more" }).click();
+      await expect(panel.getByRole("listitem")).toHaveCount(26);
+      await expect(
+        panel.getByRole("button", { name: "Load more" }),
+      ).toHaveCount(0);
+
+      // The menu's Employees drops the Role, and starts from the first page.
+      await panel.getByRole("link", { name: "Open in Employees" }).click();
+      const employees = new EmployeesPage(page);
+      const rows = employees.table.getByRole("row");
+      await expect(rows).toHaveCount(26);
+      await employees.button("Next").click();
+      await expect(rows).toHaveCount(2);
+      await employees.link("Employees").click();
+      await expect(page).toHaveURL(employees.url);
+      await expect(employees.roleFilter).toContainText("All Roles");
+      await expect(rows).toHaveCount(26);
+      await expect(employees.button("Previous")).toBeDisabled();
+
+      // An id that is none is no filter.
+      await page.goto(`${employees.url}?roleId=${"-".repeat(36)}`);
+      await expect(employees.roleFilter).toContainText("All Roles");
+      await expect(rows).toHaveCount(26);
+    },
+  );
+
+  rolesPageTest(
+    "should show how many are on a Role but not who, when a member may not read Employees",
+    async ({ owner, newMember }) => {
+      const role = await createRole(owner.api, {}, unique("Mason"));
+      await createEmployee(owner.api, { projectId: null, role: role.name });
+      const member = await newMember({
+        grants: { "organization.roles": ["read"] },
+      });
+      const roles = new RolesPage(await member.page());
+      await roles.goto();
+      await roles.departmentToggle("No department").click();
+      await expect(roles.role(role.name)).toContainText("1 Employee");
+      await expect(roles.employeeCountButton(role.name)).toHaveCount(0);
     },
   );
 });
