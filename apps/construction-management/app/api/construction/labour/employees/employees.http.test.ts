@@ -13,7 +13,12 @@ import { newId } from "@/src/shared-kernel/ids";
 import { jsonRequest, memberWith, ownerWithCompany } from "@/test/companies";
 import { bytesOf, gifBytes, pngBytes } from "@/test/files";
 import { seededRoleId } from "@/test/employees";
-import { TEST_ORIGIN } from "@/test/sessions";
+import {
+  TEST_ORIGIN,
+  TEST_PASSWORD,
+  postAuth,
+  sessionCookie,
+} from "@/test/sessions";
 
 import { POST as activateLabour } from "./[id]/activate/route";
 import { POST as deactivateLabour } from "./[id]/deactivate/route";
@@ -86,6 +91,11 @@ type Employee = {
   updatedAt: string;
 };
 
+type WithPassword = Employee & {
+  passwordIgnored: "existing_account" | null;
+  emailTaken: boolean;
+};
+
 type Company = Awaited<ReturnType<typeof ownerWithCompany>>;
 
 function params(id: string) {
@@ -135,6 +145,15 @@ async function seedCategory(
 function freshMobile(): { typed: string; e164: string } {
   const digits = `9${String(Math.floor(Math.random() * 1e9)).padStart(9, "0")}`;
   return { typed: digits, e164: `+91${digits}` };
+}
+
+function signInWith(mobile: string, password: string) {
+  return postAuth("/sign-in/phone-number", { phoneNumber: mobile, password });
+}
+
+/** The Users with this mobile. */
+function usersWith(mobile: string) {
+  return prisma.identityUser.findMany({ where: { phoneNumber: mobile } });
 }
 
 /** The seeded Labour Role of each Company a test signs in to, by cookie. */
@@ -977,6 +996,267 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
         })
       ).deletedAt,
     ).not.toBeNull();
+  });
+
+  it("gives a new password to someone removed who never used theirs (ADR CM-0077)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const { typed, e164 } = freshMobile();
+    const employee = await created(
+      company.cookie,
+      labourBody(tower, {
+        mobile: typed,
+        signIn: { canSignIn: true, password: "october-pass-1" },
+      }),
+    );
+    const [account] = await usersWith(e164);
+
+    // Removed, then given a sign-in again on Edit.
+    const off = await json<Employee>(
+      await update(company.cookie, employee, {
+        mobile: typed,
+        signIn: { canSignIn: false },
+      }),
+    );
+    expect((await signInWith(e164, "october-pass-1")).status).toBe(
+      StatusCodes.OK,
+    );
+    const on = await update(company.cookie, off, {
+      name: "Karthik Raja",
+      mobile: typed,
+      signIn: { canSignIn: true, password: "december-pass-2" },
+    });
+    expect(on.status).toBe(StatusCodes.OK);
+    expect(await json<WithPassword>(on)).toMatchObject({
+      signIn: { status: "active" },
+      passwordIgnored: null,
+      emailTaken: false,
+    });
+    const users = await usersWith(e164);
+    expect(users).toEqual([
+      expect.objectContaining({
+        id: account?.id,
+        name: "Karthik Raja",
+        mustChangePassword: true,
+      }),
+    ]);
+    // The sessions of the old password ended with it.
+    expect(
+      await prisma.identitySession.count({ where: { userId: account?.id } }),
+    ).toBe(0);
+    expect((await signInWith(e164, "october-pass-1")).status).toBe(
+      StatusCodes.UNAUTHORIZED,
+    );
+    const signedIn = await signInWith(e164, "december-pass-2");
+    expect(signedIn.status).toBe(StatusCodes.OK);
+    expect(await json(signedIn)).toMatchObject({
+      user: { mustChangePassword: true },
+    });
+
+    // Deleted and added again as a new Employee, too.
+    const deleted = await deleteLabour(
+      jsonRequest(`${BASE}/${employee.id}/delete`, company.cookie, {}),
+      params(employee.id),
+    );
+    expect(deleted.status).toBe(StatusCodes.NO_CONTENT);
+    const again = await create(
+      company.cookie,
+      labourBody(tower, {
+        mobile: typed,
+        signIn: { canSignIn: true, password: "january-pass-3" },
+      }),
+    );
+    expect(await json(again)).toMatchObject({
+      passwordIgnored: null,
+      passwordSet: true,
+    });
+    expect((await signInWith(e164, "january-pass-3")).status).toBe(
+      StatusCodes.OK,
+    );
+  });
+
+  it("sets a password for a Joining Pending Employee whose old sign-in was left unused (ADR CM-0077)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const { typed, e164 } = freshMobile();
+    const email = `kavitha-${newId().slice(-8)}@site.test`;
+    const employee = await created(
+      company.cookie,
+      labourBody(tower, {
+        mobile: typed,
+        signIn: { canSignIn: true, password: "october-pass-1" },
+      }),
+    );
+    const off = await json<Employee>(
+      await update(company.cookie, employee, {
+        mobile: typed,
+        signIn: { canSignIn: false },
+      }),
+    );
+    const pending = await json<Employee>(
+      await update(company.cookie, off, {
+        mobile: typed,
+        email,
+        signIn: { canSignIn: true, method: "invite" },
+      }),
+    );
+    expect(pending.signIn?.status).toBe("joining_pending");
+
+    const set = await setPassword(
+      jsonRequest(`${BASE}/${employee.id}/password`, company.cookie, {
+        password: "december-pass-2",
+      }),
+      params(employee.id),
+    );
+    expect(await json<WithPassword>(set)).toMatchObject({
+      signIn: { status: "active", invitePath: null },
+      passwordIgnored: null,
+      emailTaken: false,
+    });
+    expect(await usersWith(e164)).toEqual([
+      expect.objectContaining({ email, emailVerified: false }),
+    ]);
+    expect((await signInWith(e164, "december-pass-2")).status).toBe(
+      StatusCodes.OK,
+    );
+  });
+
+  it("leaves alone a password they chose, and says so on Edit (ADR CM-0077)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const { typed, e164 } = freshMobile();
+    const employee = await created(
+      company.cookie,
+      labourBody(tower, {
+        mobile: typed,
+        signIn: { canSignIn: true, password: "october-pass-1" },
+      }),
+    );
+    const cookie = sessionCookie(await signInWith(e164, "october-pass-1"));
+    const changed = await postAuth(
+      "/change-password",
+      { currentPassword: "october-pass-1", newPassword: "my-own-pass-9" },
+      cookie,
+    );
+    expect(changed.status).toBe(StatusCodes.OK);
+    const off = await json<Employee>(
+      await update(company.cookie, employee, {
+        mobile: typed,
+        signIn: { canSignIn: false },
+      }),
+    );
+
+    const on = await update(company.cookie, off, {
+      mobile: typed,
+      signIn: { canSignIn: true, password: "december-pass-2" },
+    });
+    expect(on.status).toBe(StatusCodes.OK);
+    expect(await json<WithPassword>(on)).toMatchObject({
+      signIn: { status: "joining_pending" },
+      passwordIgnored: "existing_account",
+      emailTaken: false,
+    });
+    expect((await signInWith(e164, "december-pass-2")).status).toBe(
+      StatusCodes.UNAUTHORIZED,
+    );
+    expect((await signInWith(e164, "my-own-pass-9")).status).toBe(
+      StatusCodes.OK,
+    );
+  });
+
+  it("never takes over a sign-in that another Company made (ADR CM-0077)", async () => {
+    const first = await ownerWithCompany();
+    const second = await ownerWithCompany();
+    const { tower } = await fixtures(first);
+    const { tower: mall } = await fixtures(second);
+    const { typed, e164 } = freshMobile();
+    const employee = await created(
+      first.cookie,
+      labourBody(tower, {
+        mobile: typed,
+        signIn: { canSignIn: true, password: "first-company-1" },
+      }),
+    );
+    const elsewhere = labourBody(mall, {
+      mobile: typed,
+      signIn: { canSignIn: true, password: "second-company-2" },
+    });
+    // Neither while they work there, nor after that Company removed them.
+    expect(await json(await create(second.cookie, elsewhere))).toMatchObject({
+      signIn: { status: "joining_pending" },
+      passwordIgnored: "existing_account",
+      passwordSet: false,
+    });
+    await update(first.cookie, employee, {
+      mobile: typed,
+      signIn: { canSignIn: false },
+    });
+    const third = await ownerWithCompany();
+    const { tower: plaza } = await fixtures(third);
+    expect(
+      await json(
+        await create(third.cookie, { ...elsewhere, projectIds: [plaza] }),
+      ),
+    ).toMatchObject({ passwordIgnored: "existing_account" });
+    expect((await signInWith(e164, "second-company-2")).status).toBe(
+      StatusCodes.UNAUTHORIZED,
+    );
+    expect((await signInWith(e164, "first-company-1")).status).toBe(
+      StatusCodes.OK,
+    );
+  });
+
+  it("signs in with the mobile alone when someone else has the email (ADR CM-0077)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    // Someone who signed up by themselves and has a Company of their own.
+    const other = await ownerWithCompany();
+    const { email } = other;
+    const { typed, e164 } = freshMobile();
+    const employee = await created(
+      company.cookie,
+      labourBody(tower, { mobile: typed, email }),
+    );
+
+    const on = await update(company.cookie, employee, {
+      mobile: typed,
+      email,
+      signIn: { canSignIn: true, password: "december-pass-2" },
+    });
+    expect(await json<WithPassword>(on)).toMatchObject({
+      signIn: { status: "active" },
+      passwordIgnored: null,
+      emailTaken: true,
+    });
+    const signedIn = await signInWith(e164, "december-pass-2");
+    expect(signedIn.status).toBe(StatusCodes.OK);
+    expect(await json(signedIn)).toMatchObject({
+      user: { mustChangePassword: true },
+    });
+    // The other person's User is as it was.
+    expect((await usersWith(e164)).map((user) => user.id)).not.toContain(
+      other.userId,
+    );
+    expect(
+      (await postAuth("/sign-in/email", { email, password: TEST_PASSWORD }))
+        .status,
+    ).toBe(StatusCodes.OK);
+
+    // Without a mobile there is nothing of their own to sign in with.
+    const another = await ownerWithCompany();
+    const byEmail = await create(
+      company.cookie,
+      labourBody(tower, {
+        email: another.email,
+        signIn: { canSignIn: true, password: "december-pass-2" },
+      }),
+    );
+    expect(await json(byEmail)).toMatchObject({
+      signIn: { status: "joining_pending" },
+      passwordIgnored: "existing_account",
+      emailTaken: false,
+      passwordSet: false,
+    });
   });
 
   it("signs in with an email alone, set a password or invited, with a Member Type (ADR CM-0062 §2)", async () => {

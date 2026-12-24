@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   SIGN_IN_METHODS,
   type EmployeeCreated,
+  type EmployeeWithPassword,
   type EmployeeWithSignIn,
 } from "@/src/composition/employee-sign-ins";
 import type { EmployeeReadModel } from "@/src/labour/application/employee-ports";
@@ -485,29 +486,48 @@ export const SetConstructionLabourEmployeePasswordRequestModel = z.object({
   password: z.string().min(PASSWORD_MIN).max(PASSWORD_MAX),
 });
 
-export const ConstructionLabourEmployeeCreatedResponseModel =
+/** The Employee, and what became of a password given with the request. */
+export const ConstructionLabourEmployeePasswordResponseModel =
   ConstructionLabourEmployeeResponseModel.extend({
     passwordIgnored: z
       .enum(["existing_account"])
       .nullable()
       .describe(
-        "`existing_account`: someone already signs in with this mobile, so the password was not set and they got a Join Request instead",
+        "`existing_account`: someone already signs in with this mobile, or with this email when there is no mobile, so the password was not set and they got a Join Request instead (ADR CM-0077).",
       ),
+    emailTaken: z
+      .boolean()
+      .describe(
+        "The password was set, but someone else signs in with this email, so they sign in with their mobile alone (ADR CM-0077).",
+      ),
+  });
+
+export const ConstructionLabourEmployeeCreatedResponseModel =
+  ConstructionLabourEmployeePasswordResponseModel.extend({
     passwordSet: z.boolean(),
   });
 
-export const ConstructionLabourEmployeePasswordResponseModel =
-  ConstructionLabourEmployeeResponseModel.extend({
-    passwordIgnored: z.enum(["existing_account"]).nullable(),
-  });
+export type ConstructionLabourEmployeePasswordResponseModel = z.infer<
+  typeof ConstructionLabourEmployeePasswordResponseModel
+>;
+
+export function toEmployeePasswordResponse(
+  item: EmployeeWithPassword,
+  access: MemberAccess,
+) {
+  return {
+    ...toEmployeeResponse(item, access),
+    passwordIgnored: item.passwordIgnored,
+    emailTaken: item.emailTaken,
+  };
+}
 
 export function toEmployeeCreatedResponse(
   item: EmployeeCreated,
   access: MemberAccess,
 ) {
   return {
-    ...toEmployeeResponse(item, access),
-    passwordIgnored: item.passwordIgnored,
+    ...toEmployeePasswordResponse(item, access),
     passwordSet: item.passwordSet,
   };
 }

@@ -8,6 +8,7 @@ import {
 
 import type { ConstructionLabourPartyDocumentResponseModel } from "@/app/api/construction/labour/_party-files/party-file-models";
 import type {
+  ConstructionLabourEmployeePasswordResponseModel,
   ConstructionLabourEmployeeResponseModel,
   CreateConstructionLabourEmployeeRequestModel,
   ImportConstructionLabourEmployeesResponseModel,
@@ -28,13 +29,15 @@ export type EmployeeTransfer =
 export type EmployeeImportPreview =
   ImportConstructionLabourEmployeesResponseModel;
 export type EmployeeDocument = ConstructionLabourPartyDocumentResponseModel;
+/** Edit's and Set password's answer: what became of the password. */
+export type EmployeeWithPassword =
+  ConstructionLabourEmployeePasswordResponseModel;
 /**
  * Add Employee's answer: whether the first password was set (ADR CM-0055
  * §4); an invited Employee comes back Joining Pending, with `invitePath`
  * (ADR CM-0062 §2).
  */
-export type EmployeeCreated = EmployeeResponse & {
-  passwordIgnored: "existing_account" | null;
+export type EmployeeCreated = EmployeeWithPassword & {
   passwordSet: boolean;
 };
 
@@ -157,7 +160,7 @@ export function createEmployee(input: EmployeeInput): Promise<EmployeeCreated> {
 export function updateEmployee(
   id: string,
   input: EmployeeUpdateInput,
-): Promise<EmployeeResponse> {
+): Promise<EmployeeWithPassword> {
   return postJson(itemUrl(id, "/update"), input);
 }
 
@@ -307,9 +310,7 @@ export function useSetEmployeePassword(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (password: string) =>
-      postJson<
-        EmployeeResponse & { passwordIgnored: "existing_account" | null }
-      >(itemUrl(id, "/password"), { password }),
+      postJson<EmployeeWithPassword>(itemUrl(id, "/password"), { password }),
     onSuccess: (updated) => {
       queryClient.setQueryData(employeeQuery(id).queryKey, updated);
     },

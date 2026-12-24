@@ -23,7 +23,8 @@ export const authSessionDirectory: SessionDirectory = {
 
 /** Admin-made sign-in accounts in `@repo/auth` (ADR CM-0030). */
 export const authSignInAccounts: SignInAccounts = {
-  createPasswordAccount: (input) => accounts.createPasswordAccount(input),
+  createPasswordAccount: (input, mayReuse) =>
+    accounts.createPasswordAccount(input, mayReuse),
   setTemporaryPassword: (userId, password) =>
     accounts.setTemporaryPassword(userId, password),
   changeSignInMobile: (userId, phoneNumber) =>

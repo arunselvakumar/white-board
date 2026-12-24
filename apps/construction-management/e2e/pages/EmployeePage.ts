@@ -43,6 +43,11 @@ export class EmployeePage extends AppShellPage {
     return this.button("Set password");
   }
 
+  /** What became of a password that does not work as typed (ADR CM-0077). */
+  public get passwordAlert() {
+    return this.page.getByRole("alert").filter({ hasText: /password/i });
+  }
+
   public get shareInviteButton() {
     return this.button("Share invite link");
   }

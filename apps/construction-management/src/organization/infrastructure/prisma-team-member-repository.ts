@@ -211,6 +211,14 @@ export class PrismaTeamMemberRepository implements TeamMemberRepository {
     return this.findOne(this.db, { workspaceId, userId });
   }
 
+  async removedUser(workspaceId: string, userId: string): Promise<boolean> {
+    const removed = await this.db.constructionOrganizationTeamMember.findFirst({
+      where: { workspaceId, userId, deletedAt: { not: null } },
+      select: { id: true },
+    });
+    return removed != null;
+  }
+
   findByInviteToken(token: string): Promise<TeamMember | null> {
     return this.findOne(this.db, { inviteToken: token });
   }

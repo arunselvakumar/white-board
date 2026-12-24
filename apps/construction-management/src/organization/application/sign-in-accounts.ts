@@ -1,20 +1,28 @@
 /**
  * Sign-in accounts in `@repo/auth` that an admin makes or resets for a Team
  * Member (ADR CM-0030 §3, §6, §7). Never touches the password of a User
- * who already had an account before the admin acted.
+ * who chose their own before the admin acted.
  */
 export type SignInAccounts = {
   /**
-   * Makes a User with this password, to be changed at first sign-in, unless
-   * a User already has this email or mobile: then `created` is false and
-   * nothing changes.
+   * Makes a User with this password, to be changed at first sign-in. When a
+   * User already has the mobile or email (ADR CM-0077): an unused one that
+   * `mayReuse` allows gets the password (`reused`); with only the email
+   * taken, the new User signs in with the mobile alone (`emailTaken`);
+   * otherwise `created` is false and nothing changes.
    */
-  createPasswordAccount(input: {
-    name: string;
-    email: string | null;
-    phoneNumber: string | null;
-    password: string;
-  }): Promise<{ created: boolean; userId: string }>;
+  createPasswordAccount(
+    input: {
+      name: string;
+      email: string | null;
+      phoneNumber: string | null;
+      password: string;
+    },
+    mayReuse: (userId: string) => Promise<boolean>,
+  ): Promise<
+    | { created: true; userId: string; emailTaken: boolean; reused: boolean }
+    | { created: false; userId: string }
+  >;
   /**
    * A new password for the User, to be changed at their next sign-in; ends
    * every session they have.

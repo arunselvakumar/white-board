@@ -169,14 +169,29 @@ export function EmployeePage({
   );
 }
 
-/** What Set password did, for the line under the sign-in status. */
+/**
+ * What became of a password set here or with Can sign in on Edit, for the
+ * line under the sign-in status.
+ */
 function PasswordNotice({ outcome }: { outcome: PasswordOutcome }) {
-  return outcome.passwordIgnored === "existing_account" ? (
-    <p role="alert" className="bg-card rounded-lg border px-4 py-3 text-sm">
-      Someone already signs in with this mobile or email, so we did not set the
-      password. {outcome.name} got a Join Request instead.
-    </p>
-  ) : (
+  if (outcome.passwordIgnored === "existing_account")
+    return (
+      <p role="alert" className="bg-card rounded-lg border px-4 py-3 text-sm">
+        The password was not set: someone already signs in with this mobile or
+        email. {outcome.name} got a Join Request instead. They sign in with the
+        password they already use and accept it. If that account is not theirs,
+        correct the mobile or email, save, and set the password again.
+      </p>
+    );
+  if (outcome.emailTaken)
+    return (
+      <p role="alert" className="bg-card rounded-lg border px-4 py-3 text-sm">
+        Password set. {outcome.name} signs in with their mobile and that
+        password, and must change it the next time they sign in. Someone already
+        signs in with this email, so the email does not work with this password.
+      </p>
+    );
+  return (
     <p
       role="status"
       className="bg-card text-muted-foreground rounded-lg border px-4 py-3 text-sm"
@@ -270,13 +285,19 @@ export function EditEmployeeDetails({
           }
           signInNotice={notice}
           onSave={async (values) => {
-            await update.mutateAsync(
+            const saved = await update.mutateAsync(
               updateEmployeePayload(values, {
                 ...mode,
                 expectedUpdatedAt: employee.updatedAt,
               }),
             );
-            return EMPLOYEES_PATH;
+            if (saved.passwordIgnored == null && !saved.emailTaken)
+              return EMPLOYEES_PATH;
+            // The password they typed does not work as they expect: say so
+            // here, where they can put it right.
+            resend.reset();
+            setOutcome(saved);
+            return "stay";
           }}
         />
       </RoleFieldset>
