@@ -1,26 +1,20 @@
 "use client";
 
-import { useQuery, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import { LogIn, LogOut } from "lucide-react";
-import Link from "next/link";
-import { parseAsStringLiteral, useQueryStates } from "nuqs";
-import { useMemo, type ReactNode } from "react";
 
 import {
-  ActivityFeed,
-  ActivityFeedBoundary,
   feedPaging,
   type ActivityFeedItem,
 } from "@/app/app/_components/activity/activity-feed";
 import {
-  ActivityDateRange,
-  ActivityFilterSelect,
-} from "@/app/app/_components/activity/activity-filters";
+  ProjectName,
+  type ActivityProject,
+} from "@/app/app/_components/activity/activity-people";
 import {
-  orderedRange,
-  parseAsCalendarDate,
-  parseAsUuid,
-} from "@/app/app/_components/activity/activity-search-params";
+  ActivityPages,
+  FilteredActivity,
+} from "@/app/app/_components/activity/filtered-activity";
 import { checkInActivityParts } from "@/app/app/_components/check-in/check-in-activity";
 import { formatTime } from "@/app/app/_components/check-in/check-in-entry-parts";
 import {
@@ -29,35 +23,16 @@ import {
   type PersonActivityFilter,
   type vendorActivityQuery,
 } from "@/src/queries/activity";
-import { projectOptionsQuery } from "@/src/queries/projects";
-import { pageHref } from "@/lib/page-href";
 
 /**
  * What an Employee's and a Vendor's Activity tabs share
  * (ADR CM-0038 §5, CM-0044 §7): the Projects added and removed and the
- * check-in entries in words, the filters kept in the address, and the
- * pages of entries.
+ * check-in entries in words.
  */
-
-type ActivityProject = { id: string; name: string; canOpen: boolean };
 
 /** Shown on a Vendor's empty feed. */
 export const PERSON_ACTIVITY_EMPTY =
   "Nothing yet. Projects they are added to, and their check-in entries, will show here.";
-
-/** A Project by name: a link when the viewer may open it. */
-export function ProjectName({ project }: { project: ActivityProject }) {
-  return project.canOpen ? (
-    <Link
-      href={pageHref("/app/projects/[id]", { id: project.id })}
-      className="font-medium underline-offset-4 hover:underline"
-    >
-      {project.name}
-    </Link>
-  ) : (
-    <strong className="font-medium">{project.name}</strong>
-  );
-}
 
 /** An Employee's check-in entry, which may be under no Project (ADR CM-0058). */
 type EmployeeCheckInEntry = Omit<
@@ -141,126 +116,6 @@ export function personActivityItem(
   }
 }
 
-/** The pages read so far, worded by `item`, with Load more. */
-export function ActivityPages<Entry>({
-  pages,
-  item,
-  paging,
-  emptyMessage,
-  now,
-}: {
-  pages: readonly { items: readonly Entry[]; timeZone: string }[];
-  item: (entry: Entry, timeZone: string) => ActivityFeedItem;
-  paging: ReturnType<typeof feedPaging>;
-  emptyMessage: string;
-  now?: Date;
-}) {
-  const timeZone = pages[0]?.timeZone ?? "Asia/Kolkata";
-  return (
-    <ActivityFeed
-      items={pages.flatMap((page) =>
-        page.items.map((entry) => item(entry, timeZone)),
-      )}
-      timeZone={timeZone}
-      emptyMessage={emptyMessage}
-      now={now}
-      {...paging}
-    />
-  );
-}
-
-const ALL_PROJECTS = "all";
-
-/** A person's feed filters as the address holds them. */
-export type PersonActivityTabFilter<Type extends string> = {
-  type: Type | "all";
-  projectId: string | null;
-  from: string | null;
-  to: string | null;
-};
-
-/**
- * A person's Activity tab: Type, Project and a date range kept in the
- * address, then `children` (the feed for that filter) inside the feed's
- * loading and error states. A new filter starts with a fresh error state.
- */
-export function PersonActivityTab<Type extends string>({
-  types,
-  typeItems,
-  children,
-}: {
-  /** The Type filter's values; "all" is the default. */
-  types: readonly (Type | "all")[];
-  typeItems: readonly { value: Type | "all"; label: string }[];
-  children: (filter: PersonActivityTabFilter<Type>) => ReactNode;
-}) {
-  // Typed as text: nuqs cannot carry a generic literal through its default.
-  const parsers = useMemo(
-    () => ({
-      type: parseAsStringLiteral<string>(types).withDefault("all"),
-      projectId: parseAsUuid,
-      from: parseAsCalendarDate,
-      to: parseAsCalendarDate,
-    }),
-    [types],
-  );
-  const [filters, setFilters] = useQueryStates(parsers);
-  const type = filters.type as Type | "all";
-  const projects = useQuery(projectOptionsQuery);
-  const projectItems = [
-    { value: ALL_PROJECTS, label: "All Projects" },
-    ...(projects.data?.items ?? []).map((project) => ({
-      value: project.id,
-      label: project.name,
-    })),
-  ];
-  if (
-    filters.projectId != null &&
-    !projectItems.some((item) => item.value === filters.projectId)
-  )
-    projectItems.push({ value: filters.projectId, label: "This Project" });
-  const filter: PersonActivityTabFilter<Type> = {
-    type,
-    projectId: filters.projectId,
-    ...orderedRange(filters.from, filters.to),
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <ActivityFilterSelect
-          label="Type"
-          value={type}
-          items={typeItems}
-          onChange={(type) => {
-            void setFilters({ type: type === "all" ? null : type });
-          }}
-        />
-        <ActivityFilterSelect
-          label="Project"
-          value={filters.projectId ?? ALL_PROJECTS}
-          items={projectItems}
-          onChange={(projectId) => {
-            void setFilters({
-              projectId: projectId === ALL_PROJECTS ? null : projectId,
-            });
-          }}
-        />
-        <ActivityDateRange
-          from={filters.from}
-          to={filters.to}
-          onChange={(next) => {
-            void setFilters(next);
-          }}
-        />
-      </div>
-      <ActivityFeedBoundary key={JSON.stringify(filter)}>
-        {children(filter)}
-      </ActivityFeedBoundary>
-    </div>
-  );
-}
-
 const PERSON_TYPE_ITEMS = [
   { value: "all", label: "All" },
   { value: "projects", label: "Projects" },
@@ -307,13 +162,13 @@ export function PersonActivity({
   now?: Date;
 }) {
   return (
-    <PersonActivityTab
+    <FilteredActivity
       types={PERSON_ACTIVITY_TYPES}
       typeItems={PERSON_TYPE_ITEMS}
     >
       {(filter) => (
         <PersonActivityList query={query} filter={filter} now={now} />
       )}
-    </PersonActivityTab>
+    </FilteredActivity>
   );
 }

@@ -23,6 +23,9 @@ import {
   type ActivityCheckInPerson,
   type ActivityEmployee,
   type CheckInActivityRow,
+  type CompanyActivityWindow,
+  type CompanyCheckInWindow,
+  type CompanyLabourMoveRow,
   type AttendanceLabel,
   type LabourActivitySource,
   type LabourActivityWindow,
@@ -118,6 +121,18 @@ type ProjectMoveSqlRow = {
   created_by: string;
 };
 
+type CompanyMoveSqlRow = {
+  id: string;
+  eff: string;
+  recorded_at: Date;
+  rank: number;
+  from_project_id: string | null;
+  to_project_id: string | null;
+  employee_ids: string[];
+  remark: string | null;
+  created_by: string;
+};
+
 type CheckInSqlRow = {
   id: string;
   eff: string;
@@ -202,6 +217,24 @@ function checkInSql(
     ORDER BY e.attendance_date DESC, e.occurred_at DESC, e.id DESC
     LIMIT ${window.limit}
   `;
+}
+
+/** Which Projects' check-in entries a feed reads, and those under none. */
+function checkInPlaces(window: {
+  visibleProjectIds: readonly string[] | null;
+  noProject: boolean;
+  projectId: string | null;
+}): Sql {
+  const { visibleProjectIds: visible, noProject, projectId } = window;
+  const places = [
+    visible == null
+      ? Prisma.sql`e.project_id IS NOT NULL`
+      : Prisma.sql`e.project_id = ANY(${[...visible]}::uuid[])`,
+    ...(noProject ? [Prisma.sql`e.project_id IS NULL`] : []),
+  ];
+  return Prisma.sql`
+    ${projectId == null ? Prisma.empty : Prisma.sql`AND e.project_id = ${projectId}::uuid`}
+    AND (${Prisma.join(places, " OR ")})`;
 }
 
 /**
@@ -467,22 +500,15 @@ export class PrismaLabourActivity implements LabourActivitySource {
   }
 
   async checkIns(window: PersonCheckInWindow): Promise<CheckInActivityRow[]> {
-    const { visibleProjectIds: visible, noProject, projectId, person } = window;
-    if (visible?.length === 0 && !noProject) return [];
-    const places = [
-      visible == null
-        ? Prisma.sql`e.project_id IS NOT NULL`
-        : Prisma.sql`e.project_id = ANY(${[...visible]}::uuid[])`,
-      ...(noProject ? [Prisma.sql`e.project_id IS NULL`] : []),
-    ];
+    const { person } = window;
+    if (window.visibleProjectIds?.length === 0 && !window.noProject) return [];
     const rows = await this.db.$queryRaw<CheckInSqlRow[]>(
       checkInSql(
         LABOUR_ACTIVITY_RANK.check_in,
         Prisma.sql`e.workspace_id = ${window.workspaceId}
           AND e.person_kind = ${person.kind}::construction_labour.check_in_person_kind
           AND e.person_id = ${person.id}::uuid
-          ${projectId == null ? Prisma.empty : Prisma.sql`AND e.project_id = ${projectId}::uuid`}
-          AND (${Prisma.join(places, " OR ")})`,
+          ${checkInPlaces(window)}`,
         window,
       ),
     );
@@ -629,6 +655,86 @@ export class PrismaLabourActivity implements LabourActivitySource {
       remark: row.remark,
       by: row.created_by,
     }));
+  }
+
+  async companyMoves(
+    window: CompanyActivityWindow,
+  ): Promise<CompanyLabourMoveRow[]> {
+    const { visibleProjectIds: visible, projectId } = window;
+    if (visible?.length === 0) return [];
+    const rank = PROJECT_LABOUR_ACTIVITY_RANK;
+    const rows = await this.db.$queryRaw<CompanyMoveSqlRow[]>(Prisma.sql`
+      WITH batches AS (
+        SELECT t.from_project_id, t.to_project_id, t.remark, t.created_by,
+          t.created_at AS recorded_at,
+          CASE WHEN t.to_project_id IS NULL THEN t.transfer_date - 1 ELSE t.transfer_date END AS eff_date,
+          CASE
+            WHEN t.from_project_id IS NULL THEN ${rank.employee_added}::int
+            WHEN t.to_project_id IS NULL THEN ${rank.employee_removed}::int
+            ELSE ${rank.transferred_in}::int
+          END AS rank,
+          (array_agg(t.id ORDER BY t.id))[1] AS id,
+          array_agg(t.employee_id::text ORDER BY t.employee_id) AS employee_ids
+        FROM construction_labour.employee_transfers t
+        WHERE t.workspace_id = ${window.workspaceId}
+          ${
+            projectId == null
+              ? Prisma.empty
+              : Prisma.sql`AND (t.from_project_id = ${projectId}::uuid OR t.to_project_id = ${projectId}::uuid)`
+          }
+          ${
+            visible == null
+              ? Prisma.empty
+              : Prisma.sql`AND (t.from_project_id = ANY(${[...visible]}::uuid[]) OR t.to_project_id = ANY(${[...visible]}::uuid[]))`
+          }
+        GROUP BY t.from_project_id, t.to_project_id, t.transfer_date, t.remark,
+          t.created_at, t.created_by
+      )
+      SELECT b.id::text AS id, to_char(b.eff_date, 'YYYY-MM-DD') AS eff,
+        b.recorded_at, b.rank, b.from_project_id::text AS from_project_id,
+        b.to_project_id::text AS to_project_id, b.employee_ids, b.remark,
+        b.created_by
+      FROM batches b
+      WHERE TRUE
+        ${dateRange("b.eff_date", window.from, window.to)}
+        ${afterCursor(window.before, { date: "b.eff_date", recordedAt: "b.recorded_at", rank: "b.rank", id: "b.id" })}
+      ORDER BY b.eff_date DESC, b.recorded_at DESC, b.rank DESC, b.id DESC
+      LIMIT ${window.limit}
+    `);
+    return rows.map((row) => ({
+      key: {
+        date: row.eff,
+        recordedAt: row.recorded_at,
+        rank: row.rank,
+        id: row.id,
+      },
+      kind:
+        row.from_project_id == null
+          ? "employee_added"
+          : row.to_project_id == null
+            ? "employee_removed"
+            : "employee_transferred",
+      fromProjectId: row.from_project_id,
+      toProjectId: row.to_project_id,
+      employeeIds: row.employee_ids,
+      remark: row.remark,
+      by: row.created_by,
+    }));
+  }
+
+  async companyCheckIns(
+    window: CompanyCheckInWindow,
+  ): Promise<CheckInActivityRow[]> {
+    if (window.visibleProjectIds?.length === 0 && !window.noProject) return [];
+    const rows = await this.db.$queryRaw<CheckInSqlRow[]>(
+      checkInSql(
+        PROJECT_CHECK_IN_ACTIVITY_RANK,
+        Prisma.sql`e.workspace_id = ${window.workspaceId}
+          ${checkInPlaces(window)}`,
+        window,
+      ),
+    );
+    return rows.map(checkInRow);
   }
 
   async employees(

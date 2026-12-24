@@ -1,8 +1,11 @@
 import { createLoader, createParser, parseAsStringLiteral } from "nuqs/server";
 
 import {
+  MEMBER_FEED_TYPES,
+  OWNER_FEED_TYPES,
   PROJECT_ACTIVITY_TYPES,
   PROJECT_ACTIVITY_WHO,
+  type FeedFilter,
   type ProjectActivityFilter,
 } from "@/src/queries/activity";
 
@@ -58,6 +61,31 @@ export function projectActivityFilter(search: {
   return {
     type: search.type,
     who: search.who,
+    ...orderedRange(search.from, search.to),
+  };
+}
+
+/**
+ * The Feed's filter from the address, for the page's prefetch. The screen
+ * reads the same names with `FilteredActivity`. A type the viewer has no
+ * filter for reads as All.
+ */
+export async function loadFeedFilter(
+  searchParams: Promise<Record<string, string | string[] | undefined>>,
+  owner: boolean,
+): Promise<FeedFilter> {
+  const types: readonly FeedFilter["type"][] = owner
+    ? OWNER_FEED_TYPES
+    : MEMBER_FEED_TYPES;
+  const search = await createLoader({
+    type: parseAsStringLiteral(types).withDefault("all"),
+    projectId: parseAsUuid,
+    from: parseAsCalendarDate,
+    to: parseAsCalendarDate,
+  })(searchParams);
+  return {
+    type: search.type,
+    projectId: search.projectId,
     ...orderedRange(search.from, search.to),
   };
 }

@@ -44,6 +44,13 @@ describe("role seed set (ADR CM-0030 §5)", () => {
     }
   });
 
+  it("gives the Feed to exactly the Roles with Project View (ADR CM-0080 §2)", () => {
+    for (const { name, permissions } of seeded)
+      expect(permissions.has("reporting.feed", "read"), name).toBe(
+        permissions.has("projects.project", "read"),
+      );
+  });
+
   it("gives Admin every supported cell, Role Management included", () => {
     const admin = seeded.find((role) => role.name === "Admin");
     for (const menu of MENUS)

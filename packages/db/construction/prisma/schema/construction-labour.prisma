@@ -376,6 +376,8 @@ model ConstructionLabourCheckInEvent {
   createdBy      String                              @map("created_by")
 
   @@index([workspaceId, projectId, attendanceDate, occurredAt])
+  /// The Feed reads the whole Company by day (ADR CM-0080).
+  @@index([workspaceId, attendanceDate, occurredAt])
   @@index([workspaceId, personKind, personId, occurredAt])
   @@map("check_in_events")
   @@schema("construction_labour")

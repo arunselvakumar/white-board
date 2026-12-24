@@ -21,6 +21,10 @@ import {
   companyDashboardOpenApiOperations,
 } from "@/app/api/construction/reporting/company-dashboard/company-dashboard-openapi";
 import {
+  reportingFeedOpenApiComponents,
+  reportingFeedOpenApiOperations,
+} from "@/app/api/construction/reporting/feed/feed-openapi";
+import {
   reportingFilterOptionsOpenApiComponents,
   reportingFilterOptionsOpenApiOperations,
 } from "@/app/api/construction/reporting/filter-options/filter-options-openapi";
@@ -833,6 +837,9 @@ openApiOperations.push(...reportingDownloadsOpenApiOperations);
 // The Company Dashboard over the reporting views.
 Object.assign(openApiComponents, companyDashboardOpenApiComponents);
 openApiOperations.push(...companyDashboardOpenApiOperations);
+// The Feed (ADR CM-0080).
+Object.assign(openApiComponents, reportingFeedOpenApiComponents);
+openApiOperations.push(...reportingFeedOpenApiOperations);
 // The report cards' picker choices.
 Object.assign(openApiComponents, reportingFilterOptionsOpenApiComponents);
 openApiOperations.push(...reportingFilterOptionsOpenApiOperations);

@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 import { APP_NAV, isAppNavActive } from "./app-nav";
 
 describe("APP_NAV", () => {
-  it("has the Company Dashboard, Projects, Departments, Workspace, Masters, then Settings (ADR CM-0034, CM-0046)", () => {
+  it("has the Feed first, then the Company Dashboard, Projects, Departments, Workspace, Masters and Settings (ADR CM-0034, CM-0046, CM-0080)", () => {
     expect(APP_NAV.map((item) => item.label)).toEqual([
+      "Feed",
       "Dashboard",
       "Projects",
       "Departments",

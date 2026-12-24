@@ -122,6 +122,54 @@ export type ProjectActivityFilter = {
 
 type Row = ProjectLabourMoveRow | CheckInActivityRow;
 
+export type ActivityPeople = {
+  /** An entry's Employees, by name. */
+  employees(ids: readonly string[]): ActivityEmployeePerson[];
+  checkInPerson(ref: CheckInActivityRow["person"]): ActivityCheckInPerson;
+};
+
+/** Names the people of a page and says whose pages the viewer may open. */
+export async function resolvePeople(
+  labour: Pick<LabourActivitySource, "employees" | "checkInPeople">,
+  access: MemberAccess,
+  employeeIds: readonly string[],
+  checkInRefs: readonly CheckInActivityRow["person"][],
+): Promise<ActivityPeople> {
+  const [employees, checkInPeople] = await Promise.all([
+    labour.employees(access.workspaceId, employeeIds),
+    labour.checkInPeople(access.workspaceId, checkInRefs),
+  ]);
+  const mayOpen: Record<CheckInPersonKind, boolean> = {
+    employee: can(access, PEOPLE_MENU, "read"),
+    vendor: can(access, VENDORS_MENU, "read"),
+  };
+  return {
+    employees: (ids) =>
+      ids
+        .map((id): ActivityEmployeePerson => {
+          const found = employees.get(id);
+          return {
+            id,
+            name: found?.name ?? DELETED_PERSON.employee,
+            employeeCode: found?.employeeCode ?? null,
+            role: found?.role ?? null,
+            canOpen: mayOpen.employee && found != null && !found.deleted,
+          };
+        })
+        .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)),
+    checkInPerson: (ref) => {
+      const found = checkInPeople.get(`${ref.kind}:${ref.id}`);
+      return {
+        kind: ref.kind,
+        id: ref.id,
+        name: found?.name ?? DELETED_PERSON[ref.kind],
+        role: found?.role ?? null,
+        canOpen: mayOpen[ref.kind] && found != null && !found.deleted,
+      };
+    },
+  };
+}
+
 /**
  * A Project's Activity feed (ADR CM-0038 §1, §4, CM-0055): Employees
  * added, removed and transferred in or out (labour context, a batch as one
@@ -181,10 +229,11 @@ export class ProjectActivityService {
     const employeeIds = page.items.flatMap((row) =>
       "employeeIds" in row ? row.employeeIds : [],
     );
-    const [employees, checkInPeople, project, names] = await Promise.all([
-      this.labour.employees(workspaceId, employeeIds),
-      this.labour.checkInPeople(
-        workspaceId,
+    const [people, project, names] = await Promise.all([
+      resolvePeople(
+        this.labour,
+        access,
+        employeeIds,
         page.items.flatMap((row) =>
           row.kind === "check_in" ? [row.person] : [],
         ),
@@ -201,35 +250,6 @@ export class ProjectActivityService {
         page.items.map((row) => row.by),
       ),
     ]);
-    const mayOpenPeople = can(access, PEOPLE_MENU, "read");
-    const mayOpen: Record<CheckInPersonKind, boolean> = {
-      employee: mayOpenPeople,
-      vendor: can(access, VENDORS_MENU, "read"),
-    };
-    const checkInPerson = (
-      ref: CheckInActivityRow["person"],
-    ): ActivityCheckInPerson => {
-      const found = checkInPeople.get(`${ref.kind}:${ref.id}`);
-      return {
-        kind: ref.kind,
-        id: ref.id,
-        name: found?.name ?? DELETED_PERSON[ref.kind],
-        role: found?.role ?? null,
-        canOpen: mayOpen[ref.kind] && found != null && !found.deleted,
-      };
-    };
-    const person = (id: string): ActivityEmployeePerson => {
-      const found = employees.get(id);
-      return {
-        id,
-        name: found?.name ?? DELETED_PERSON.employee,
-        employeeCode: found?.employeeCode ?? null,
-        role: found?.role ?? null,
-        canOpen: mayOpenPeople && found != null && !found.deleted,
-      };
-    };
-    const byName = (a: ActivityEmployeePerson, b: ActivityEmployeePerson) =>
-      a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1);
 
     return {
       items: page.items.map((row): ProjectActivityEntry => {
@@ -243,10 +263,10 @@ export class ProjectActivityService {
           return {
             ...base,
             kind: row.kind,
-            person: checkInPerson(row.person),
+            person: people.checkInPerson(row.person),
             ...activityCheckIn(row),
           };
-        const people = row.employeeIds.map(person).sort(byName);
+        const employees = people.employees(row.employeeIds);
         const other =
           row.otherProjectId == null ? null : project(row.otherProjectId);
         switch (row.kind) {
@@ -254,7 +274,7 @@ export class ProjectActivityService {
             return {
               ...base,
               kind: row.kind,
-              employees: people,
+              employees,
               fromProject: other,
               remark: row.remark,
             };
@@ -262,7 +282,7 @@ export class ProjectActivityService {
             return {
               ...base,
               kind: row.kind,
-              employees: people,
+              employees,
               toProject: other,
               remark: row.remark,
             };
@@ -270,7 +290,7 @@ export class ProjectActivityService {
             return {
               ...base,
               kind: row.kind,
-              employees: people,
+              employees,
               remark: row.remark,
             };
         }
