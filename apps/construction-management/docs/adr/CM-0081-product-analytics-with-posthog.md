@@ -39,23 +39,28 @@ Only production sends anything. Development, tests and previews have no key.
 
 Names are `record_verb` in the past tense, in the words of `CONTEXT.md`. A new event is added to this list with the question it answers. Updates and deletes are left out: they answer none of the four.
 
-Every event has the User's id, the Company's id, the `@repo/auth` role (`owner` or `member`) and the release. Page views also have the route pattern and the Company's plan, the month it was created, and its size in bands (Employees: 1–10, 11–50, 51–200, over 200; Projects: 1, 2–5, 6–20, over 20). The names of the Company and of its Roles are not sent, because a Company types them itself.
+Every event has the User's id, the Company's id, the `@repo/auth` role (`owner` or `member`) and the release. `user_signed_up` is the exception: it has no Company and no role, because a new User has neither yet. Page views also have the route pattern and the Company's plan, the month it was created, and its size in bands (Employees: 1–10, 11–50, 51–200, over 200; Projects: 1, 2–5, 6–20, over 20). The names of the Company and of its Roles are not sent, because a Company types them itself.
 
 ### 3. Events come from the server, off the request's log line
 
-A finished `HttpRequest` line already has the method, the route pattern, the status, `failureCode`, and the caller's User, Company and role. A second sink beside the console one looks up the method and route in a list and sends the event when the request succeeded. `plan_limit_hit` is the one event for a refusal. So:
+A finished `HttpRequest` line already has the method, the route pattern, the status, `failureCode`, and the caller's User, Company and role. A second sink beside the console one looks up the method and route in a list, where each entry names its event and the status codes that count: 201 for a route that creates something, 200 or 204 for one that changes something. The line's own `outcome` is not used, because ADR-0057 calls a 4xx refusal `succeeded`.
+
+`plan_limit_hit` is the one event for a refusal. A request refused with `PLAN_LIMIT_EXCEEDED` or `PLAN_EXPIRED` sends it, whatever its route, and nothing else.
+
+So:
 
 - most events need no code in a route;
-- a request that failed is never counted, and neither is a repeat of one that was already saved (a check-in sent twice answers 200 the second time, not 201);
+- a request that was refused or failed is never counted, and neither is a repeat of one already saved (a check-in sent twice answers 200 the second time, not 201);
 - an ad blocker does not hide them;
 - a request with no User, such as a daily job, sends nothing.
 
-What the line does not know is raised where it is known:
+What the line does not know is added where it is known:
 
 - **`user_signed_up`**: every sign-in request shares one route.
 - **`company_created`** and **`join_request_accepted`**: when the request starts, the caller is not yet in the Company it is about.
 - **`report_generated`**: the report's kind is in the request body.
-- **`subscription_paid`**: a payment is confirmed by the browser, by Razorpay's webhook, or by both. It is raised once, when the order becomes paid, for the User who placed it.
+- **`approval_decided` for several Inspections at once**: those two routes skip the ones already decided, and answer 200 even when that is all of them. They put how many they decided on the line, and none means no event. Every other bulk decision is all or none, and a repeat answers 409.
+- **`subscription_paid`**: a payment is confirmed by the browser, by Razorpay's webhook, or by both. It is raised once, when the order becomes paid, for the User who placed it. The webhook has no Session, so the order gets a flag, set at checkout, for one placed by White Board staff signed in as the customer. Such an order sends no event (§6).
 
 PostHog being slow or down never slows or fails a request. An event that cannot be sent is lost, not retried.
 
@@ -63,7 +68,9 @@ PostHog being slow or down never slows or fails a request. An event that cannot 
 
 The PostHog script loads inside `/app` and nowhere else. Public pages have no analytics and no analytics cookie, and the token in `/join/<token>` never reaches PostHog.
 
-- The address sent is the pattern from `routeTemplate`, like `/app/projects/[id]/tasks`. The query, the page title and the referrer are dropped: search boxes put typed names in the address.
+- The address sent is the page's own pattern, like `/app/projects/[id]/tasks`. It is found by matching the address against a list of the app's pages, type-checked against the one `next typegen` writes ([CM-0045](CM-0045-typed-page-links.md)). An address that matches no page is sent as `unknown`.
+- `routeTemplate`, which the logs use, is not enough here. It guesses which parts of an address are ids, so a name typed in one's place (`/app/staff/employees/Alice`) stays as it is.
+- The query, the page title and the referrer are dropped: search boxes put typed names in the address.
 - `before_send` rebuilds each event from a list of allowed properties, so a property a new SDK version adds is not sent.
 - What the script remembers is in local storage, not a cookie, and is cleared on sign-out.
 - The browser talks to PostHog directly. A proxy through our own address would get past ad blockers, but Next.js rewrites [forward cookies by default](https://posthog.com/docs/advanced/proxy/nextjs), and ours include the Session.
