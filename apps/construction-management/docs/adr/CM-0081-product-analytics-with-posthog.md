@@ -1,0 +1,137 @@
+# CM-0081 — Product analytics with PostHog: named events only, no personal details
+
+- Status: accepted (2026-12-24, the owner asked for it); not built yet
+- Date: 2026-12-24
+- Relates to: [ADR-0057](../../../../docs/adr/0057-canonical-log-lines.md) (canonical log lines, and what may be in them), [CM-0021](CM-0021-reporting-notifications-backups-product-decisions.md) §8 and §10 (Download My Data, account and Company deletion), [CM-0029](CM-0029-sign-in-as-a-customer.md) (sign in as a customer), [CM-0043](CM-0043-site-check-in.md) (photos and locations are personal data), [CM-0080](CM-0080-feed.md) (the audit trail)
+
+## Context
+
+Nothing tells us how Construction Management is used. The logs (ADR-0057) say whether a request worked, and the Feed tells an Owner what happened in their own Company. Neither answers:
+
+1. Do new Companies get set up?
+2. Which modules are used?
+3. Do Companies keep coming back?
+4. What comes before a Company pays?
+
+The owner has a PostHog organization, Construction Management, with an empty project on PostHog's US cloud.
+
+The app holds wages, bank details, Aadhaar and PAN numbers, photos of workers and their locations. PostHog's defaults do not suit that: its autocapture [records the text of what people click](https://posthog.com/docs/product-analytics/autocapture), which here is names and amounts.
+
+## Decision
+
+### 1. We send named events and page views, and nothing PostHog collects by itself
+
+Autocapture, session replay, heatmaps, surveys and PostHog's error tracking are off, in the code and in the project's settings. Errors stay with ADR-0057. We set every one of these options ourselves and do not rely on the SDK's defaults, which change between versions.
+
+Only production sends anything. Development, tests and previews have no key.
+
+### 2. The events
+
+| Area                | Events                                                                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Getting started     | `user_signed_up`, `company_created`, `project_created`, `employee_added`, `join_request_accepted`                                                 |
+| Site work           | `attendance_marked`, `check_in_recorded`, `worksheet_created`, `progress_report_generated`, `task_created`, `issue_created`, `inspection_created` |
+| Materials and money | `purchase_request_created`, `purchase_order_created`, `goods_receipt_created`, `party_payment_recorded`, `wage_payment_recorded`                  |
+| Approvals           | `approval_decided`, with `document` (`purchase_order`, `leave_request`, …), `decision` (`approved` or `rejected`) and `bulk`                      |
+| People and reports  | `salary_approved`, `visit_created`, `visit_completed`, `report_generated` (with the report's `kind`)                                              |
+| Billing             | `checkout_started`, `subscription_paid`, `plan_limit_hit` (with `reason`: `limit` for `PLAN_LIMIT_EXCEEDED`, `expired` for `PLAN_EXPIRED`)        |
+| Pages               | PostHog's `$pageview`, for pages under `/app`                                                                                                     |
+
+Names are `record_verb` in the past tense, in the words of `CONTEXT.md`. A new event is added to this list with the question it answers. Updates and deletes are left out: they answer none of the four.
+
+Every event has the User's id, the Company's id, the `@repo/auth` role (`owner` or `member`) and the release. Page views also have the route pattern and the Company's plan, the month it was created, and its size in bands (Employees: 1–10, 11–50, 51–200, over 200; Projects: 1, 2–5, 6–20, over 20). The names of the Company and of its Roles are not sent, because a Company types them itself.
+
+### 3. Events come from the server, off the request's log line
+
+A finished `HttpRequest` line already has the method, the route pattern, the status, `failureCode`, and the caller's User, Company and role. A second sink beside the console one looks up the method and route in a list and sends the event when the request succeeded. `plan_limit_hit` is the one event for a refusal. So:
+
+- most events need no code in a route;
+- a request that failed is never counted, and neither is a repeat of one that was already saved (a check-in sent twice answers 200 the second time, not 201);
+- an ad blocker does not hide them;
+- a request with no User, such as a daily job, sends nothing.
+
+What the line does not know is raised where it is known:
+
+- **`user_signed_up`**: every sign-in request shares one route.
+- **`company_created`** and **`join_request_accepted`**: when the request starts, the caller is not yet in the Company it is about.
+- **`report_generated`**: the report's kind is in the request body.
+- **`subscription_paid`**: a payment is confirmed by the browser, by Razorpay's webhook, or by both. It is raised once, when the order becomes paid, for the User who placed it.
+
+PostHog being slow or down never slows or fails a request. An event that cannot be sent is lost, not retried.
+
+### 4. Page views come from the browser, only when signed in
+
+The PostHog script loads inside `/app` and nowhere else. Public pages have no analytics and no analytics cookie, and the token in `/join/<token>` never reaches PostHog.
+
+- The address sent is the pattern from `routeTemplate`, like `/app/projects/[id]/tasks`. The query, the page title and the referrer are dropped: search boxes put typed names in the address.
+- `before_send` rebuilds each event from a list of allowed properties, so a property a new SDK version adds is not sent.
+- What the script remembers is in local storage, not a cookie, and is cleared on sign-out.
+- The browser talks to PostHog directly. A proxy through our own address would get past ad blockers, but Next.js rewrites [forward cookies by default](https://posthog.com/docs/advanced/proxy/nextjs), and ours include the Session.
+
+### 5. What is never sent
+
+Names, emails, mobiles, addresses, amounts of any kind, wages, bank details, Aadhaar, PAN, GSTIN, photos, locations, file names, and anything else a person typed. An event's properties are ids, counts, flags and fixed words.
+
+The project discards IP addresses and has GeoIP turned off. Both are needed: with the address discarded alone, [PostHog still adds the country and city](https://posthog.com/docs/privacy/data-collection).
+
+A User's id leads back to a person through our own database, so what PostHog holds is still personal data and is treated as such.
+
+### 6. Who is not tracked
+
+- **Employees who do not sign in.** They are never the subject of an event, and an event about their attendance or pay does not say whose it was.
+- **White Board staff signed in as a customer** (CM-0029). The line says `callerImpersonated`; it sends no event, and the script does not load. Otherwise our own support work would count as the customer's use.
+- **Users who turned it off** (§7).
+
+### 7. Notice and choice
+
+My Profile → Privacy says what is collected and why, and has a **Share usage data** switch. It is on until the User turns it off. The choice belongs to the User, across all their Companies and devices, and covers the server's events as well as the browser's.
+
+A Privacy Policy that names PostHog is published before the first event is sent. Today neither this app nor the Marketing Site has a Privacy Policy or Terms page.
+
+### 8. Deletion
+
+- **Delete My Account** also deletes the User's PostHog person and events.
+- **Delete Company** also deletes the events with that Company's id, on the day the Company is purged. Its Users keep theirs from other Companies.
+
+Both run from the queue and are retried, so PostHog being down does not hold up a deletion. PostHog removes events [in batches, usually at a weekend](https://posthog.com/docs/privacy/data-storage), so they are gone some days after ours.
+
+### 9. The project stays on the US cloud
+
+Nothing sent names a person, and PostHog has no region in India. This is the one choice that is hard to undo: moving a project to the EU cloud later [needs a Scale or Enterprise plan and a PostHog engineer](https://posthog.com/docs/settings/projects). It can be changed freely until the first event is sent.
+
+## Order of work
+
+1. The Privacy Policy, the project's settings (§1, §5) and the switch (§7).
+2. Server events, and deletion (§8).
+3. Page views.
+4. One dashboard for each of the four questions.
+
+Deletion ships with the first event, not after it.
+
+## Consequences
+
+- PostHog becomes a processor of our customers' data and has to be named wherever we list ours.
+- We cannot watch a recording of a session or see what someone clicked. When a screen needs that, we ask the customer or sign in as them.
+- Nobody can be found in PostHog by name. Support looks up the id in our database first.
+- We do not see who opens Sign up and leaves without finishing.
+- Page views are undercounted where an ad blocker is on. Compare modules by their events, not by their page views.
+- Renaming or moving a route silently stops its event. A test checks that every route in the list exists.
+- `registerLogging` takes one sink today, which replaces the console. It has to accept one beside it.
+- PostHog's free plan has [1 million events a month and keeps them for a year](https://posthog.com/pricing). Page views will be most of them.
+- Whiteboard is not covered. Its Students are often minors, so it needs a decision of its own.
+
+## Open questions
+
+1. **Is a switch that starts on enough?** The main duties of India's Digital Personal Data Protection Act, notice and consent among them, are [due to start in mid-May 2027](https://www.azbpartners.com/bank/indias-digital-personal-data-protection-act-phased-rollout-and-key-compliance-milestones/). A lawyer should say whether usage data then needs consent first. If it does, the switch starts off and the app asks.
+2. **When do we pay for Company-level reports?** Counting Companies instead of Users in funnels and retention needs [group analytics, a paid add-on](https://posthog.com/docs/product-analytics/group-analytics). It waits until there are enough Companies to compare. PostHog's documentation does not say whether groups sent before the add-on is on can be used afterwards; ask them before the first event, and send the groups from the start if they can.
+3. **Does sending after the response work on Vercel?** The line is finished as the request ends, when a function may be frozen. Try it on a preview, with a test project, before building on it.
+4. **Can the events of one Company be deleted through the API?** Deleting a person can. If deleting by Company cannot, the purge has to leave a task for a person to do.
+
+## Considered options
+
+- **Autocapture with masking:** no list of events to keep, but every new screen would leak until somebody masked it. Here a new screen sends nothing until somebody adds it.
+- **Events from the browser:** simpler to add, but lost to ad blockers and counted before the server has agreed.
+- **Reading the audit trail (CM-0080):** it has every change, back to the first day. But it does not say when staff were signed in as the customer, has no refusals, and holds names and pay beside each change.
+- **Session replay with everything masked:** useful for finding confusing screens, but one missed mask shows someone's pay.
+- **Our own tables and charts:** nothing leaves our database, but funnels and retention would have to be built.
+- **The EU cloud:** new organizations there discard IP addresses from the start. We turn that on ourselves, and the project already exists.
