@@ -1,6 +1,6 @@
 # CM-0081 — Product analytics with PostHog: named events only, no personal details
 
-- Status: accepted (2026-12-24, the owner asked for it); not built yet
+- Status: accepted (2026-12-24, the owner asked for it); built, and switched off until the keys are set (see Turning it on)
 - Date: 2026-12-24
 - Relates to: [ADR-0057](../../../../docs/adr/0057-canonical-log-lines.md) (canonical log lines, and what may be in them), [CM-0021](CM-0021-reporting-notifications-backups-product-decisions.md) §8 and §10 (Download My Data, account and Company deletion), [CM-0029](CM-0029-sign-in-as-a-customer.md) (sign in as a customer), [CM-0043](CM-0043-site-check-in.md) (photos and locations are personal data), [CM-0080](CM-0080-feed.md) (the audit trail)
 
@@ -25,6 +25,8 @@ Autocapture, session replay, heatmaps, surveys and PostHog's error tracking are 
 
 Only production sends anything. Development, tests and previews have no key.
 
+Three settings turn it on: `POSTHOG_PROJECT_TOKEN`, `POSTHOG_PROJECT_ID` and `POSTHOG_PERSONAL_API_KEY`. The first sends, the other two delete. Nothing is sent unless all three are set, so we never collect what we could not delete. To stop, unset the token alone: deletions still run.
+
 ### 2. The events
 
 | Area                | Events                                                                                                                                            |
@@ -39,7 +41,7 @@ Only production sends anything. Development, tests and previews have no key.
 
 Names are `record_verb` in the past tense, in the words of `CONTEXT.md`. A new event is added to this list with the question it answers. Updates and deletes are left out: they answer none of the four.
 
-Every event has the User's id, the Company's id, the `@repo/auth` role (`owner` or `member`) and the release. `user_signed_up` is the exception: it has no Company and no role, because a new User has neither yet. Page views also have the route pattern and the Company's plan, the month it was created, and its size in bands (Employees: 1–10, 11–50, 51–200, over 200; Projects: 1, 2–5, 6–20, over 20). The names of the Company and of its Roles are not sent, because a Company types them itself.
+Every event has the User's id, the Company's id, the `@repo/auth` role (`owner` or `member`) and the release. `user_signed_up` is the exception: it has no Company and no role, because a new User has neither yet. Page views also have the route pattern and the Company's plan, the month it was created, and its size in bands (Employees: 1–10, 11–50, 51–200, over 200; Projects: 1, 2–5, 6–20, over 20; and 0 for a Company that has none yet). The names of the Company and of its Roles are not sent, because a Company types them itself.
 
 ### 3. Events come from the server, off the request's log line
 
@@ -54,7 +56,7 @@ So:
 - an ad blocker does not hide them;
 - a request with no User, such as a daily job, sends nothing.
 
-What the line does not know is added where it is known:
+What the line does not know is added to it where it is known:
 
 - **`user_signed_up`**: every sign-in request shares one route.
 - **`company_created`** and **`join_request_accepted`**: when the request starts, the caller is not yet in the Company it is about.
@@ -71,8 +73,9 @@ The PostHog script loads inside `/app` and nowhere else. Public pages have no an
 - The address sent is the page's own pattern, like `/app/projects/[id]/tasks`. It is found by matching the address against a list of the app's pages, type-checked against the one `next typegen` writes ([CM-0045](CM-0045-typed-page-links.md)). An address that matches no page is sent as `unknown`.
 - `routeTemplate`, which the logs use, is not enough here. It guesses which parts of an address are ids, so a name typed in one's place (`/app/staff/employees/Alice`) stays as it is.
 - The query, the page title and the referrer are dropped: search boxes put typed names in the address.
-- `before_send` rebuilds each event from a list of allowed properties, so a property a new SDK version adds is not sent.
-- What the script remembers is in local storage, not a cookie, and is cleared on sign-out.
+- `before_send` rebuilds each event from a list of allowed properties, so a property a new SDK version adds is not sent. Beside our own, it keeps the browser, the operating system, the type of device, and random ids for the visit and the tab.
+- What the script remembers is in local storage, not a cookie. It is cleared on sign-out, when the User turns the switch off (§7), and before another User's first page view.
+- The script asks PostHog for no settings, so nothing can be turned on from PostHog's side.
 - The browser talks to PostHog directly. A proxy through our own address would get past ad blockers, but Next.js rewrites [forward cookies by default](https://posthog.com/docs/advanced/proxy/nextjs), and ours include the Session.
 
 ### 5. What is never sent
@@ -98,22 +101,23 @@ A Privacy Policy that names PostHog is published before the first event is sent.
 ### 8. Deletion
 
 - **Delete My Account** also deletes the User's PostHog person and events.
-- **Delete Company** also deletes the events with that Company's id, on the day the Company is purged. Its Users keep theirs from other Companies.
+- **Delete Company** also deletes the events with that Company's id, on the day the Company is purged. Its Users keep theirs from other Companies. PostHog deletes by anything but a person only through a data deletion request, which its own staff review first. We send the request and do not learn whether it was refused, so somebody has to look at the project's list of requests.
 
-Both run from the queue and are retried, so PostHog being down does not hold up a deletion. PostHog removes events [in batches, usually at a weekend](https://posthog.com/docs/privacy/data-storage), so they are gone some days after ours.
+Both run from the queue an hour later, because PostHog deletes only the events it already has. PostHog being down does not hold up a deletion: a job that runs out of attempts logs an error and is queued again for the next day, until it works. A project can have five open requests at a time, and the rest wait the same way. PostHog removes events [in batches, usually at a weekend](https://posthog.com/docs/privacy/data-storage), so they are gone some days after ours.
 
 ### 9. The project stays on the US cloud
 
 Nothing sent names a person, and PostHog has no region in India. This is the one choice that is hard to undo: moving a project to the EU cloud later [needs a Scale or Enterprise plan and a PostHog engineer](https://posthog.com/docs/settings/projects). It can be changed freely until the first event is sent.
 
-## Order of work
+## Turning it on
 
-1. The Privacy Policy, the project's settings (§1, §5) and the switch (§7).
-2. Server events, and deletion (§8).
-3. Page views.
-4. One dashboard for each of the four questions.
+The code is in place: the switch (§7), the server's events, page views and deletion. What is left, in this order:
 
-Deletion ships with the first event, not after it.
+1. Publish the Privacy Policy (§7).
+2. Set the project's own settings (§1, §5).
+3. Try it on a preview with a test project: does an event sent after the response arrive (open question 3), and does PostHog accept a data deletion request (§8)? PostHog calls that part of its API an alpha.
+4. Set the three keys for Production only. The personal key needs `person:write` and `data_deletion:write`, and nothing else.
+5. Make one dashboard for each of the four questions.
 
 ## Consequences
 
@@ -122,8 +126,9 @@ Deletion ships with the first event, not after it.
 - Nobody can be found in PostHog by name. Support looks up the id in our database first.
 - We do not see who opens Sign up and leaves without finishing.
 - Page views are undercounted where an ad blocker is on. Compare modules by their events, not by their page views.
-- Renaming or moving a route silently stops its event. A test checks that every route in the list exists.
-- `registerLogging` takes one sink today, which replaces the console. It has to accept one beside it.
+- Some pages only pass the User on to another: `/app` opens the Dashboard for most of them. Both count as page views, so leave `/app` out when comparing pages.
+- Renaming or moving a route would silently stop its event. A test checks that every route in the list exists, and that every route that approves or rejects a document is on it.
+- `registerLogging` takes an observer of finished request lines, beside the sink that writes them. An observer that throws is logged and does not fail the request.
 - PostHog's free plan has [1 million events a month and keeps them for a year](https://posthog.com/pricing). Page views will be most of them.
 - Whiteboard is not covered. Its Students are often minors, so it needs a decision of its own.
 
@@ -131,8 +136,7 @@ Deletion ships with the first event, not after it.
 
 1. **Is a switch that starts on enough?** The main duties of India's Digital Personal Data Protection Act, notice and consent among them, are [due to start in mid-May 2027](https://www.azbpartners.com/bank/indias-digital-personal-data-protection-act-phased-rollout-and-key-compliance-milestones/). A lawyer should say whether usage data then needs consent first. If it does, the switch starts off and the app asks.
 2. **When do we pay for Company-level reports?** Counting Companies instead of Users in funnels and retention needs [group analytics, a paid add-on](https://posthog.com/docs/product-analytics/group-analytics). It waits until there are enough Companies to compare. PostHog's documentation does not say whether groups sent before the add-on is on can be used afterwards; ask them before the first event, and send the groups from the start if they can.
-3. **Does sending after the response work on Vercel?** The line is finished as the request ends, when a function may be frozen. Try it on a preview, with a test project, before building on it.
-4. **Can the events of one Company be deleted through the API?** Deleting a person can. If deleting by Company cannot, the purge has to leave a task for a person to do.
+3. **Does sending after the response work on Vercel?** The line is finished as the request ends, when a function may be frozen. The app asks Vercel, as a write starts, to keep the function running until its event has been sent (`waitUntil`). It works in a production build on our own machine and has not been tried on Vercel.
 
 ## Considered options
 
