@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 
 import { BasePage } from "./BasePage";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
 
 /**
  * The signed-in shell around every /app screen: the sidebar (account row,
@@ -73,6 +74,19 @@ export abstract class AppShellPage extends BasePage {
   public async searchedMenuLink(name: string) {
     await this.page.getByRole("searchbox", { name: "Search menu" }).fill(name);
     return this.menuLink(name);
+  }
+
+  /** The account menu's Change Password; a click can land before React handles it. */
+  public async openChangePassword() {
+    const dialog = new ChangePasswordDialog(this.page);
+    const item = this.menuItem("Change Password");
+    await expect(async () => {
+      if (!(await item.isVisible()))
+        await this.accountMenuButton.click({ timeout: 1_000 });
+      await item.click({ timeout: 1_000 });
+      await expect(dialog.form).toBeVisible({ timeout: 1_000 });
+    }).toPass();
+    return dialog;
   }
 
   public async signOut() {

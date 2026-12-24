@@ -139,18 +139,26 @@ export function useCompanyMobilePasswordSignIn() {
 
 /**
  * Change password (ADR CM-0030 §8): the current one, then a different new
- * one (400 `PASSWORD_UNCHANGED` otherwise). Other sessions end; on success
- * `mustChangePassword` is cleared, so reload to refresh the snapshot.
+ * one (400 `PASSWORD_UNCHANGED` otherwise). On success `mustChangePassword`
+ * is cleared, so reload to refresh the snapshot.
+ *
+ * `replaceSessions` (the default) ends every session, this one included, and
+ * starts a new one with no Active Company. Pass false to stay in the Company
+ * you are working in; the other sessions are then the caller's to end.
  */
 export function useCompanyChangePassword() {
   const { run, fetchStatus, error, clearError } = useAuthAction();
   const changePassword = useCallback(
-    (input: { currentPassword: string; newPassword: string }) =>
+    (input: {
+      currentPassword: string;
+      newPassword: string;
+      replaceSessions?: boolean;
+    }) =>
       run(() =>
         constructionAuthClient().changePassword({
           currentPassword: input.currentPassword,
           newPassword: input.newPassword,
-          revokeOtherSessions: true,
+          revokeOtherSessions: input.replaceSessions ?? true,
         }),
       ),
     [run],
