@@ -474,6 +474,8 @@ Product rules are in [ADR CM-0021](../adr/CM-0021-reporting-notifications-backup
 
 ### CM-902 — Reporting views and the Company Dashboard
 
+_The Company Dashboard (page, main-menu item and route) was removed on 2026-12-24 until it is built again (ADR CM-0021 §4). What follows about it is how it worked. The reporting views stay._
+
 - **The KPI definitions** (open question 1). **Material Approvals** counts pending Purchase Requests of the Project, Purchase Orders for it and Material Transfers out of it (the Project approves a dispatch). **Payment Approvals** counts pending Transactions and account transfers (both decided on the Transactions menu), petty-cash vouchers, Other Expenses and settlements of the Project's live invoices. Each count shows only with its menu's Approve flag on the Project, and is not limited by View all: it is the approver's queue, as the M5 and M7 tiles had it. The Company Dashboard's **approvals waiting** also counts Daily Worksheets and Equipment Usage sheets waiting for approval.
 - **Pending approvals ignore the duration**; Issues & Snags and Inspection Requests follow it by Issue Date and Inspection Date, as on the Project Dashboard (CM-805).
 - **`party_dues` is a view over a function.** `party_dues_on(workspace, as_on)` holds the finance rule once; the Project Dashboard's Due Payments read it as on the duration's last day (unchanged from CM-709), and `party_dues` is that function on each Company's today, which the Company Dashboard reads. A filter on `workspace_id` reaches the inner list of Companies, so only that Company's invoices are read.

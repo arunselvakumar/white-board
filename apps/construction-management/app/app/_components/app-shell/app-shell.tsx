@@ -63,7 +63,7 @@ const MAIN_CLASS = `${PAGE_WATERMARK_HOST_CLASS} flex min-w-0 flex-1 flex-col ou
 /**
  * Authenticated chrome (ADR-0049, ADR-0050): the ink sidebar carries it
  * all, with no top bar from `md` up: the User's account row with the
- * notification bell, the menu search, the Company Dashboard, Projects,
+ * notification bell, the menu search, the Feed, Projects,
  * Departments, Workspace, Masters and Settings, then the plan card, My
  * Profile, Switch Company (ADR-0051) and Sign out. On a phone a slim bar
  * opens the sidebar sheet and keeps the bell in reach. Inside a Project the
@@ -266,7 +266,7 @@ function FooterMenu({ pathname }: { pathname: string }) {
 }
 
 /**
- * The Company Dashboard, Projects, Departments (ADR CM-0046), Workspace,
+ * The Feed, Projects, Departments (ADR CM-0046), Workspace,
  * Masters and Settings (ADR CM-0034), each when the Role opens something
  * in it. Every row is one link: Departments, Workspace and Masters open
  * their page of cards and have no submenu (ADR CM-0060). The menu search

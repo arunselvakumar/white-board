@@ -2,37 +2,22 @@ import { can, type MemberAccess } from "@/src/shared-kernel/access";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 
 import {
-  companyDashboardTotals,
-  compareDashboardProjects,
-  type CompanyDashboardRow,
-  type CompanyDashboardTotals,
-  type DashboardProgress,
-  lastTwelveMonths,
-} from "../domain/company-dashboard";
-import {
   APPROVAL_MODULE_MENUS,
-  approvalsWaiting,
   materialApprovals,
   noApprovals,
   paymentApprovals,
-  type ApprovalCounts,
   type ApprovalModule,
   type MayApprove,
 } from "../domain/dashboard-approvals";
 import type {
   DashboardOwnIssues,
   DashboardPartyDue,
-  DashboardProgressReader,
   DashboardRange,
   DashboardSource,
-  PendingTracking,
 } from "./dashboard-ports";
 
 const ISSUES = "tracking.issues";
 const INSPECTIONS = "tracking.inspection_requests";
-const ATTENDANCE = "labour.attendance";
-const PAYMENTS = "finance.payments";
-const DASHBOARD = "reporting.project_dashboard";
 
 function mayApprove(access: MemberAccess, projectId: string): MayApprove {
   return (module: ApprovalModule) =>
@@ -56,8 +41,7 @@ async function ownIssues(
 
 /**
  * The Project Dashboard's KPI tiles and Due Payments read from the
- * reporting views (CM-902, ADR CM-0021 §4): the same numbers the Company
- * Dashboard shows for the Project.
+ * reporting views (ADR CM-0021 §4).
  */
 export class ProjectDashboardKpis {
   constructor(private readonly source: DashboardSource) {}
@@ -136,129 +120,4 @@ export class ProjectDashboardKpis {
     const dues = await this.source.payableDuesOn(workspaceId, projectId, asOn);
     return dues.filter((due) => due.due > 0n);
   }
-}
-
-export type CompanyDashboard = {
-  /** The Company's today: labour present and amounts due are on it. */
-  today: CalendarDate;
-  range: DashboardRange;
-  totals: CompanyDashboardTotals;
-  projects: CompanyDashboardRow[];
-  /** The member sees amounts due (Payments Read); due is null otherwise. */
-  financial: boolean;
-};
-
-/**
- * The Company Dashboard (CM-902, ADR CM-0021 §4). Its Projects are those
- * the member can see with Dashboard Read: every live Project for the
- * Owner, the assigned ones for a Member (`can` limits project menus to
- * assigned Projects). Each figure follows the Project Dashboard's rule on
- * that Project: approvals need the module's Approve flag; issues and
- * inspections their Read (issues the member's own without View all);
- * labour today Attendance Read; amounts due Payments Read (finance menus
- * carry no Financial flag, CM-0017).
- */
-export class CompanyDashboardReader {
-  constructor(
-    private readonly deps: {
-      source: DashboardSource;
-      progress: DashboardProgressReader;
-    },
-  ) {}
-
-  /** `range` defaults to the last 12 months ending the Company's today. */
-  async read(
-    access: MemberAccess,
-    asked: DashboardRange | null,
-  ): Promise<CompanyDashboard> {
-    const { source } = this.deps;
-    const { workspaceId } = access;
-    const today = await source.today(workspaceId);
-    const range = asked ?? lastTwelveMonths(today);
-    const candidates = await source.projects(
-      workspaceId,
-      access.role === "owner" ? null : [...access.projectIds],
-    );
-    const projects = candidates
-      .filter((project) =>
-        can(access, DASHBOARD, "read", { projectId: project.id }),
-      )
-      .sort(compareDashboardProjects);
-    const ids = projects.map((project) => project.id);
-    const may = (menu: Parameters<typeof can>[1], projectId: string) =>
-      can(access, menu, "read", { projectId });
-
-    const issueIds = ids.filter((id) => may(ISSUES, id));
-    const trackingIds = ids.filter(
-      (id) => issueIds.includes(id) || may(INSPECTIONS, id),
-    );
-    const attendanceIds = ids.filter((id) => may(ATTENDANCE, id));
-    const dueIds = ids.filter((id) => may(PAYMENTS, id));
-
-    const [approvals, tracking, labour, dues, progress] = await Promise.all([
-      ids.length === 0
-        ? new Map<string, ApprovalCounts>()
-        : source.pendingApprovals(workspaceId, ids),
-      trackingIds.length === 0
-        ? new Map<string, PendingTracking>()
-        : ownIssuesFor(source, access, issueIds.length > 0).then((own) =>
-            source.pendingTracking(workspaceId, {
-              projectIds: trackingIds,
-              today,
-              range,
-              own,
-            }),
-          ),
-      attendanceIds.length === 0
-        ? new Map<string, number>()
-        : source.labourPresent(workspaceId, attendanceIds, today),
-      dueIds.length === 0
-        ? new Map<string, bigint>()
-        : source.payableDueToday(workspaceId, dueIds),
-      ids.length === 0
-        ? new Map<string, DashboardProgress>()
-        : this.deps.progress.progressOf(workspaceId, ids),
-    ]);
-
-    const rows: CompanyDashboardRow[] = projects.map((project) => {
-      const id = project.id;
-      const counts = approvals.get(id) ?? noApprovals();
-      const pending = tracking.get(id);
-      const issues = issueIds.includes(id);
-      return {
-        id,
-        name: project.name,
-        status: project.status,
-        progress: progress.get(id) ?? null,
-        approvals: approvalsWaiting(counts, mayApprove(access, id)),
-        pendingIssues: issues
-          ? (pending?.pendingIssues ?? 0) + (pending?.delayedIssues ?? 0)
-          : null,
-        delayedIssues: issues ? (pending?.delayedIssues ?? 0) : null,
-        pendingInspections: may(INSPECTIONS, id)
-          ? (pending?.pendingInspections ?? 0)
-          : null,
-        employeesToday: attendanceIds.includes(id)
-          ? (labour.get(id) ?? 0)
-          : null,
-        due: dueIds.includes(id) ? (dues.get(id) ?? 0n) : null,
-      };
-    });
-    return {
-      today,
-      range,
-      totals: companyDashboardTotals(rows),
-      projects: rows,
-      // Permissions are Company-wide; a Member's Projects are assigned ones.
-      financial: can(access, PAYMENTS, "read"),
-    };
-  }
-}
-
-function ownIssuesFor(
-  source: DashboardSource,
-  access: MemberAccess,
-  readsIssues: boolean,
-): Promise<DashboardOwnIssues | null> {
-  return readsIssues ? ownIssues(source, access) : Promise.resolve(null);
 }

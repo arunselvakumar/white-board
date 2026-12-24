@@ -10,10 +10,10 @@ function percent(value: number): string {
 }
 
 /**
- * Project Progress % on the Project card and the Company Dashboard (ADR
- * CM-0013 §2, CM-0019 §4): a thin bar with the figure beside it, and the
- * weighting for screen readers and on hover. Nothing at all for a Project
- * without tasks: no bar rather than a made-up number.
+ * Project Progress % on the Project card (ADR CM-0013 §2, CM-0019 §4): a
+ * thin bar with the figure beside it, and the weighting for screen readers
+ * and on hover. Nothing at all for a Project without tasks: no bar rather
+ * than a made-up number.
  */
 export function ProjectProgressBar({
   progress,

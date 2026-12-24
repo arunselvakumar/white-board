@@ -10,14 +10,11 @@ import { GET as listOtherExpenses } from "@/app/api/construction/finance/other-e
 import { GET as listVouchers } from "@/app/api/construction/finance/petty-cash/vouchers/route";
 import { GET as listSettlements } from "@/app/api/construction/finance/settlements/route";
 import { GET as listTransactions } from "@/app/api/construction/finance/transactions/route";
-import { GET as getLabourSummary } from "@/app/api/construction/labour/summary/route";
 import { GET as getProcurementDashboard } from "@/app/api/construction/procurement/dashboard/route";
 import type { GetConstructionProcurementDashboardResponseModel as ProcurementDashboard } from "@/app/api/construction/procurement/dashboard/dashboard-models";
 import { GET as listPurchaseOrders } from "@/app/api/construction/procurement/purchase-orders/route";
 import { GET as listPurchaseRequests } from "@/app/api/construction/procurement/purchase-requests/route";
 import { GET as listTransfers } from "@/app/api/construction/procurement/transfers/route";
-import { GET as listEquipmentSheets } from "@/app/api/construction/site-work/equipment-sheets/route";
-import { GET as listWorksheets } from "@/app/api/construction/site-work/worksheets/route";
 import { GET as getTrackingDashboard } from "@/app/api/construction/tracking/dashboard/route";
 import type { GetConstructionTrackingDashboardResponseModel as TrackingDashboard } from "@/app/api/construction/tracking/dashboard/dashboard-models";
 import { GET as listInspections } from "@/app/api/construction/tracking/inspections/route";
@@ -25,7 +22,6 @@ import { GET as listIssues } from "@/app/api/construction/tracking/issues/route"
 import { addDays, todayIn } from "@/src/shared-kernel/calendar-date";
 import { actAs, addMember, addProject, newCompany } from "@/test/companies";
 import {
-  dashboardLabourAttendance,
   dashboardMaterialTransfer,
   dashboardPurchaseRequest,
   dashboardSheetStatus,
@@ -48,9 +44,6 @@ import {
   sharedAddWorksheetRow,
 } from "@/test/site-work";
 import { trackingInspectionRow, trackingIssueRow } from "@/test/tracking";
-
-import type { GetConstructionReportingCompanyDashboardResponseModel as CompanyDashboard } from "./company-dashboard-models";
-import { GET as getCompanyDashboard } from "./route";
 
 vi.mock(import("@repo/auth/construction/server"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -227,19 +220,11 @@ async function world() {
   await trackingInspectionRow(ws, tower, by);
   await trackingInspectionRow(ws, tower, by, { deleted: true });
 
-  // Labour on Tower today: present, half day, absent.
-  for (const status of ["present", "half_day", "absent"] as const)
-    await dashboardLabourAttendance(ws, by, {
-      projectId: tower,
-      date: TODAY,
-      status,
-    });
-
   return { ws, by, owner, tower, villa, contractor };
 }
 
 describe("dashboard views agree with the module lists (CM-902)", () => {
-  it("each KPI tile, Due Payments and the Company Dashboard equal the lists and reports on the same data", async () => {
+  it("each KPI tile and Due Payments equal the lists and reports on the same data", async () => {
     const s = await world();
     const projectId = s.tower;
     const owner = s.owner;
@@ -382,53 +367,6 @@ describe("dashboard views agree with the module lists (CM-902)", () => {
       paid: 5_000_00,
       due: 8_500_00,
       overdue: 6_000_00,
-    });
-
-    // The Company Dashboard's row for Tower says the same.
-    const company = await read<CompanyDashboard>(
-      owner,
-      getCompanyDashboard,
-      "reporting/company-dashboard",
-      DURATION,
-    );
-    const worksheets = await read<Total>(
-      owner,
-      listWorksheets,
-      "site-work/worksheets",
-      { projectId, approvalStatus: "pending" },
-    );
-    const usageSheets = await read<Total>(
-      owner,
-      listEquipmentSheets,
-      "site-work/equipment-sheets",
-      { projectId, approvalStatus: "pending" },
-    );
-    const labour = await read<{
-      employees: { present: number; halfDay: number };
-    }>(owner, getLabourSummary, "labour/summary", { projectId });
-    const row = company.projects.find((item) => item.id === projectId);
-    expect(row).toMatchObject({
-      name: "Tower A",
-      approvals:
-        procurement.approvals.total +
-        finance.approvals.total +
-        worksheets.total +
-        usageSheets.total,
-      pendingIssues: tracking.kpis.pendingIssues,
-      delayedIssues: 1,
-      pendingInspections: tracking.kpis.pendingInspections,
-      employeesToday: labour.employees.present + labour.employees.halfDay,
-      due: fromCentral?.due,
-    });
-    expect(row?.approvals).toBe(11);
-    expect(row?.employeesToday).toBe(2);
-    expect(company.totals).toMatchObject({
-      activeProjects: 2,
-      approvals: 21,
-      pendingIssues: 2,
-      pendingInspections: 1,
-      employeesToday: 2,
-      amountDue: 8_500_00,
     });
   });
 

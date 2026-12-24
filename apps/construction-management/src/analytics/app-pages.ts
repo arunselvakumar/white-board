@@ -9,7 +9,6 @@ type AppPage = Extract<AppRoutes, "/app" | `/app/${string}`>;
  */
 const APP_PAGES: Readonly<Record<AppPage, true>> = {
   "/app": true,
-  "/app/dashboard": true,
   "/app/departments": true,
   "/app/departments/human-resources": true,
   "/app/departments/manage": true,

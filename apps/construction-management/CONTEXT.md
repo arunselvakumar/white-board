@@ -209,7 +209,7 @@ A Project's figures over a chosen period (last 12 months by default): key figure
 _Avoid_: analytics, reports (those are files), Project home (there is none)
 
 **Company Dashboard**:
-The main menu's Dashboard: across the Projects a Team Member can see, the approvals waiting for them, open Issues & Snags, pending inspections, Employees present today and amounts due, with one row per Project leading to its Project Dashboard (ADR CM-0021 §4).
+Not in the product for now: it was removed until it is built again (ADR CM-0021 §4). Across the Projects a Team Member can see, the approvals waiting for them, open Issues & Snags, pending inspections, Employees present today and amounts due, with one row per Project leading to its Project Dashboard.
 _Avoid_: home, overview, analytics
 
 **Hidden module**:

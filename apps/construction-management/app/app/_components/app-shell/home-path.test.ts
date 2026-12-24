@@ -55,9 +55,6 @@ describe("homePathFor (ADR CM-0059)", () => {
     expect(home({ "marketing.visits": ["read"] })).toBe(
       "/app/marketing/visits",
     );
-    expect(home({ "reporting.project_dashboard": ["read"] })).toBe(
-      "/app/dashboard",
-    );
     expect(home({ "masters.suppliers": ["read"] })).toBe(
       "/app/masters/suppliers",
     );
