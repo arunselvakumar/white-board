@@ -311,17 +311,20 @@ describe("Project Activity: check-in entries (ADR CM-0044)", () => {
     ]);
     const [out, inside, voided, outside] = entries;
     expect(out).toEqual({
-      id: `check_in:${h.muruganOut}`,
+      id: expect.any(String) as string,
       kind: "check_in",
       date: day(-1),
       recordedAt: at(TODAY, "05:30").toISOString(),
       by: owner?.name,
+      byId: company.userId,
+      comments: { count: 0, latest: [] },
       person: {
         kind: "employee",
         id: h.murugan,
         name: "Murugan Ganesan",
         role: "Labour",
         canOpen: true,
+        userId: null,
       },
       action: "check_out",
       at: at(TODAY, "05:30").toISOString(),
@@ -378,7 +381,7 @@ describe("Project Activity: check-in entries (ADR CM-0044)", () => {
           : entry.kind,
       );
 
-    expect(await everything(company.cookie, h.sky, "?type=team")).toEqual(
+    expect(await everything(company.cookie, h.sky, "?type=people")).toEqual(
       all.filter((entry) => entry.kind !== "check_in"),
     );
     expect(await everything(company.cookie, h.sky, "?type=check_ins")).toEqual(
@@ -386,7 +389,7 @@ describe("Project Activity: check-in entries (ADR CM-0044)", () => {
     );
     expect(await kinds("?who=vendors")).toEqual(["check_in:vendor"]);
     // Vendors have no team entries in this feed.
-    expect(await kinds("?type=team&who=vendors")).toEqual([]);
+    expect(await kinds("?type=people&who=vendors")).toEqual([]);
     // Labours and Site Engineers alike are Employees (ADR CM-0055).
     expect(await kinds("?who=employees")).toEqual([
       "check_in:employee",

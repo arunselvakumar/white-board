@@ -3,10 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import { GET as getProjectActivity } from "@/app/api/construction/projects/projects/[id]/activity/route";
 import { createCheckInHandlers } from "@/src/labour/infrastructure/check-in-factory";
-import {
-  RECORD_AREAS,
-  RECORD_KINDS,
-} from "@/src/reporting/domain/record-changes";
+import { FEED_TYPES } from "@/src/reporting/domain/feed-types";
+import { RECORD_KINDS } from "@/src/reporting/domain/record-changes";
 import type { Flag } from "@/src/shared-kernel/access";
 import { addDays, todayIn } from "@/src/shared-kernel/calendar-date";
 import { newId } from "@/src/shared-kernel/ids";
@@ -16,7 +14,8 @@ import {
   memberWith,
   ownerWithCompany,
 } from "@/test/companies";
-import { moveEmployee, seedEmployee } from "@/test/employees";
+import { moveEmployee, seededRoleId, seedEmployee } from "@/test/employees";
+import { assignProjects, audited } from "@/test/feed";
 import { pngBytes } from "@/test/files";
 import { TEST_ORIGIN } from "@/test/sessions";
 
@@ -57,7 +56,7 @@ async function page(cookie: string, query = ""): Promise<Page> {
   return (await response.json()) as Page;
 }
 
-/** Every page of the feed; `filter` like `type=team`. */
+/** Every page of the feed; `filter` like `type=people`. */
 async function everything(cookie: string, filter = ""): Promise<Entry[]> {
   const entries: Entry[] = [];
   let cursor: string | null = null;
@@ -90,7 +89,8 @@ function words(entry: Entry | undefined): string {
     case "record":
       return [
         entry.sentence.lead,
-        entry.sentence.many ?? entry.records[0]?.name,
+        entry.sentence.many ??
+          (entry.sentence.named ? entry.records[0]?.name : null),
         entry.sentence.tail,
       ]
         .filter((part) => part != null && part !== "")
@@ -108,12 +108,7 @@ async function memberOn(
   projectIds: string[],
 ) {
   const member = await memberWith(company, permissions);
-  await prisma.constructionOrganizationTeamMemberProject.createMany({
-    data: projectIds.map((projectId) => ({
-      memberId: member.memberId,
-      projectId,
-    })),
-  });
+  await assignProjects(member.memberId, projectIds);
   return member;
 }
 
@@ -122,34 +117,6 @@ async function deleteProject(company: Company, id: string): Promise<void> {
   await prisma.constructionProjectsProject.update({
     where: { id },
     data: { deletedAt: new Date(), deletedBy: company.userId },
-  });
-}
-
-/** One audited change, as a command records it. */
-async function audited(
-  company: Company,
-  change: {
-    action: string;
-    entityType: string;
-    entityId?: string;
-    before?: Prisma.InputJsonObject;
-    after?: Prisma.InputJsonObject;
-    by?: string;
-    at?: Date;
-  },
-): Promise<void> {
-  await prisma.constructionOrganizationAuditEvent.create({
-    data: {
-      id: newId(),
-      workspaceId: company.workspaceId,
-      actorUserId: change.by ?? company.userId,
-      action: change.action,
-      entityType: change.entityType,
-      entityId: change.entityId ?? newId(),
-      before: change.before,
-      after: change.after,
-      occurredAt: change.at ?? new Date(),
-    },
   });
 }
 
@@ -313,7 +280,9 @@ describe("a Member's Feed", () => {
       await everything(member.cookie, `projectId=${company.temple}`),
     ).toEqual([]);
     // The Owner keeps the whole history.
-    expect((await everything(company.cookie, "type=team")).map(words)).toEqual(
+    expect(
+      (await everything(company.cookie, "type=people")).map(words),
+    ).toEqual(
       expect.arrayContaining([
         "Latha transferred from Temple Works to Sky Towers",
         "Ravi added to Temple Works",
@@ -336,25 +305,98 @@ describe("a Member's Feed", () => {
     expect(await everything(member.cookie, "type=check_ins")).toEqual([]);
   });
 
-  it("never holds recorded changes, not even when asked for them", async () => {
+  it("holds changes only to the kinds of record they may view, on their Projects", async () => {
+    const company = await company3();
+    const on = (projectId: string) => ({ projectId });
+    const change = (entityType: string, after: Prisma.InputJsonObject) =>
+      audited(company, { action: `${entityType}.updated`, entityType, after });
+    await change("task", { name: "Slab", ...on(company.sky) });
+    await change("task", { name: "Temple slab", ...on(company.temple) });
+    await change("issue", { name: "Crack", ...on(company.sky) });
+    await change("supplier", { name: "Ramco" });
+    await change("role", { name: "Mason" });
+    // No menu shows a Plan, and nobody has said which shows a Snag photo.
+    await change("subscription", {});
+    await change("snag_photo", { name: "S1", ...on(company.sky) });
+
+    const told = async (permissions: Record<string, Flag[]>) => {
+      const member = await memberOn(company, { ...FEED, ...permissions }, [
+        company.sky,
+      ]);
+      return records(await everything(member.cookie))
+        .map(words)
+        .sort();
+    };
+    expect(await told({})).toEqual([]);
+    expect(await told({ "tracking.tasks": ["read"] })).toEqual([]);
+    expect(await told({ "tracking.tasks": ["read", "view_all"] })).toEqual([
+      "updated Task Slab",
+    ]);
+    expect(
+      await told({
+        "tracking.issues": ["read", "view_all"],
+        "masters.suppliers": ["read"],
+      }),
+    ).toEqual(["updated Issue Crack", "updated Supplier Ramco"]);
+  });
+
+  it("holds the changes they made themselves where they may not view all", async () => {
+    const company = await company3();
+    const permissions: Record<string, Flag[]> = {
+      ...FEED,
+      "finance.petty_cash": ["read"],
+    };
+    const member = await memberOn(company, permissions, [company.sky]);
+    const voucher = (number: string, by: string) =>
+      audited(company, {
+        action: "petty_cash_voucher.created",
+        entityType: "petty_cash_voucher",
+        after: { number, projectId: company.sky },
+        by,
+      });
+    await voucher("PC/1", company.userId);
+    await voucher("PC/2", member.userId);
+    const told = async (cookie: string) =>
+      records(await everything(cookie, "type=payments")).map(words);
+    expect(await told(member.cookie)).toEqual([
+      "added Petty Cash Voucher PC/2",
+    ]);
+    const all = await memberOn(
+      company,
+      { ...permissions, "finance.petty_cash": ["read", "view_all"] },
+      [company.sky],
+    );
+    expect(await told(all.cookie)).toHaveLength(2);
+  });
+
+  it("holds sign-ins and people's accounts only with View on Team Members", async () => {
     const company = await company3();
     await audited(company, {
-      action: "project.updated",
-      entityType: "project",
-      entityId: company.sky,
+      action: "team_member.signed_in",
+      entityType: "team_member",
     });
-    const member = await memberOn(company, WITH_CHECK_INS, [company.sky]);
-    expect(records(await everything(member.cookie))).toEqual([]);
-    for (const area of RECORD_AREAS)
-      expect(await everything(member.cookie, `type=${area}`)).toEqual([]);
+    const [without, viewer] = await Promise.all([
+      memberOn(company, FEED, [company.sky]),
+      memberOn(company, { ...FEED, "organization.team_members": ["read"] }, [
+        company.sky,
+      ]),
+    ]);
+    expect(await everything(without.cookie, "type=sign_ins")).toEqual([]);
+    const seen = records(await everything(viewer.cookie, "type=sign_ins"));
+    expect(seen.map(words)).toContain("signed in");
+    // They are nobody's Project's.
+    expect(
+      await everything(viewer.cookie, `type=sign_ins&projectId=${company.sky}`),
+    ).toEqual([]);
   });
 });
 
 describe("the Owner's Feed", () => {
   it("holds every Project's Activity and check-ins under no Project", async () => {
     const company = await company3();
-    const team = await everything(company.cookie, "type=team");
-    expect(team.map(words).sort()).toEqual([
+    const team = await everything(company.cookie, "type=people");
+    const moves = team.filter((entry) => entry.kind !== "record");
+    expect(moves.map(words).sort()).toEqual([
       "Kumar added to Sky Towers",
       "Kumar transferred from Sky Towers to Palm Grove",
       "Latha added to Temple Works",
@@ -417,10 +459,10 @@ describe("the Owner's Feed", () => {
       await everything(company.cookie),
     );
 
-    expect(words(settings)).toBe("Attendance and leave settings updated");
+    expect(words(settings)).toBe("updated Attendance and leave settings");
     expect(settings).toMatchObject({ records: [], project: null });
 
-    expect(words(task)).toBe("Task Slab casting deleted");
+    expect(words(task)).toBe("deleted Task Slab casting");
     expect(task).toMatchObject({
       area: "tracking",
       by: "Arun Selva Kumar",
@@ -428,11 +470,11 @@ describe("the Owner's Feed", () => {
       project: { name: "Sky Towers", canOpen: true },
     });
 
-    expect(words(document)).toBe("Document added to Project Sky Towers");
+    expect(words(document)).toBe("added a document to Project Sky Towers");
     expect(document).toMatchObject({ note: "plan.pdf", project: null });
 
     // The record's name now, not when it changed.
-    expect(words(created)).toBe("Contractor Sri Balaji Constructions added");
+    expect(words(created)).toBe("added Contractor Sri Balaji Constructions");
     expect(created).toMatchObject({
       records: [{ id: contractor, canOpen: true, projectId: null }],
     });
@@ -455,10 +497,10 @@ describe("the Owner's Feed", () => {
       at: at(day(-1), "11:01"),
     });
     const [plaster, batch] = records(
-      await everything(company.cookie, "type=tracking"),
+      await everything(company.cookie, "type=site_work"),
     );
-    expect(words(plaster)).toBe("Task Plaster completed");
-    expect(words(batch)).toBe("3 Tasks completed");
+    expect(words(plaster)).toBe("completed Task Plaster");
+    expect(words(batch)).toBe("completed 3 Tasks");
     expect(batch?.records.map((record) => record.name)).toEqual([
       "Beam",
       "Column",
@@ -488,7 +530,7 @@ describe("the Owner's Feed", () => {
       entityId: id,
     });
     const told = async () =>
-      records(await everything(company.cookie, "type=tracking"));
+      records(await everything(company.cookie, "type=site_work"));
     expect(await told()).toMatchObject([
       { records: [{ name: "Slab", projectId: company.sky }] },
     ]);
@@ -515,8 +557,8 @@ describe("the Owner's Feed", () => {
     await file(beam, company.palm);
     await file(slab, company.sky);
     await file(slab, company.sky);
-    const [entry] = records(await everything(company.cookie, "type=tracking"));
-    expect(words(entry)).toBe("File added to 2 Tasks");
+    const [entry] = records(await everything(company.cookie, "type=site_work"));
+    expect(words(entry)).toBe("added a file to 2 Tasks");
     expect(entry?.project).toBeNull();
   });
 
@@ -537,22 +579,25 @@ describe("the Owner's Feed", () => {
       records(await everything(company.cookie, filter)).map(words);
 
     expect(await told("type=site_work")).toEqual([
-      "Worksheet WS/3 approved",
-      "Worksheet WS/2 approved",
-      "Worksheet WS/1 approved",
+      "approved Worksheet WS/3",
+      "approved Worksheet WS/2",
+      "approved Worksheet WS/1",
     ]);
     expect(await told("type=materials")).toEqual([]);
-    expect(await told("type=team")).toEqual([]);
+    // Creating the Company made the Owner an Employee.
+    expect(await told("type=people")).toEqual([
+      "added Employee Arun Selva Kumar",
+    ]);
     expect(await told(`type=site_work&projectId=${company.sky}`)).toEqual([
-      "Worksheet WS/2 approved",
-      "Worksheet WS/1 approved",
+      "approved Worksheet WS/2",
+      "approved Worksheet WS/1",
     ]);
     expect(await told(`type=site_work&to=${day(-2)}`)).toEqual([
-      "Worksheet WS/1 approved",
+      "approved Worksheet WS/1",
     ]);
     expect(await told(`type=site_work&from=${day(-1)}`)).toEqual([
-      "Worksheet WS/3 approved",
-      "Worksheet WS/2 approved",
+      "approved Worksheet WS/3",
+      "approved Worksheet WS/2",
     ]);
   });
 
@@ -583,7 +628,26 @@ describe("the Owner's Feed", () => {
       records(await everything(company.cookie, `projectId=${company.sky}`)).map(
         words,
       ),
-    ).toEqual(["Location Block A moved"]);
+    ).toEqual(["moved Location Block A"]);
+  });
+
+  it("finds minimum stock by the Project it was set for", async () => {
+    const company = await company3();
+    const minimum = (kind: string, id: string) =>
+      audited(company, {
+        action: "stock_settings.updated",
+        entityType: "stock_setting",
+        after: { location: { kind, id }, minStockQty: "5.000" },
+      });
+    await minimum("project", company.sky);
+    await minimum("project", company.palm);
+    await minimum("store", newId());
+    expect(
+      await everything(
+        company.cookie,
+        `type=materials&projectId=${company.sky}`,
+      ),
+    ).toHaveLength(1);
   });
 
   it("asks for every kind of record in every area", async () => {
@@ -591,13 +655,12 @@ describe("the Owner's Feed", () => {
     for (const [entityType] of Object.entries(RECORD_KINDS))
       await audited(company, { action: `${entityType}.updated`, entityType });
     const kinds = new Set<string>();
-    for (const area of RECORD_AREAS)
-      for (const entry of records(
-        await everything(company.cookie, `type=${area}`),
-      )) {
-        expect(entry.area).toBe(area);
-        kinds.add(entry.sentence.lead);
-      }
+    for (const type of FEED_TYPES)
+      if (type !== "all" && type !== "check_ins")
+        for (const entry of records(
+          await everything(company.cookie, `type=${type}`),
+        ))
+          kinds.add(entry.sentence.lead);
     expect(kinds.size).toBeGreaterThan(60);
   });
 
@@ -622,6 +685,28 @@ describe("the Owner's Feed", () => {
       entityType: "labour_attendance",
     });
     expect(records(await everything(company.cookie))).toHaveLength(shown + 1);
+  });
+
+  it("says which Role someone new was given", async () => {
+    const company = await company3();
+    const roleId = await seededRoleId(company.workspaceId, "Site Engineer");
+    // The two ways a command records that there was nothing before.
+    for (const before of [undefined, {}])
+      await audited(company, {
+        action: "employee.created",
+        entityType: "employee",
+        entityId: company.kumar,
+        before,
+        after: { name: "Kumar", roleId },
+      });
+    const added = records(
+      await everything(company.cookie, "type=people"),
+    ).filter((entry) => words(entry) === "added Employee Kumar");
+    const role = { label: "Role", from: null, to: "Site Engineer" };
+    expect(added.map((entry) => entry.changed)).toEqual([
+      [expect.objectContaining(role)],
+      [expect.objectContaining(role)],
+    ]);
   });
 
   it("returns names, never the rest of what a change recorded", async () => {

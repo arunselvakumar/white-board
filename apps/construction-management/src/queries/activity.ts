@@ -1,9 +1,15 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import type { VendorActivityPageResponse } from "@/app/api/construction/labour/_activity/activity-fields";
 import type { ListConstructionLabourEmployeeActivityResponseModel } from "@/app/api/construction/labour/employees/[id]/activity/activity-models";
 import type { ListConstructionProjectsProjectActivityResponseModel } from "@/app/api/construction/projects/projects/[id]/activity/activity-models";
 import type { ListConstructionReportingFeedResponseModel } from "@/app/api/construction/reporting/feed/feed-models";
+
+import type { ConstructionReportingFeedSummaryResponseModel } from "@/app/api/construction/reporting/feed/summary/summary-models";
+import type {
+  FeedType,
+  ProjectActivityType,
+} from "@/src/reporting/domain/feed-types";
 
 import { apiJson } from "./http";
 import { EMPLOYEES_API, EMPLOYEES_KEY } from "./employees";
@@ -11,7 +17,7 @@ import { PROJECT_ACTIVITY_KEY, PROJECTS_API } from "./projects";
 import { VENDORS_API, VENDORS_KEY } from "./vendors";
 
 export const FEED_API = "/api/construction/reporting/feed";
-const FEED_KEY = ["reporting", "feed"] as const;
+export const FEED_KEY = ["reporting", "feed"] as const;
 
 export type EmployeeActivityPage =
   ListConstructionLabourEmployeeActivityResponseModel;
@@ -25,6 +31,7 @@ export type ProjectActivityEntry = ProjectActivityPage["items"][number];
 
 export type FeedPage = ListConstructionReportingFeedResponseModel;
 export type FeedEntry = FeedPage["items"][number];
+export type FeedSummary = ConstructionReportingFeedSummaryResponseModel;
 
 export const EMPLOYEE_ACTIVITY_TYPES = [
   "all",
@@ -40,27 +47,6 @@ export type PersonActivityType = (typeof PERSON_ACTIVITY_TYPES)[number];
 
 export const PROJECT_ACTIVITY_WHO = ["all", "employees", "vendors"] as const;
 export type ProjectActivityWho = (typeof PROJECT_ACTIVITY_WHO)[number];
-
-export const PROJECT_ACTIVITY_TYPES = ["all", "team", "check_ins"] as const;
-export type ProjectActivityType = (typeof PROJECT_ACTIVITY_TYPES)[number];
-
-/** The Feed's types for a Member: what a Project's own Activity shows. */
-export const MEMBER_FEED_TYPES = PROJECT_ACTIVITY_TYPES;
-/** The Owner also filters by the area of a recorded change (ADR CM-0080 §4). */
-export const OWNER_FEED_TYPES = [
-  ...MEMBER_FEED_TYPES,
-  "projects",
-  "site_work",
-  "tracking",
-  "materials",
-  "payments",
-  "sales",
-  "people",
-  "marketing",
-  "masters",
-  "company",
-] as const;
-export type FeedType = (typeof OWNER_FEED_TYPES)[number];
 
 export type EmployeeActivityFilter = {
   type: EmployeeActivityType;
@@ -185,5 +171,24 @@ export function projectActivityQuery(
         meta,
       ),
     getNextPageParam: (last) => last.nextCursor,
+  });
+}
+
+/** Today beside a feed: the Feed's, or a Project's Activity's. */
+export const FEED_SUMMARY_KEY = ["reporting", "feed-summary"] as const;
+
+export const FEED_SUMMARY_API = `${FEED_API}/summary`;
+
+export function feedSummaryQuery(projectId: string | null) {
+  return queryOptions({
+    queryKey: [...FEED_SUMMARY_KEY, projectId],
+    queryFn: ({ meta }) =>
+      apiJson<FeedSummary>(
+        projectId == null
+          ? FEED_SUMMARY_API
+          : `${PROJECTS_API}/${encodeURIComponent(projectId)}/activity/summary`,
+        undefined,
+        meta,
+      ),
   });
 }

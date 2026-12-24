@@ -6,6 +6,7 @@ import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
 import { isResponse } from "@/app/api/_lib/require-session";
 import { backupLinkSecret } from "@/src/composition/backup-jobs";
 import { checkBackupLink } from "@/src/reporting/domain/backup-link";
+import { recordDownload } from "@/src/reporting/infrastructure/record-download";
 import { objectStorage } from "@/src/shared-kernel/files/storage-from-env";
 
 import {
@@ -92,9 +93,19 @@ export async function GET(
       );
     const file = await objectStorage().get(job.fileKey);
     if (file == null) return expired();
+    const fileName = job.fileName ?? "backup.zip";
+    if (job.workspaceId != null)
+      await recordDownload({
+        kind: "backup_job",
+        id: job.id,
+        workspaceId: job.workspaceId,
+        projectId: job.projectId,
+        fileName,
+        by: user.userId,
+      });
     const headers: Record<string, string> = {
       "content-type": "application/zip",
-      "content-disposition": `attachment; filename="${job.fileName ?? "backup.zip"}"`,
+      "content-disposition": `attachment; filename="${fileName}"`,
       "cache-control": "private, no-store",
     };
     if (file.contentLength != null)

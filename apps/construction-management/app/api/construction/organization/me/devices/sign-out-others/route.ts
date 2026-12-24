@@ -1,3 +1,4 @@
+import { recordDevicesSignedOut } from "@/app/api/_lib/account-activity";
 import { mapError } from "@/app/api/_lib/map-error";
 import { isResponse, requireUserSession } from "@/app/api/_lib/require-session";
 import { deviceHandlers } from "@/src/composition/account";
@@ -15,6 +16,7 @@ export async function POST(request: Request): Promise<Response> {
       userId: session.userId,
       currentSessionId: session.sessionId,
     });
+    if (signedOut > 0) await recordDevicesSignedOut(request.headers, "others");
     const body: SignOutConstructionOrganizationOtherDevicesResponseModel = {
       signedOut,
     };

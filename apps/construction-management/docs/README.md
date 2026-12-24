@@ -16,6 +16,8 @@ Everything here was produced from a walkthrough of a demo tenant of the legacy p
 | [03-target-architecture.md](./03-target-architecture.md)   | AWS deployment, contexts → Postgres schemas → API prefixes, shared kernel, data conventions, migration, ADR list |
 | [04-gaps-and-roadmap.md](./04-gaps-and-roadmap.md)         | What the legacy lacks (product + India compliance), phased roadmap, open questions                               |
 
+**Adding a feature?** It must show in the Feed and on the Project's Activity: follow the [`activity-feed` skill](../../../.grok/skills/activity-feed/SKILL.md) (ADR CM-0082).
+
 ### Module specifications (`modules/`)
 
 Each spec has the same sections: Legacy behaviour · Entities & fields · Workflows & states · Business rules · Permissions · Relationships · Reports & exports · Rebuild recommendations · Open questions.

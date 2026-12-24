@@ -14,11 +14,11 @@ export const dynamic = "force-dynamic";
 const activity = createProjectActivity();
 
 /**
- * The Project's Activity (ADR CM-0038 §1, §4, CM-0055): Employees added,
- * removed and transferred in and out, and everyone's
- * check-in entries with Attendance Read (ADR CM-0044), 30 a page, newest
- * effective date first. 404 for another Company's Project or one the
- * Member is not on.
+ * The Project's Activity (ADR CM-0038 §4, CM-0082 §2), 30 a page, newest
+ * effective date first: Employees added, removed and transferred in and out,
+ * check-in entries with Attendance Read (ADR CM-0044), and the changes to
+ * the Project's records on the menus the viewer holds View on. 404 for
+ * another Company's Project or one the Member is not on.
  */
 export async function GET(
   request: Request,

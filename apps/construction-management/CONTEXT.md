@@ -157,12 +157,16 @@ Who works on a Project: its Employees, Contractors, Suppliers and Vendors. Each 
 _Avoid_: Resources (on a site that means manpower, material and machinery), members (for all four), assignment
 
 **Activity**:
-A read-only feed, newest first, of what happened: on an Employee's page (Projects joined, left and moved between, attendance, each Check In and Check Out, marked inactive), on a Vendor's page (Projects they were added to and removed from, and each Check In and Check Out; ADR CM-0044 §7), and as a Project module (Employees added and removed, and everyone's Check In and Check Out). Each entry sits on the day it applies to, not the day it was typed, and says who recorded it and when (ADR CM-0038). A check-in entry shows its photo, where it was taken and Open in Maps, only to viewers with Attendance Read on its Project; a voided one stays, struck through (ADR CM-0044).
+A read-only feed, newest first, of what happened: on an Employee's page (Projects joined, left and moved between, attendance, each Check In and Check Out, marked inactive), on a Vendor's page (Projects they were added to and removed from, and each Check In and Check Out; ADR CM-0044 §7), and as a Project module: what the Feed has about that one Project (Employees added and removed, everyone's Check In and Check Out, and every change to the Project's records the viewer may view, with Comments; ADR CM-0082). Each entry sits on the day it applies to, not the day it was typed, and says who recorded it and when (ADR CM-0038). A check-in entry shows its photo, where it was taken and Open in Maps, only to viewers with Attendance Read on its Project; a voided one stays, struck through (ADR CM-0044).
 _Avoid_: history (that is the transfer history), log, timeline, audit trail (for the screen)
 
 **Feed**:
-The first item in the main menu: the Activity of every Project a Team Member is on, in one list, newest first. A Member sees in it what each Project's own Activity shows them. The Owner sees every Project's, Check Ins under no Project, and every change recorded in the Company (tasks, purchase orders, payments, Human Resources, Masters, settings), in words, without amounts. Filtered by Type, Project and dates. Needs **Feed** View and **Project** View in the Permission Matrix (ADR CM-0080).
+The first item in the main menu: what happened in the Company, newest first, each entry starting with who did it ("Priya Raman approved Purchase Order PO-0142"), without amounts. A Member sees the Activity of the Projects they are on and changes to what their Role lets them view; signing in and passwords need View on **Team Members**. The Owner sees everything. Filtered by Type, Project and dates. Needs **Feed** View and **Project** View in the Permission Matrix (ADR CM-0080, CM-0082).
 _Avoid_: notifications (those are sent to one person), news, wall, audit log (for the screen)
+
+**Comment**:
+What a Team Member writes under an entry of the Feed or of a Project's Activity, as one thread on both. Whoever sees the entry may read and write; its writer or the Owner may delete it (ADR CM-0082 §6).
+_Avoid_: remark (that is on the record itself), reply, note, post
 
 **Custom Field**:
 A field a Team Member names on one Project ("Site engineer", "Architect") and fills with text. Names already used on other Projects are offered so spelling stays the same.

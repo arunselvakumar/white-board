@@ -142,3 +142,31 @@ model ConstructionReportingBackupJob {
   @@map("backup_jobs")
   @@schema("construction_reporting")
 }
+
+/// A comment under an entry of the Feed or of a Project's Activity (ADR
+/// CM-0082 §6). An entry is no row of its own: `subject_kind` and
+/// `subject_id` name what it shows (`feed-entry-id.ts`), and the columns
+/// after them say who may see it. Never edited; deleted ones are kept.
+model ConstructionReportingFeedComment {
+  id          String    @id @db.Uuid
+  workspaceId String    @map("workspace_id")
+  /// `move`, `check_in` or `record`.
+  subjectKind String    @map("subject_kind")
+  subjectId   String    @map("subject_id") @db.Uuid
+  /// What kind of record changed, as the audit trail calls it; null otherwise.
+  recordKind  String?   @map("record_kind")
+  /// The Projects the entry is on; a transfer has two.
+  projectIds  String[]  @map("project_ids") @db.Uuid
+  /// Whose doing the entry is.
+  entryBy     String    @map("entry_by")
+  body        String
+  createdBy   String    @map("created_by")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(3)
+  deletedBy   String?   @map("deleted_by")
+
+  @@index([workspaceId, subjectId, createdAt])
+  @@index([workspaceId, createdAt])
+  @@map("feed_comments")
+  @@schema("construction_reporting")
+}

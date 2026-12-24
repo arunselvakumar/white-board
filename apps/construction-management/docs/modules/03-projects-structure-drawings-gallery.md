@@ -611,6 +611,8 @@ M4 answered the open questions below with recommended defaults in [ADR CM-0013](
 
 ### Project → Activity (ADR CM-0038)
 
+> **Since [ADR CM-0082](../adr/CM-0082-the-feed-as-a-social-feed.md) (2026-12-24):** Activity is the Feed for this one Project. It also holds every change to the Project's records on menus the viewer may view, takes comments, and has the Types All, Site work, Materials, Payments, People, Check-In and Sales (`type=people` replaces `type=team`). `GET …/activity/summary` is today beside it.
+
 - **Activity** is a Project module (`activity`, `/app/projects/{id}/activity`) under **Overview**, right after Dashboard. Its menu is `projects.project`: anyone with Project Read who is on the Project sees it, with no Permission Matrix cell of its own, so existing Roles see it without a grant migration. Hide / show modules hides it like any other. Opening a Project still lands on Dashboard, or on Activity when Dashboard is hidden or not allowed.
 - It is a read-only feed of people joining and leaving the Project: **Site Engineer added / removed**, **Labour added / removed**, **transferred in** (from which Project) and **transferred out** (to which Project). The day's attendance status is not in it (question 2 of the ADR).
 - It also shows each **Check In and Check Out** of everyone on the Project, one entry each ("Murugan Ganesan checked in · 10:02 am", with their role, the photo, the location and Open in Maps, a void struck through), to viewers with Attendance Read on the Project (ADR CM-0044).

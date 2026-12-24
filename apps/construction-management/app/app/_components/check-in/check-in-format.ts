@@ -1,6 +1,5 @@
 import { formatMobile } from "@repo/auth/construction/mobile";
 
-import { formatTime } from "@/app/app/_components/check-in/check-in-entry-parts";
 import type {
   CheckInAction,
   CheckInEntry,
@@ -9,7 +8,23 @@ import type {
 } from "@/src/queries/check-ins";
 import { type AppHref, type HrefSuffix, pageHref } from "@/lib/page-href";
 
-export { formatTime };
+const timeFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** `10:02 am` in the Company's time zone. */
+export function formatTime(at: string | number, timeZone: string): string {
+  let format = timeFormats.get(timeZone);
+  if (format == null) {
+    format = new Intl.DateTimeFormat("en-IN", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone,
+    });
+    timeFormats.set(timeZone, format);
+  }
+  // ICU puts a narrow no-break space before am/pm; screens and tests want a space.
+  return format.format(new Date(at)).replace(/\s+/g, " ").toLowerCase();
+}
 
 /** A kind is its own segment in the address. */
 export const KIND_SEGMENTS: Record<CheckInKind, string> = {

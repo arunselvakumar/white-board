@@ -3,6 +3,7 @@
 - Status: accepted (2026-12-24, the owner asked for it)
 - Date: 2026-12-24
 - Relates to: [CM-0038](CM-0038-project-staffing-and-activity-feeds.md) (what an Activity feed is), [CM-0044](CM-0044-check-ins-in-the-activity-feeds-and-teams-rows-open-profiles.md) (check-in entries need Attendance View), [CM-0059](CM-0059-menus-follow-the-role.md) (menus follow the Role), [CM-0024](CM-0024-new-menus-reach-existing-designations.md) (a new Permission Matrix cell and who gets it), [CM-0021](CM-0021-reporting-notifications-backups-product-decisions.md) §4 (reporting reads other contexts' tables)
+- Amended by: [CM-0082](CM-0082-the-feed-as-a-social-feed.md) (2026-12-24): Members see recorded changes too, each by their own View; entries start with the person, take comments and hold sign-ins; a Project's Activity holds its records' changes
 - Amends: [CM-0034](CM-0034-hr-main-menu.md) and [CM-0046](CM-0046-departments-menu.md) (the main menu's order)
 
 ## Context

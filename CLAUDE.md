@@ -39,6 +39,7 @@ Do not start P1 (attendance, enquiry CRM, certificates, WhatsApp, live classroom
 | `.grok/skills/frontend-patterns/SKILL.md` | How to build forms, selects, and the in-app shell |
 | `.grok/skills/tanstack-query/SKILL.md`    | Client reads: `queryOptions` + `useSuspenseQuery` |
 | `.grok/skills/modular-monolith/SKILL.md`  | Domain/application/infrastructure layering        |
+| `.grok/skills/activity-feed/SKILL.md`     | Construction Management: what shows in the Feed   |
 | `AGENTS.md`                               | Architecture don’ts and commands                  |
 | `apps/construction-management/docs/`      | Construction Management PRDs, tickets, and ADRs   |
 

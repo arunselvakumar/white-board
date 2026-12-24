@@ -1,13 +1,14 @@
 import { createLoader, createParser, parseAsStringLiteral } from "nuqs/server";
 
 import {
-  MEMBER_FEED_TYPES,
-  OWNER_FEED_TYPES,
-  PROJECT_ACTIVITY_TYPES,
   PROJECT_ACTIVITY_WHO,
   type FeedFilter,
   type ProjectActivityFilter,
 } from "@/src/queries/activity";
+import {
+  FEED_TYPES,
+  PROJECT_ACTIVITY_TYPES,
+} from "@/src/reporting/domain/feed-types";
 
 /**
  * The feeds' filters in the address, read the same way by the page on the
@@ -65,24 +66,18 @@ export function projectActivityFilter(search: {
   };
 }
 
-/**
- * The Feed's filter from the address, for the page's prefetch. The screen
- * reads the same names with `FilteredActivity`. A type the viewer has no
- * filter for reads as All.
- */
-export async function loadFeedFilter(
-  searchParams: Promise<Record<string, string | string[] | undefined>>,
-  owner: boolean,
-): Promise<FeedFilter> {
-  const types: readonly FeedFilter["type"][] = owner
-    ? OWNER_FEED_TYPES
-    : MEMBER_FEED_TYPES;
-  const search = await createLoader({
-    type: parseAsStringLiteral(types).withDefault("all"),
-    projectId: parseAsUuid,
-    from: parseAsCalendarDate,
-    to: parseAsCalendarDate,
-  })(searchParams);
+/** The Feed: Type, Project, From and To. */
+export const FEED_SEARCH = {
+  type: parseAsStringLiteral(FEED_TYPES).withDefault("all"),
+  projectId: parseAsUuid,
+  from: parseAsCalendarDate,
+  to: parseAsCalendarDate,
+};
+
+export const loadFeedSearch = createLoader(FEED_SEARCH);
+
+/** The Feed's filter from what the address holds. */
+export function feedFilter(search: FeedFilter): FeedFilter {
   return {
     type: search.type,
     projectId: search.projectId,
