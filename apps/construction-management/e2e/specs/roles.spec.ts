@@ -133,6 +133,21 @@ rolesPageTest.describe("Role Management", () => {
   );
 
   rolesPageTest(
+    "should open on HRMS without Projects in the menu, when a member's Role is HRMS Staff",
+    async ({ newMember }) => {
+      const member = await newMember({ roleName: "HRMS Staff" });
+      const page = await member.page();
+      const projectsPage = new ProjectsPage(page);
+      await page.goto("/app");
+      await expect(page).toHaveURL("/app/hrms");
+      await page.goto("/app/departments");
+      await expect(projectsPage.mainMenu.getByRole("link")).toHaveText([
+        "Departments",
+      ]);
+    },
+  );
+
+  rolesPageTest(
     "should give a member new menus, when the Owner adds a grant to their Role",
     { tag: ["@pr"] },
     async ({ owner, newMember, page: ownerPage }) => {

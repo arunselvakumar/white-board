@@ -13,7 +13,6 @@ companyTest.describe("HRMS leave", () => {
     async ({ owner, newMember, page }) => {
       const member = await newMember({
         roleName: "HRMS Staff",
-        memberType: "hrms",
       });
       await creditLeave(owner.api, {
         memberId: member.id,
@@ -53,7 +52,6 @@ companyTest.describe("HRMS leave", () => {
     async ({ owner, newMember, page }) => {
       const member = await newMember({
         roleName: "HRMS Staff",
-        memberType: "hrms",
       });
       await creditLeave(owner.api, {
         memberId: member.id,

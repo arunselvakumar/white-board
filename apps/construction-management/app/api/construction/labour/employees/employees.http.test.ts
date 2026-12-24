@@ -1066,6 +1066,14 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       expect(await codeOf(refused)).toBe("EMPLOYEE_NOT_INVITED");
     }
 
+    // Edit Employee leaves Member Type out (ADR CM-0078): it stays.
+    const kept = await update(
+      company.cookie,
+      await get(company.cookie, invited.id),
+      { email: `ravi-${suffix}@site.test`, signIn: { canSignIn: true } },
+    );
+    expect(await json(kept)).toMatchObject({ signIn: { memberType: "hrms" } });
+
     // Member Type changes on Edit; the sign-in then follows the Projects.
     const normal = await update(
       company.cookie,

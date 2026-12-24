@@ -4,7 +4,7 @@ import { KeyRound, Send, Share2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 import { Button } from "@repo/ui/components/button";
-import { Label, RequiredIndicator } from "@repo/ui/components/label";
+import { Label } from "@repo/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@repo/ui/components/radio-group";
 import { Switch } from "@repo/ui/components/switch";
 
@@ -47,7 +47,7 @@ function statusText(
   return `Invited${invited == null ? "" : ` on ${invited}`}. They show as Joining Pending until they sign in with ${ways} and accept.`;
 }
 
-/** One choice of a radio card: Set a password, Invite them, Normal, HRMS. */
+/** One way a new sign-in starts: Set a password or Invite them. */
 function RadioCard({
   value,
   title,
@@ -65,51 +65,6 @@ function RadioCard({
         <span className="text-muted-foreground block text-xs">{text}</span>
       </span>
     </Label>
-  );
-}
-
-/** Normal, or Human Resources only: which plan count they use (ADR CM-0062 §2). */
-function MemberTypeField({
-  form,
-  disabled,
-}: {
-  form: UseFormReturn<EmployeeFormValues>;
-  disabled: boolean;
-}) {
-  return (
-    <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">
-        Member type
-        <RequiredIndicator />
-      </legend>
-      <Controller
-        name="memberType"
-        control={form.control}
-        render={({ field }) => (
-          <RadioGroup
-            value={field.value}
-            // Base UI radios ignore a disabled fieldset.
-            disabled={disabled}
-            onValueChange={(value) => {
-              field.onChange(value);
-            }}
-            className="grid gap-3 sm:grid-cols-2"
-            aria-required
-          >
-            <RadioCard
-              value="normal"
-              title="Normal"
-              text="Works on Projects. Their Role decides what they may do."
-            />
-            <RadioCard
-              value="hrms"
-              title="Human Resources only"
-              text="Attendance, leave and salary. No Projects."
-            />
-          </RadioGroup>
-        )}
-      />
-    </fieldset>
   );
 }
 
@@ -196,11 +151,12 @@ function NewSignIn({
 /**
  * The Sign-in card on Add and Edit Employee (ADR CM-0055 §4, CM-0062 §2).
  * "Can sign in" is off by default. Turned on for someone without a
- * sign-in, the admin chooses Set a password or Invite them, and Normal or
- * Human Resources only; they sign in with their mobile or their email. For someone
- * who signs in already, Edit shows the status, Set password, and while
- * Joining Pending Share invite link and Resend invite; turning it off
- * removes the sign-in on Save. The Owner's sign-in cannot be turned off.
+ * sign-in, the admin chooses Set a password or Invite them; they sign in
+ * with their mobile or their email, and their Role decides what they open
+ * (ADR CM-0078). For someone who signs in already, Edit shows the status,
+ * Set password, and while Joining Pending Share invite link and Resend
+ * invite; turning it off removes the sign-in on Save. The Owner's sign-in
+ * cannot be turned off.
  */
 export function EmployeeSignInCard({
   form,
@@ -331,10 +287,6 @@ export function EmployeeSignInCard({
 
       {canSignIn && signIn == null && (
         <NewSignIn form={form} companyName={companyName} disabled={readOnly} />
-      )}
-
-      {canSignIn && !isOwner && (
-        <MemberTypeField form={form} disabled={readOnly} />
       )}
     </FormSection>
   );

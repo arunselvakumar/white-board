@@ -56,7 +56,6 @@ projectTest.describe("Masters", () => {
       await expect(
         addEmployeePage.signInMethod("Set a password"),
       ).toBeChecked();
-      await expect(addEmployeePage.memberType("Normal")).toBeChecked();
       await addEmployeePage.passwordField.fill(PASSWORD);
       await addEmployeePage.saveButton.click();
       await expect(

@@ -13,7 +13,6 @@ companyTest.describe("HRMS salary", () => {
     async ({ owner, newMember, page }) => {
       const member = await newMember({
         roleName: "HRMS Staff",
-        memberType: "hrms",
       });
       const structure = await createSalaryStructure(owner.api);
       await configureSalary(owner.api, {

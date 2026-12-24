@@ -192,6 +192,8 @@ See module 11 for widget detail; summary here: Today's Snapshot (Present Today /
 
 ### Member types (link to module 01)
 
+> **Since [ADR CM-0078](../adr/CM-0078-no-member-type-on-the-employee-form.md) (2026-12-24):** the Employee form does not ask for the type. Everyone new is Normal, and the **HRMS Staff** Role gives attendance, leave and salary without Projects.
+
 The Team Member form (`#/employeeAddUpdate`) has a **Type**:
 
 - **Normal Team Member** — works on projects; step 2 Select Projects, step 3 Role Permissions (`#/employeeRolePermission`). Also an HRMS employee (can check in, apply leave) if granted HRMS permissions.

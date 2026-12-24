@@ -45,7 +45,6 @@ type CompanyFixtures = {
     grants?: Grants;
     roleName?: string;
     projectIds?: string[];
-    memberType?: "normal" | "hrms";
     name?: string;
   }) => Promise<SignedInMember>;
 };
@@ -101,7 +100,6 @@ export const companyTest = test.extend<CompanyFixtures>({
       const member = await addMember(owner.api, {
         roleId: role,
         projectIds: input.projectIds,
-        memberType: input.memberType,
         name: input.name,
         mobile: newMobile(),
       });

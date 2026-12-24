@@ -17,7 +17,6 @@ companyTest.describe("HRMS attendance", () => {
     async ({ newMember, page }) => {
       const member = await newMember({
         roleName: "HRMS Staff",
-        memberType: "hrms",
       });
       const memberPage = await member.page({
         geolocation: CHENNAI,
@@ -45,7 +44,6 @@ companyTest.describe("HRMS attendance", () => {
     async ({ owner, newMember, page }) => {
       const member = await newMember({
         roleName: "HRMS Staff",
-        memberType: "hrms",
       });
       await setGpsRequirement(owner.api, "record_only");
       await createOfficeBranch(owner.api, {

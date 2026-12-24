@@ -5,6 +5,7 @@
 - Number: written as CM-0061; renumbered to CM-0062 when [CM-0061](CM-0061-remove-wings-and-amenities.md) merged first. The comments in this ADR's migrations (`20261221100000_construction_organization_office_staff_become_employees`, `20261221100100_identity_office_staff_memberships`, `20261221100200_construction_labour_owner_employees`) still say CM-0061: migrations are not edited after they are written.
 - Supersedes: the **Office Staff** page and the `/api/construction/organization/team-members/…` routes ([CM-0030](CM-0030-users-and-roles.md) §6, [CM-0032](CM-0032-staff-and-salary.md), [CM-0036](CM-0036-one-staff-group-and-site-engineers.md)); "Office Staff" in the Staff menu of [CM-0055](CM-0055-employees-replace-labours-and-site-engineers.md) §5; the mobile-only sign-in of Employees ([CM-0053](CM-0053-site-engineers-sign-in-with-mobile.md), CM-0055 §4); the Team Members section of a Project's Teams page ([CM-0042](CM-0042-project-resources-become-teams.md))
 - Amends: [CM-0049](CM-0049-manage-departments.md) (a third system Department), [CM-0030](CM-0030-users-and-roles.md) §5 and [CM-0021](CM-0021-reporting-notifications-backups-product-decisions.md) §10 (the Owner has a Role on their Employee; ownership transfer moves it)
+- Amended by: [CM-0078](CM-0078-no-member-type-on-the-employee-form.md) (§2: the form no longer asks for a Member Type)
 - Relates to: [CM-0050](CM-0050-role-department.md), [CM-0054](CM-0054-hr-default-roles.md), [CM-0059](CM-0059-menus-follow-the-role.md)
 
 ## Context
