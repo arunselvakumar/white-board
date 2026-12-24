@@ -20,6 +20,8 @@ export type Caller = {
   workspaceId: string | null;
   role: string | null;
   impersonated?: boolean;
+  /** False when the User turned Share usage data off (ADR CM-0081). */
+  sharesUsageData?: boolean;
 };
 
 /**
@@ -78,6 +80,7 @@ export class LogLine {
     this.setId("callerWorkspaceId", caller.workspaceId);
     this.setId("callerRole", caller.role);
     if (caller.impersonated === true) this.set("callerImpersonated", true);
+    if (caller.sharesUsageData === false) this.set("callerUsageDataOff", true);
     return this;
   }
 

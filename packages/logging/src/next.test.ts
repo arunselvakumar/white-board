@@ -7,6 +7,9 @@ import type { LogRecord } from "./sink";
 import { state } from "./state";
 
 const records: LogRecord[] = [];
+/** What `observeRequest` was told, in order. */
+const observed: (string | LogRecord | undefined)[] = [];
+let observerThrows = false;
 
 beforeAll(() => {
   registerLogging({
@@ -14,10 +17,19 @@ beforeAll(() => {
     sink: (record) => {
       records.push(record);
     },
+    observeRequest: ({ method }) => {
+      observed.push(`started ${String(method)}`);
+      return (record) => {
+        observed.push(record);
+        if (observerThrows) throw new Error("observer");
+      };
+    },
   });
 });
 beforeEach(() => {
   records.length = 0;
+  observed.length = 0;
+  observerThrows = false;
 });
 afterAll(() => {
   trace.disable();
@@ -75,6 +87,34 @@ describe("a Next request", () => {
       },
     });
     expect(JSON.stringify(records)).not.toContain("secret");
+  });
+
+  it("tells the observer as it starts, then hands it the finished line", async () => {
+    await request("/x", 201, () => {
+      expect(observed).toEqual(["started POST"]);
+      return Promise.resolve();
+    });
+    expect(observed).toEqual(["started POST", records[0]]);
+  });
+
+  it("hands the observer nothing for a request that writes no line", async () => {
+    await request("/x", 200, () => {
+      currentLogLine()?.discard();
+      return Promise.resolve();
+    });
+    expect(observed).toEqual(["started POST", undefined]);
+    observed.length = 0;
+    await request("/_next/static/chunk.js", 200);
+    expect(observed).toEqual([]);
+  });
+
+  it("is not failed by an observer that throws", async () => {
+    observerThrows = true;
+    await request("/x", 200);
+    expect(records).toEqual([
+      expect.objectContaining({ level: "info" }),
+      expect.objectContaining({ message: "A request observer failed" }),
+    ]);
   });
 
   it("succeeds on 4xx and fails on 5xx with the error a handler caught", async () => {
