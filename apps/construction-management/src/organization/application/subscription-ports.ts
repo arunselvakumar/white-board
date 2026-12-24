@@ -8,6 +8,9 @@ import type {
 } from "../domain/subscription-order";
 import type { UsageSnapshot } from "../domain/usage";
 
+/** Whether the User shares usage data (ADR CM-0081 §7). */
+export type UsageDataChoice = (userId: string) => Promise<boolean>;
+
 export type SettleResult = "paid" | "already_paid" | "not_found";
 
 export type InvoiceListParams = {

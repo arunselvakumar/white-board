@@ -1,3 +1,4 @@
+import { accounts } from "@repo/auth/construction/server";
 import { prisma, type PrismaClient } from "@repo/construction-db";
 
 import type { PlanGate } from "@/src/shared-kernel/plan";
@@ -63,6 +64,7 @@ export function createSubscriptionHandlers(
     deps?.gateway === undefined ? paymentGatewayFromEnv() : deps.gateway,
     deps?.webhookVerifier ?? webhookVerifierFromEnv(),
     deps?.seller ?? sellerFromEnv(),
+    (userId) => accounts.sharesUsageData(userId),
     deps?.clock,
   );
 }

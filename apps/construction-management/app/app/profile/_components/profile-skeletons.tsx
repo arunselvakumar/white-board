@@ -113,7 +113,7 @@ export function PrivacySectionSkeleton() {
         description="Your own data and your account."
       />
       <ItemListSkeleton
-        rows={2}
+        rows={3}
         media="icon"
         trailing="action"
         label="Loading privacy"

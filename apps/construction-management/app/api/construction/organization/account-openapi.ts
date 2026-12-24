@@ -29,6 +29,10 @@ import {
 } from "./me/devices/device-models";
 import { GetConstructionOrganizationMyMenuAccessResponseModel } from "./me/menu-access/get-my-menu-access-response-model";
 import {
+  SetConstructionOrganizationMyUsageDataRequestModel,
+  USAGE_DATA_PATH,
+} from "./me/usage-data/usage-data-models";
+import {
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   OWNERSHIP_PATH,
   TransferConstructionOrganizationOwnershipRequestModel,
@@ -53,6 +57,7 @@ export const accountOpenApiComponents: OpenApiComponents = {
   GetConstructionOrganizationMyAccountResponseModel,
   GetConstructionOrganizationMyMenuAccessResponseModel,
   DeleteConstructionOrganizationMyAccountRequestModel,
+  SetConstructionOrganizationMyUsageDataRequestModel,
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   TransferConstructionOrganizationOwnershipRequestModel,
   TransferConstructionOrganizationOwnershipResponseModel,
@@ -148,6 +153,17 @@ export const accountOpenApiOperations: OpenApiOperation[] = [
     successDescription: "The caller's grants",
     successSchema: GetConstructionOrganizationMyMenuAccessResponseModel,
     errors: SESSION_ERRORS,
+  },
+  {
+    method: "post",
+    path: USAGE_DATA_PATH,
+    summary:
+      "Turn the signed-in User's own Share usage data on or off (My Profile → Privacy, ADR CM-0081): product analytics about them, in every Company and on every device. On until they turn it off",
+    tags: ACCOUNT,
+    body: SetConstructionOrganizationMyUsageDataRequestModel,
+    successStatus: StatusCodes.NO_CONTENT,
+    successDescription: "Saved",
+    errors: [StatusCodes.BAD_REQUEST, ...SESSION_ERRORS],
   },
   {
     method: "post",

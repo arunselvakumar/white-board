@@ -414,6 +414,9 @@ model ConstructionOrganizationSubscriptionOrder {
   status           ConstructionOrganizationSubscriptionOrderStatus @default(created)
   invoiceNumber    String?                                         @unique @map("invoice_number")
   createdBy        String                                          @map("created_by")
+  /// White Board staff placed it, signed in as the customer (ADR CM-0029).
+  /// Razorpay's webhook has no Session to tell (ADR CM-0081).
+  placedByStaff    Boolean                                         @default(false) @map("placed_by_staff")
   createdAt        DateTime                                        @default(now()) @map("created_at") @db.Timestamptz(3)
   paidAt           DateTime?                                       @map("paid_at") @db.Timestamptz(3)
   failedAt         DateTime?                                       @map("failed_at") @db.Timestamptz(3)

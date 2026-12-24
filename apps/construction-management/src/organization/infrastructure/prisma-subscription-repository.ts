@@ -94,6 +94,7 @@ function toOrder(row: OrderRow): SubscriptionOrder {
     status: row.status,
     invoiceNumber: row.invoiceNumber,
     createdBy: row.createdBy,
+    placedByStaff: row.placedByStaff,
     createdAt: row.createdAt,
     paidAt: row.paidAt,
     failedAt: row.failedAt,
@@ -147,6 +148,7 @@ export class PrismaSubscriptionRepository implements SubscriptionRepository {
           gatewayOrderId: order.gatewayOrderId,
           status: order.status,
           createdBy: order.createdBy,
+          placedByStaff: order.placedByStaff,
           createdAt: order.createdAt,
         },
       });

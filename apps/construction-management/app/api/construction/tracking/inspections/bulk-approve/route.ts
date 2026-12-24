@@ -1,3 +1,5 @@
+import { currentLogLine } from "@repo/logging";
+
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
 import { isResponse } from "@/app/api/_lib/require-session";
 import { requestProjectId } from "@/app/api/construction/tracking/project-scope";
@@ -36,6 +38,7 @@ export async function POST(request: Request): Promise<Response> {
       { approve: true },
       false,
     );
+    currentLogLine()?.set("decidedCount", outcome.decided.length);
     return Response.json(toBulkDecideResponse(outcome));
   } catch (error) {
     return mapError(error);

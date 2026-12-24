@@ -1,12 +1,10 @@
 "use client";
 
-import {
-  useCompanyAuth,
-  useCompanySignOut,
-  useCompanyUser,
-} from "@repo/auth/construction/react";
+import { useCompanyAuth, useCompanyUser } from "@repo/auth/construction/react";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@repo/ui/components/button";
+
+import { useSignOut } from "@/components/auth/use-sign-out";
 
 /**
  * The amber bar pinned to the top of every page while White Board staff are
@@ -17,7 +15,7 @@ import { Button } from "@repo/ui/components/button";
 export function ImpersonationBanner() {
   const { impersonatedBy } = useCompanyAuth();
   const { user } = useCompanyUser();
-  const { signOut, fetchStatus } = useCompanySignOut();
+  const { signOut, fetchStatus } = useSignOut();
   if (impersonatedBy == null || user == null) return null;
 
   return (

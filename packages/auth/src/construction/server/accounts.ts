@@ -261,6 +261,24 @@ export const accounts = {
     });
   },
 
+  /** Share usage data (ADR CM-0081 §7), for a request without their Session. */
+  async sharesUsageData(userId: string): Promise<boolean> {
+    const user = await prisma.identityUser.findUnique({
+      where: { id: userId },
+      select: { shareUsageData: true },
+    });
+    return user?.shareUsageData === true;
+  },
+
+  /** Turns Share usage data on or off, in every Company and on every device. */
+  async setShareUsageData(userId: string, share: boolean): Promise<void> {
+    await prisma.identityUser.update({
+      where: { id: userId },
+      // Not `updatedAt`: `hasAdminPassword` compares it with the password's.
+      data: { shareUsageData: share },
+    });
+  },
+
   /** The User's live sessions, most recently active first. */
   async listSessions(
     userId: string,

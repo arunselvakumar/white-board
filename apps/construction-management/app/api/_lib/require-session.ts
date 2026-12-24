@@ -16,6 +16,8 @@ export type CompanySession = {
   workspaceId: string;
   role: CompanyRole;
   user: CompanyAuthUser;
+  /** White Board staff, signed in as the User (ADR CM-0029). */
+  impersonated: boolean;
 };
 
 /**
@@ -69,6 +71,7 @@ export async function requireCompanySession(
     workspaceId: state.workspaceId,
     role: state.role,
     user: state.user,
+    impersonated: state.impersonatedBy != null,
   };
 }
 

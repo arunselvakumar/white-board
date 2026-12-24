@@ -44,6 +44,7 @@ export function companyAuthStateFor(session: {
       phoneNumber: session.phoneNumber ?? null,
       image: null,
       mustChangePassword: session.mustChangePassword ?? false,
+      shareUsageData: true,
     },
     impersonatedBy: null,
   };

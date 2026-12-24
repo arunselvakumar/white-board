@@ -1,3 +1,4 @@
+import { currentLogLine } from "@repo/logging";
 import { StatusCodes } from "http-status-codes";
 
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
@@ -121,6 +122,7 @@ export async function POST(request: Request): Promise<Response> {
       photo: model.photo,
       location: model.location,
     });
+    currentLogLine()?.setId("checkAction", model.action);
     const body: RecordConstructionLabourCheckInResponseModel = {
       entry: toEntryResponse(recorded.entry),
       repeated: recorded.repeated,

@@ -1,3 +1,4 @@
+import { currentLogLine } from "@repo/logging";
 import { StatusCodes } from "http-status-codes";
 
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
@@ -437,6 +438,7 @@ export async function POST(request: Request): Promise<Response> {
       params: paramsOf(model, scope, pettyCashAccounts, own, marketing),
       includesMoney: financial && printsAmounts(model.kind),
     });
+    currentLogLine()?.setId("reportKind", model.kind);
     return Response.json(toReportJobResponse(job), {
       status: StatusCodes.CREATED,
     });

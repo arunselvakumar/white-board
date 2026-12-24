@@ -9,6 +9,7 @@ import type {
   ListConstructionOrganizationDevicesResponseModel,
   SignOutConstructionOrganizationOtherDevicesResponseModel,
 } from "@/app/api/construction/organization/me/devices/device-models";
+import type { SetConstructionOrganizationMyUsageDataRequestModel } from "@/app/api/construction/organization/me/usage-data/usage-data-models";
 import type {
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   TransferConstructionOrganizationOwnershipRequestModel,
@@ -102,6 +103,12 @@ export function deleteMyAccount(
   body: DeleteConstructionOrganizationMyAccountRequestModel,
 ): Promise<void> {
   return post(`/me/account/delete`, body);
+}
+
+export function setShareUsageData(
+  body: SetConstructionOrganizationMyUsageDataRequestModel,
+): Promise<void> {
+  return post(`/me/usage-data`, body);
 }
 
 export function transferOwnership(

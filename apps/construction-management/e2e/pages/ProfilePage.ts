@@ -29,6 +29,10 @@ export class ProfilePage extends AppShellPage {
     return this.page.getByRole("region", { name: "Photo" });
   }
 
+  public get shareUsageDataSwitch() {
+    return this.page.getByRole("switch", { name: "Share usage data" });
+  }
+
   public async uploadPhoto(file: string) {
     await this.upload("Choose photo file", file);
   }

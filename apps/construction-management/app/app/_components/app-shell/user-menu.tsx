@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  useCompanyAuth,
-  useCompanySignOut,
-  useCompanyUser,
-} from "@repo/auth/construction/react";
+import { useCompanyAuth, useCompanyUser } from "@repo/auth/construction/react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CreditCard,
@@ -27,6 +23,7 @@ import {
   DropdownMenuSeparator,
 } from "@repo/ui/components/dropdown-menu";
 
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { myProfileQuery } from "@/src/queries/my-profile";
 
 export function initials(name: string): string {
@@ -97,7 +94,7 @@ export function UserMenuContent({
   email: string;
   onChangePassword: () => void;
 }) {
-  const { signOut, fetchStatus } = useCompanySignOut();
+  const { signOut, fetchStatus } = useSignOut();
   return (
     <DropdownMenuContent align="end" className="w-60">
       <DropdownMenuGroup>

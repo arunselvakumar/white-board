@@ -13,6 +13,8 @@ export type CompanyAuthUser = {
    * them to Change password and the API answers 403 (ADR CM-0030 §8).
    */
   mustChangePassword: boolean;
+  /** Share usage data in My Profile; on until they turn it off (ADR CM-0081). */
+  shareUsageData: boolean;
 };
 
 export type SignedInCompanyAuthState = {

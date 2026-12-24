@@ -2,6 +2,7 @@ import { companies } from "@repo/auth/construction/server";
 import { Prisma, prisma, type PrismaClient } from "@repo/construction-db";
 import { logError } from "@repo/logging";
 
+import { queueCompanyAnalyticsDeletion } from "@/src/analytics/deletion-jobs";
 import type { CompanyDeletionStore } from "@/src/organization/application/company-deletion-handlers";
 import type { CompanyDeletion } from "@/src/organization/domain/company-deletion";
 import { PrismaCompanyDeletionStore } from "@/src/organization/infrastructure/prisma-company-deletion-store";
@@ -237,8 +238,9 @@ export type PurgeDeps = {
 /**
  * Purges one due Company: its rows (`purgeCompanyRows`), then every
  * stored object under `companies/<id>/` (listed, plus the `stored_files`
- * keys), then its memberships, invitations and Workspace in `@repo/auth`,
- * and marks the `company_deletions` record completed with the summary. An
+ * keys), then its memberships, invitations and Workspace in `@repo/auth`.
+ * The deletion of its analytics events is queued (ADR CM-0081 §8) before the
+ * `company_deletions` record is marked completed with the summary. An
  * object that cannot be deleted is left for the daily orphan clean-up
  * (CM-901), which removes objects that no `stored_files` row names.
  */
@@ -276,6 +278,7 @@ export async function purgeCompany(
   await (deps.purgeWorkspace ?? ((id) => companies.purge(id)))(
     deletion.workspaceId,
   );
+  await queueCompanyAnalyticsDeletion(db, deletion.workspaceId);
   deletion.complete(summary, clock());
   await store.save(deletion);
   return summary;

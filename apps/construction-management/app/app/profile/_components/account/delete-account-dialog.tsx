@@ -23,6 +23,7 @@ import { Textarea } from "@repo/ui/components/textarea";
 import { FieldError } from "@/components/auth/field-error";
 import { FormAlert } from "@/components/auth/form-alert";
 import { fieldForCode } from "@/lib/server-errors";
+import { forgetPageViews } from "@/src/analytics/page-view-storage";
 import { deleteMyAccount, type MyAccountModel } from "@/src/queries/account";
 import { QueryHttpError } from "@/src/queries/http";
 
@@ -118,6 +119,7 @@ export function DeleteAccountDialog({
         confirmation: values.confirmation,
         code: values.code,
       });
+      forgetPageViews();
       navigateInApp("/sign-in?account=deleted");
     } catch (error) {
       if (

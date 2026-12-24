@@ -34,6 +34,7 @@ export async function POST(request: Request): Promise<Response> {
     const started = await handlers.checkout({
       workspaceId: session.workspaceId,
       by: session.userId,
+      byStaff: session.impersonated,
       choice: model,
       billing: model.billingAddress,
     });
