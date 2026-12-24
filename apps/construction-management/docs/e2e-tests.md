@@ -9,24 +9,27 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-169 tests, 38 tagged @pr, 12 also on a phone.
+172 tests, 38 tagged @pr, 13 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
-| Test                                                                                                             | Tags            | Spec                      |
-| ---------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------- |
-| should land on Projects with the new Company active, when a new User signs up by email and creates a Company     | **@pr**         | `sign-up.spec.ts`         |
-| should neither reveal nor replace the account, when someone signs up with an email that already has one          |                 | `sign-up.spec.ts`         |
-| should open Create Company, when a signed-in User with no Company opens Choose Company                           |                 | `sign-up.spec.ts`         |
-| should refuse a wrong password and then sign in, when the Owner signs in by email                                | **@pr**         | `sign-in.spec.ts`         |
-| should return to the page that was asked for, when a signed-out visitor opens a deep link and signs in           | **@pr**         | `sign-in.spec.ts`         |
-| should ask for a new password first, when a member signs in by mobile with the password the Owner set            | **@pr** @mobile | `sign-in.spec.ts`         |
-| should say what is wrong and who resets the password, when a mobile number is mistyped or its password forgotten |                 | `sign-in.spec.ts`         |
-| should keep a member on Change password, when they try to open the app before choosing their own password        |                 | `sign-in.spec.ts`         |
-| should end the session, when the Owner signs out from the account menu                                           | **@pr**         | `sign-out.spec.ts`        |
-| should sign in with the new password, when the Owner resets it with the emailed code                             |                 | `forgot-password.spec.ts` |
-| should show only the chosen Company's Projects, when a User of two Companies picks one and then switches         | **@pr**         | `choose-company.spec.ts`  |
-| should show the impersonation banner on every page and end on Stop, when support staff sign in as a customer     | **@pr**         | `sign-in-as.spec.ts`      |
+| Test                                                                                                                   | Tags            | Spec                      |
+| ---------------------------------------------------------------------------------------------------------------------- | --------------- | ------------------------- |
+| should land on Projects with the new Company active, when a new User signs up by email and creates a Company           | **@pr**         | `sign-up.spec.ts`         |
+| should neither reveal nor replace the account, when someone signs up with an email that already has one                |                 | `sign-up.spec.ts`         |
+| should open Create Company, when a signed-in User with no Company opens Choose Company                                 |                 | `sign-up.spec.ts`         |
+| should refuse a wrong password and then sign in, when the Owner signs in by email                                      | **@pr**         | `sign-in.spec.ts`         |
+| should return to the page that was asked for, when a signed-out visitor opens a deep link and signs in                 | **@pr**         | `sign-in.spec.ts`         |
+| should ask for a new password first, when a member signs in by mobile with the password the Owner set                  | **@pr** @mobile | `sign-in.spec.ts`         |
+| should say what is wrong and who resets the password, when a mobile number is mistyped or its password forgotten       |                 | `sign-in.spec.ts`         |
+| should keep a member on Change password, when they try to open the app before choosing their own password              |                 | `sign-in.spec.ts`         |
+| should end the session, when the Owner signs out from the account menu                                                 | **@pr**         | `sign-out.spec.ts`        |
+| should sign in with the new password, when the Owner resets it with the emailed code                                   |                 | `forgot-password.spec.ts` |
+| should stay in the same Company and sign every other device out, when an Owner of two Companies changes their password |                 | `change-password.spec.ts` |
+| should say what is wrong and keep the old password, when the current password or the confirmation does not match       |                 | `change-password.spec.ts` |
+| should change the password from the account menu, when a member's Role only opens Projects                             | @mobile         | `change-password.spec.ts` |
+| should show only the chosen Company's Projects, when a User of two Companies picks one and then switches               | **@pr**         | `choose-company.spec.ts`  |
+| should show the impersonation banner on every page and end on Stop, when support staff sign in as a customer           | **@pr**         | `sign-in-as.spec.ts`      |
 
 ## Staff and Roles
 
