@@ -29,6 +29,7 @@ import {
 } from "./me/devices/device-models";
 import { GetConstructionOrganizationMyMenuAccessResponseModel } from "./me/menu-access/get-my-menu-access-response-model";
 import {
+  GetConstructionOrganizationMyUsageDataResponseModel,
   SetConstructionOrganizationMyUsageDataRequestModel,
   USAGE_DATA_PATH,
 } from "./me/usage-data/usage-data-models";
@@ -57,6 +58,7 @@ export const accountOpenApiComponents: OpenApiComponents = {
   GetConstructionOrganizationMyAccountResponseModel,
   GetConstructionOrganizationMyMenuAccessResponseModel,
   DeleteConstructionOrganizationMyAccountRequestModel,
+  GetConstructionOrganizationMyUsageDataResponseModel,
   SetConstructionOrganizationMyUsageDataRequestModel,
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   TransferConstructionOrganizationOwnershipRequestModel,
@@ -152,6 +154,17 @@ export const accountOpenApiOperations: OpenApiOperation[] = [
     successStatus: StatusCodes.OK,
     successDescription: "The caller's grants",
     successSchema: GetConstructionOrganizationMyMenuAccessResponseModel,
+    errors: SESSION_ERRORS,
+  },
+  {
+    method: "get",
+    path: USAGE_DATA_PATH,
+    summary:
+      "Whether the caller's browser may send page views now (ADR CM-0081). It asks before each one, so a choice made on another device counts at once",
+    tags: ACCOUNT,
+    successStatus: StatusCodes.OK,
+    successDescription: "Whether to send them",
+    successSchema: GetConstructionOrganizationMyUsageDataResponseModel,
     errors: SESSION_ERRORS,
   },
   {

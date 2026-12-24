@@ -4,7 +4,7 @@ import { useCompanyUser } from "@repo/auth/construction/react";
 import { useMutation, useSuspenseQuery } from "@tanstack/react-query";
 import { ChartNoAxesColumn, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "@repo/ui/components/button";
 import {
   Item,
@@ -84,19 +84,24 @@ function DeleteAccountAction() {
 function ShareUsageData() {
   const router = useRouter();
   const { user } = useCompanyUser();
+  const [refreshing, startRefresh] = useTransition();
   const save = useMutation({
     mutationFn: setShareUsageData,
     // The Session in the root layout holds the choice, and page views follow it.
     onSuccess: () => {
-      router.refresh();
+      startRefresh(() => {
+        router.refresh();
+      });
     },
   });
   if (user == null) return null;
-  // What they chose until the refreshed Session says the same.
-  const shares =
-    save.isError || save.variables === undefined
-      ? user.shareUsageData
-      : save.variables.share;
+  // What they chose until the refreshed Session is here; then the Session, as
+  // they may have chosen differently on another device.
+  const chosen =
+    !save.isError && (save.isPending || refreshing)
+      ? save.variables
+      : undefined;
+  const shares = chosen?.share ?? user.shareUsageData;
   return (
     <Item variant="outline" role="listitem" className="flex-wrap">
       <ItemMedia variant="icon">

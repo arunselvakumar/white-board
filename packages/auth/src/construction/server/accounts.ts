@@ -479,7 +479,8 @@ export const accounts = {
    * Erases a User's identity (CM-907): sessions, sign-in methods and codes
    * go; the row stays so ids elsewhere still point at something, with the
    * name "Deleted user", an address that cannot receive mail, and no
-   * mobile or photo. The User can never sign in again.
+   * mobile or photo. The User can never sign in again, and shares no usage
+   * data: a payment of theirs may still be confirmed later.
    */
   async erase(userId: string, db: Db = prisma): Promise<void> {
     const user = await db.identityUser.findUnique({
@@ -509,6 +510,7 @@ export const accounts = {
         phoneNumber: null,
         phoneNumberVerified: false,
         image: null,
+        shareUsageData: false,
         updatedAt: new Date(),
       },
     });

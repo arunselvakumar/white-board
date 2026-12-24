@@ -25,7 +25,7 @@ Autocapture, session replay, heatmaps, surveys and PostHog's error tracking are 
 
 Only production sends anything. Development, tests and previews have no key.
 
-Three settings turn it on: `POSTHOG_PROJECT_TOKEN`, `POSTHOG_PROJECT_ID` and `POSTHOG_PERSONAL_API_KEY`. The first sends, the other two delete. Nothing is sent unless all three are set, so we never collect what we could not delete. To stop, unset the token alone: deletions still run.
+Three settings turn it on: `POSTHOG_PROJECT_TOKEN`, `POSTHOG_PROJECT_ID` and `POSTHOG_PERSONAL_API_KEY`. The first sends, the other two delete. Nothing is sent unless all three are set, so we never collect what we could not delete. To stop, unset the token alone and deploy: deletions still run, and pages already open stop too (§4).
 
 ### 2. The events
 
@@ -62,7 +62,8 @@ What the line does not know is added to it where it is known:
 - **`company_created`** and **`join_request_accepted`**: when the request starts, the caller is not yet in the Company it is about.
 - **`report_generated`**: the report's kind is in the request body.
 - **`approval_decided` for several Inspections at once**: those two routes skip the ones already decided, and answer 200 even when that is all of them. They put how many they decided on the line, and none means no event. Every other bulk decision is all or none, and a repeat answers 409.
-- **`subscription_paid`**: a payment is confirmed by the browser, by Razorpay's webhook, or by both. It is raised once, when the order becomes paid, for the User who placed it. The webhook has no Session, so the order gets a flag, set at checkout, for one placed by White Board staff signed in as the customer. Such an order sends no event (§6).
+- **`approval_decided` for Transactions and account transfers at once**: they share one route, which puts how many of each it decided on the line. `document` is `transaction` or `account_transfer`, as when one is decided by itself, and `mixed` for both.
+- **`subscription_paid`**: a payment is confirmed by the browser, by Razorpay's webhook, or by both. It is raised once, when the order becomes paid, for the User who placed it. The webhook has no Session, so the order gets a flag, set at checkout, for one placed by White Board staff signed in as the customer. Such an order sends no event (§6), and neither does one whose User has since turned the switch off or deleted their account.
 
 PostHog being slow or down never slows or fails a request. An event that cannot be sent is lost, not retried.
 
@@ -75,6 +76,7 @@ The PostHog script loads inside `/app` and nowhere else. Public pages have no an
 - The query, the page title and the referrer are dropped: search boxes put typed names in the address.
 - `before_send` rebuilds each event from a list of allowed properties, so a property a new SDK version adds is not sent. Beside our own, it keeps the browser, the operating system, the type of device, and random ids for the visit and the tab.
 - What the script remembers is in local storage, not a cookie. It is cleared on sign-out, when the User turns the switch off (§7), and before another User's first page view.
+- Before each page view the browser asks our server whether it may still send one. An open page keeps the settings it was loaded with, and the User may since have turned the switch off on another device, or we may have stopped analytics. A no, or no answer, means no page view. It costs one small request for each page opened.
 - The script asks PostHog for no settings, so nothing can be turned on from PostHog's side.
 - The browser talks to PostHog directly. A proxy through our own address would get past ad blockers, but Next.js rewrites [forward cookies by default](https://posthog.com/docs/advanced/proxy/nextjs), and ours include the Session.
 
@@ -103,7 +105,7 @@ A Privacy Policy that names PostHog is published before the first event is sent.
 - **Delete My Account** also deletes the User's PostHog person and events.
 - **Delete Company** also deletes the events with that Company's id, on the day the Company is purged. Its Users keep theirs from other Companies. PostHog deletes by anything but a person only through a data deletion request, which its own staff review first. We send the request and do not learn whether it was refused, so somebody has to look at the project's list of requests.
 
-Both run from the queue an hour later, because PostHog deletes only the events it already has. PostHog being down does not hold up a deletion: a job that runs out of attempts logs an error and is queued again for the next day, until it works. A project can have five open requests at a time, and the rest wait the same way. PostHog removes events [in batches, usually at a weekend](https://posthog.com/docs/privacy/data-storage), so they are gone some days after ours.
+Both run from the queue an hour later, because PostHog deletes only the events it already has. PostHog being down does not hold up a deletion: a job that runs out of attempts logs an error and starts over the next day, until it works. It is the same row of the queue, changed in one write, so a crash in between cannot lose it. A project can have five open requests at a time, and the rest wait the same way. PostHog removes events [in batches, usually at a weekend](https://posthog.com/docs/privacy/data-storage), so they are gone some days after ours.
 
 ### 9. The project stays on the US cloud
 
@@ -118,6 +120,33 @@ The code is in place: the switch (§7), the server's events, page views and dele
 3. Try it on a preview with a test project: does an event sent after the response arrive (open question 3), and does PostHog accept a data deletion request (§8)? PostHog calls that part of its API an alpha.
 4. Set the three keys for Production only. The personal key needs `person:write` and `data_deletion:write`, and nothing else.
 5. Make one dashboard for each of the four questions.
+
+## Going back to an older release
+
+Unset the token first (§1). A release from before this one still erases accounts and purges Companies, but does not queue the deletion of what PostHog holds. Deletions already queued are safe: that release leaves jobs it does not know in the queue, and they run once this code is back.
+
+So when it is back, queue the ones that were missed. `account_deletions` and `company_deletions` keep a record of each. Replace the date with when the older release went live; a deletion sent twice does no harm.
+
+```sql
+INSERT INTO construction_organization.queue_jobs
+  (id, workspace_id, type, payload, status, attempts, max_attempts,
+   run_after, dedupe_key, created_at)
+SELECT gen_random_uuid(), NULL, missed.type, missed.payload, 'queued', 0, 3,
+       now(), missed.type || ':' || missed.subject, now()
+  FROM (
+    SELECT 'analytics.delete_user' AS type, user_id AS subject,
+           jsonb_build_object('userId', user_id) AS payload
+      FROM construction_organization.account_deletions
+     WHERE deleted_at >= '2027-01-01T00:00:00+05:30'
+    UNION ALL
+    SELECT 'analytics.delete_company', deleted_workspace_id,
+           jsonb_build_object('companyId', deleted_workspace_id,
+                              'submissionId', gen_random_uuid())
+      FROM construction_organization.company_deletions
+     WHERE completed_at >= '2027-01-01T00:00:00+05:30'
+  ) AS missed
+ON CONFLICT DO NOTHING;
+```
 
 ## Consequences
 

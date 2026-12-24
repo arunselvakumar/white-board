@@ -18,17 +18,32 @@ type Row = {
 };
 
 /**
+ * The project's token for a Session whose page views may be sent, else null:
+ * analytics is off, the User turned it off, or White Board staff are signed in
+ * as them.
+ */
+export function pageViewToken(session: {
+  impersonated: boolean;
+  user: { shareUsageData: boolean };
+}): string | null {
+  if (session.impersonated || !session.user.shareUsageData) return null;
+  return postHogToken();
+}
+
+/**
  * What the browser needs to send page views (ADR CM-0081 §4), or null when it
- * must not: analytics is off, the User turned it off, or White Board staff are
- * signed in as them. A failure here costs page views, never the page.
+ * must not. A failure here costs page views, never the page.
  */
 export async function pageViewSettings(
   auth: CompanyAuthState,
 ): Promise<PageViewSettings | null> {
-  const token = postHogToken();
-  if (token == null || !auth.isAuthenticated) return null;
+  if (!auth.isAuthenticated) return null;
   if (auth.workspaceId == null || auth.role == null) return null;
-  if (auth.impersonatedBy != null || !auth.user.shareUsageData) return null;
+  const token = pageViewToken({
+    impersonated: auth.impersonatedBy != null,
+    user: auth.user,
+  });
+  if (token == null) return null;
   try {
     const [row] = await prisma.$queryRaw<Row[]>(Prisma.sql`
       SELECT w.created_at,

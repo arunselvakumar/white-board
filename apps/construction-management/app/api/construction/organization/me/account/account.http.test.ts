@@ -205,6 +205,8 @@ describe("Delete My Account (CM-907)", () => {
       phoneNumber: null,
       image: null,
       emailVerified: false,
+      // A payment confirmed later is not counted for them (ADR CM-0081).
+      shareUsageData: false,
     });
     await expect(
       prisma.constructionOrganizationAccountDeletion.findFirstOrThrow({

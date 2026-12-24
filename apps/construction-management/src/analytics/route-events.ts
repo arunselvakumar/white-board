@@ -65,6 +65,15 @@ const inspectionsDecided = (decision: Decision): RouteEvent => ({
       : null,
 });
 
+/** Transactions and transfers are decided together: one, the other, or both. */
+function moneyDocument(line: LogFields): string {
+  const transfers = Number(line["transferCount"] ?? 0);
+  if (transfers === 0) return "transaction";
+  return Number(line["transactionCount"] ?? 0) === 0
+    ? "account_transfer"
+    : "mixed";
+}
+
 const API = "/api/construction";
 
 /**
@@ -134,12 +143,12 @@ export const ROUTE_EVENTS: Readonly<Record<string, RouteEvent>> = {
   ...approvals(`${API}/finance/settlements`, "settlement"),
   ...singleApprovals(`${API}/finance/transactions`, "transaction"),
   ...singleApprovals(`${API}/finance/transfers`, "account_transfer"),
-  // Transactions and transfers together; the decision is in the body.
+  // The decision, and what was decided, are in the body.
   [`${API}/finance/transactions/bulk`]: {
     name: "approval_decided",
     statuses: CHANGED,
     properties: (line) => ({
-      document: "transaction",
+      document: moneyDocument(line),
       decision: line["approved"] === true ? "approved" : "rejected",
       bulk: true,
     }),

@@ -1,4 +1,7 @@
-import { getCompanyAuthFromHeaders } from "@repo/auth/construction/server";
+import {
+  accounts,
+  getCompanyAuthFromHeaders,
+} from "@repo/auth/construction/server";
 import { prisma } from "@repo/construction-db";
 import { withLogLine, type LogRecord } from "@repo/logging";
 import { registerLogging } from "@repo/logging/next";
@@ -14,8 +17,13 @@ import {
 } from "vitest";
 
 import { POST as authPost } from "@/app/api/auth/[...all]/route";
+import { POST as decideInBulk } from "@/app/api/construction/finance/transactions/bulk/route";
+import { POST as createTransfer } from "@/app/api/construction/finance/transfers/route";
 import { POST as createCompany } from "@/app/api/construction/organization/companies/route";
-import { POST as setUsageData } from "@/app/api/construction/organization/me/usage-data/route";
+import {
+  GET as getUsageData,
+  POST as setUsageData,
+} from "@/app/api/construction/organization/me/usage-data/route";
 import {
   analyticsDeletionHandlers,
   queueCompanyAnalyticsDeletion,
@@ -25,12 +33,14 @@ import type { AnalyticsEvent } from "@/src/analytics/events";
 import { eventsOfRequest } from "@/src/analytics/events-of-request";
 import { createSubscriptionHandlers } from "@/src/organization/infrastructure/create-subscription-handlers";
 import { FakePaymentGateway } from "@/src/organization/infrastructure/fake-payment-gateway";
+import { todayIn } from "@/src/shared-kernel/calendar-date";
 import {
   addProject,
   givePlan,
   jsonRequest,
   ownerWithCompany,
 } from "@/test/companies";
+import { seededAccounts } from "@/test/finance";
 import {
   newEmail,
   postAuth,
@@ -96,6 +106,14 @@ function share(cookie: string, body: unknown): Promise<Response> {
   return setUsageData(jsonRequest(`${ORG}/me/usage-data`, cookie, body));
 }
 
+/** What an open page asks before each page view. */
+async function mayStillSend(cookie: string): Promise<unknown> {
+  const response = await getUsageData(
+    jsonRequest(`${ORG}/me/usage-data`, cookie),
+  );
+  return response.ok ? response.json() : response.status;
+}
+
 function authOf(cookie: string) {
   return getCompanyAuthFromHeaders(new Headers({ cookie }));
 }
@@ -148,6 +166,43 @@ describe("product analytics (ADR CM-0081)", () => {
     ).resolves.toBe(1);
   });
 
+  it("calls account transfers the same decided together as one by one", async () => {
+    const owner = await ownerWithCompany();
+    await givePlan(owner.workspaceId);
+    const projectId = await addProject(owner.workspaceId, owner.userId);
+    const { cashId, bankId } = await seededAccounts(owner.workspaceId);
+    const finance = `${TEST_ORIGIN}/api/construction/finance`;
+    const made = await createTransfer(
+      jsonRequest(`${finance}/transfers`, owner.cookie, {
+        projectId,
+        transferDate: todayIn("Asia/Kolkata"),
+        fromAccountId: cashId,
+        toAccountId: bankId,
+        mode: "cash",
+        amount: 50_00,
+      }),
+    );
+    const { id } = (await made.json()) as { id: string };
+    const [event] = await eventsFrom(
+      "/api/construction/finance/transactions/bulk",
+      () =>
+        decideInBulk(
+          jsonRequest(`${finance}/transactions/bulk`, owner.cookie, {
+            approve: true,
+            items: [{ type: "transfer", id }],
+          }),
+        ),
+    );
+    expect(event).toMatchObject({
+      name: "approval_decided",
+      properties: {
+        document: "account_transfer",
+        decision: "approved",
+        bulk: true,
+      },
+    });
+  });
+
   it("stops for a User who turns Share usage data off, until they turn it on", async () => {
     const owner = await ownerWithCompany();
     expect((await authOf(owner.cookie)).user?.shareUsageData).toBe(true);
@@ -160,6 +215,21 @@ describe("product analytics (ADR CM-0081)", () => {
     await share(owner.cookie, { share: true });
     expect(await newCompany(owner.cookie)).toHaveLength(1);
     expect(await pageViewSettings(await authOf(owner.cookie))).not.toBeNull();
+  });
+
+  it("tells a page that is already open when to stop", async () => {
+    const owner = await ownerWithCompany();
+    const allowed = (sendPageViews: boolean) => ({ sendPageViews });
+    expect(await mayStillSend(owner.cookie)).toEqual(allowed(true));
+
+    // As on another device.
+    await share(owner.cookie, { share: false });
+    expect(await mayStillSend(owner.cookie)).toEqual(allowed(false));
+    await share(owner.cookie, { share: true });
+
+    vi.stubEnv("POSTHOG_PROJECT_TOKEN", "");
+    expect(await mayStillSend(owner.cookie)).toEqual(allowed(false));
+    expect(await mayStillSend("")).toBe(StatusCodes.UNAUTHORIZED);
   });
 
   it("changes only a signed-in User's own choice", async () => {
@@ -201,7 +271,12 @@ describe("product analytics (ADR CM-0081)", () => {
 
 describe("a paid subscription", () => {
   /** What the confirmation of a new order counts as; twice is a replay. */
-  async function paid(options: { byStaff: boolean; share: boolean }) {
+  async function paid(options: {
+    byStaff: boolean;
+    share: boolean;
+    /** Deletes their account before the payment is confirmed. */
+    erased?: boolean;
+  }) {
     const owner = await ownerWithCompany();
     if (!options.share) await share(owner.cookie, { share: false });
     const gateway = new FakePaymentGateway();
@@ -217,6 +292,7 @@ describe("a paid subscription", () => {
         stateCode: "33",
       },
     });
+    if (options.erased === true) await accounts.erase(owner.userId);
     // As the webhook does it: no caller on the line.
     const confirm = () =>
       eventsFrom("/api/webhooks/razorpay", async () => {
@@ -244,13 +320,15 @@ describe("a paid subscription", () => {
     expect(again).toEqual([]);
   });
 
-  it("does not count when White Board staff placed it, or the User opted out", async () => {
-    const [staff, optedOut] = await Promise.all([
+  it("does not count when White Board staff placed it, or the User opted out or is gone", async () => {
+    const [staff, optedOut, gone] = await Promise.all([
       paid({ byStaff: true, share: true }),
       paid({ byStaff: false, share: false }),
+      paid({ byStaff: false, share: true, erased: true }),
     ]);
     expect(staff.first).toEqual([]);
     expect(optedOut.first).toEqual([]);
+    expect(gone.first).toEqual([]);
   });
 });
 
@@ -285,7 +363,7 @@ describe("deleting what PostHog holds", () => {
     expect(fetched.mock.lastCall?.[1]?.body).toContain(userId);
   });
 
-  it("is queued again for the next day when PostHog keeps refusing", async () => {
+  it("starts over the next day when PostHog keeps refusing", async () => {
     const companyId = crypto.randomUUID();
     await queueCompanyAnalyticsDeletion(prisma, companyId);
     const key = `analytics.delete_company:${companyId}`;
@@ -302,9 +380,15 @@ describe("deleting what PostHog holds", () => {
     );
     await expect(runNow(job?.id ?? "")).resolves.toMatchObject({ failed: 1 });
 
-    const [failed, tomorrow] = await jobs(key);
-    expect(failed?.status).toBe("failed");
-    expect(tomorrow).toMatchObject({ status: "queued", payload: job?.payload });
+    // The same row, so there is no moment without a job.
+    const [tomorrow, another] = await jobs(key);
+    expect(another).toBeUndefined();
+    expect(tomorrow).toMatchObject({
+      id: job?.id,
+      status: "queued",
+      attempts: 0,
+      payload: job?.payload,
+    });
     expect(tomorrow?.runAfter.getTime()).toBeGreaterThan(
       Date.now() + 23 * 3_600_000,
     );

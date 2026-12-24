@@ -84,9 +84,36 @@ describe("eventsOfRequest", () => {
       { document: "leave_cancellation", decision: "rejected", bulk: false },
     ]);
     expect(
-      decided("/finance/transactions/bulk", 200, { approved: false }),
+      decided("/finance/transactions/bulk", 200, {
+        approved: false,
+        transactionCount: 2,
+        transferCount: 0,
+      }),
     ).toEqual([{ document: "transaction", decision: "rejected", bulk: true }]);
   });
+
+  it.each([
+    ["transaction", 2, 0],
+    // As when one is decided by itself.
+    ["account_transfer", 0, 2],
+    ["mixed", 1, 1],
+  ])(
+    "calls a bulk decision %s for %i transactions and %i transfers",
+    (document, transactionCount, transferCount) => {
+      const [event] = eventsOfRequest(
+        line("/finance/transactions/bulk", 200, {
+          approved: true,
+          transactionCount,
+          transferCount,
+        }),
+      );
+      expect(event?.properties).toEqual({
+        document,
+        decision: "approved",
+        bulk: true,
+      });
+    },
+  );
 
   it("does not count a bulk decision that found nothing left to decide", () => {
     const bulk = (decidedCount: number) =>

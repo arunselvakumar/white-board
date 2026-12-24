@@ -66,6 +66,11 @@ function memoryStore(clock: () => Date) {
       }
       return Promise.resolve();
     },
+    startOver(id, error, runAfter) {
+      const row = rows.find((r) => r.id === id);
+      if (row != null) row.attempts = 0;
+      return store.retry(id, error, runAfter);
+    },
     giveUp(id, error) {
       const row = rows.find((r) => r.id === id);
       if (row != null) {
@@ -282,6 +287,49 @@ describe("createQueueDrain", () => {
     });
     expect(rows[0]?.status).toBe("failed");
     expect(gaveUp).toEqual(["job-1"]);
+  });
+
+  it("starts a job that must not be dropped over, whether it failed or crashed", async () => {
+    const DAY_MS = 86_400_000;
+    const time = fixedClock(Date.UTC(2026, 11, 24));
+    const { store, rows } = memoryStore(time.clock);
+    let gaveUp = 0;
+    const handler: QueueHandler = {
+      type: "deletion",
+      timeLimitMs: 1_000,
+      startOverAfterMs: DAY_MS,
+      run: () => Promise.reject(new Error("refused")),
+      onGiveUp: () => {
+        gaveUp += 1;
+        return Promise.resolve();
+      },
+    };
+    await store.enqueue(
+      { type: "deletion", workspaceId: null, payload: "p", maxAttempts: 1 },
+      time.clock(),
+    );
+    const drain = createQueueDrain({
+      store: { ...store, giveUp: () => Promise.reject(new Error("gave up")) },
+      handlers: [handler],
+      clock: time.clock,
+    });
+    const tomorrow = () => ({
+      status: "queued",
+      payload: "p",
+      attempts: 0,
+      runAfter: time.clock().getTime() + DAY_MS,
+    });
+
+    await drain.drain({ budgetMs: 10_000 });
+    expect(rows).toEqual([expect.objectContaining(tomorrow())]);
+
+    // Its last run stops halfway: claimed, never finished, lease passed.
+    time.advance(DAY_MS);
+    await store.claim(new Map([["deletion", 1_000]]), time.clock());
+    time.advance(60_000);
+    await drain.drain({ budgetMs: 10_000 });
+    expect(rows).toEqual([expect.objectContaining(tomorrow())]);
+    expect(gaveUp).toBe(0);
   });
 
   it("never retries a job that ran when marking it done fails", async () => {

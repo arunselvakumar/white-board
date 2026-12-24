@@ -36,7 +36,13 @@ export async function POST(request: Request): Promise<Response> {
         ? { approve: true }
         : { approve: false, reason: model.reason ?? "" },
     );
-    currentLogLine()?.set("approved", model.approve);
+    const transferCount = model.items.filter(
+      ({ type }) => type === "transfer",
+    ).length;
+    currentLogLine()
+      ?.set("approved", model.approve)
+      .set("transferCount", transferCount)
+      .set("transactionCount", model.items.length - transferCount);
     return Response.json(result);
   } catch (error) {
     return mapError(error);

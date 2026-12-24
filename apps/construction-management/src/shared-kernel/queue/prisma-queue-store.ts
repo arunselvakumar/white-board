@@ -121,6 +121,14 @@ export function prismaQueueStore(db: PrismaClient): QueueStore {
          WHERE id = ${id}::uuid`;
     },
 
+    async startOver(id, error, runAfter) {
+      await db.$executeRaw`
+        UPDATE construction_organization.queue_jobs
+           SET status = 'queued', attempts = 0, run_after = ${runAfter},
+               lease_until = NULL, last_error = ${error}
+         WHERE id = ${id}::uuid`;
+    },
+
     async giveUp(id, error, now) {
       await db.$executeRaw`
         UPDATE construction_organization.queue_jobs
