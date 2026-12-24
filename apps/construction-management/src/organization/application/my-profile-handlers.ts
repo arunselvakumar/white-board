@@ -128,6 +128,7 @@ export class MyProfileHandlers {
       ...toTeamMemberReadModel(member, {
         roles: new Map(),
         usersInOtherCompanies: new Set(),
+        usersByEmail: new Map(),
       }),
       photoKey,
       mobileEditable: !this.mobileSignIn(),

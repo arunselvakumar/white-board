@@ -54,14 +54,27 @@ export const PASSWORD_MAX = 128;
 
 /**
  * Why a password the admin typed was not used: someone already signs in
- * with that mobile or email, so they get a Join Request instead (ADR
- * CM-0030 §3).
+ * with that mobile (or email, without a mobile), so they get a Join Request
+ * instead (ADR CM-0030 §3, CM-0077).
  */
 export type PasswordIgnored = "existing_account" | null;
 
-export type TeamMemberWithPassword = TeamMemberReadModel & {
+/** What became of a password the admin typed. */
+export type PasswordOutcome = {
   passwordIgnored: PasswordIgnored;
+  /**
+   * The password was set, but someone else signs in with their email, so
+   * they sign in with their mobile alone (ADR CM-0077).
+   */
+  emailTaken: boolean;
 };
+
+const PASSWORD_AS_TYPED: PasswordOutcome = {
+  passwordIgnored: null,
+  emailTaken: false,
+};
+
+export type TeamMemberWithPassword = TeamMemberReadModel & PasswordOutcome;
 
 function assertPassword(password: string): void {
   if (password.length < PASSWORD_MIN || password.length > PASSWORD_MAX)
@@ -157,15 +170,22 @@ export class TeamMemberHandlers {
     const userIds = members.flatMap((member) =>
       member.userId == null || member.isOwner ? [] : [member.userId],
     );
-    const [roles, usersInOtherCompanies] = await Promise.all([
+    const emails = members.flatMap((member) =>
+      member.userId == null || member.details.email == null
+        ? []
+        : [member.details.email],
+    );
+    const [roles, usersInOtherCompanies, usersByEmail] = await Promise.all([
       this.roles.listAll(workspaceId),
       userIds.length === 0 || this.accounts == null
         ? new Set<string>()
         : this.accounts.inOtherCompanies(workspaceId, userIds),
+      this.accounts?.usersByEmail(emails) ?? new Map<string, string>(),
     ]);
     return {
       roles: new Map(roles.map((role) => [role.id, role])),
       usersInOtherCompanies,
+      usersByEmail,
     };
   }
 
@@ -255,8 +275,8 @@ export class TeamMemberHandlers {
    * invite link; then one of three outcomes:
    *
    * - `password`: the sign-in account is made and the member is Active at
-   *   once, to change it at first sign-in — unless a User already has that
-   *   mobile or email: the password is ignored (`passwordIgnored:
+   *   once, to change it at first sign-in — unless someone else signs in
+   *   with that mobile: the password is ignored (`passwordIgnored:
    *   "existing_account"`) and they get an ordinary Join Request, invited
    *   when there is an email.
    * - `invite` true: the invitation goes out; 400 `MEMBER_EMAIL_REQUIRED`
@@ -326,7 +346,7 @@ export class TeamMemberHandlers {
     );
     if (password != null) return this.giveAccount(member, password, input.by);
     if (input.invite ?? this.reachable(member)) await this.invited(member);
-    return { ...(await this.view(member)), passwordIgnored: null };
+    return { ...(await this.view(member)), ...PASSWORD_AS_TYPED };
   }
 
   private passwordAccounts(): {
@@ -342,9 +362,14 @@ export class TeamMemberHandlers {
    * A member without a User gets one with `password` (ADR CM-0030 §3, §6):
    * made with their mobile and email, either of which signs them in (ADR
    * CM-0062 §2), added to the Company and linked, so they are Active. When
-   * a User already has their mobile or email, the password is ignored and
-   * the member stays (or is again) a Join Request, invited when there is an
-   * email.
+   * a User already has their mobile or email (ADR CM-0077):
+   *
+   * - one this Company made and removed, whose password nobody replaced and
+   *   who is in no Company, is theirs again with the new password;
+   * - one with only their email is left alone: they sign in with their
+   *   mobile (`emailTaken`);
+   * - for any other the password is ignored and the member stays (or is
+   *   again) a Join Request, invited when there is an email.
    */
   private async giveAccount(
     member: TeamMember,
@@ -353,12 +378,15 @@ export class TeamMemberHandlers {
   ): Promise<TeamMemberWithPassword> {
     const { accounts, memberships } = this.passwordAccounts();
     const { details } = member;
-    const account = await accounts.createPasswordAccount({
-      name: details.name,
-      email: details.email,
-      phoneNumber: details.mobile,
-      password,
-    });
+    const account = await accounts.createPasswordAccount(
+      {
+        name: details.name,
+        email: details.email,
+        phoneNumber: details.mobile,
+        password,
+      },
+      (userId) => this.members.removedUser(member.workspaceId, userId),
+    );
     if (!account.created) {
       if (member.status !== "joining_pending") {
         member.resendInvite(by, this.clock());
@@ -371,6 +399,7 @@ export class TeamMemberHandlers {
       return {
         ...(await this.view(member)),
         passwordIgnored: "existing_account",
+        emailTaken: false,
       };
     }
     await memberships.addMember({
@@ -381,7 +410,13 @@ export class TeamMemberHandlers {
     try {
       await this.members.save(
         member,
-        this.audit(member, by, "team_member.account_created"),
+        this.audit(
+          member,
+          by,
+          account.reused
+            ? "team_member.account_reused"
+            : "team_member.account_created",
+        ),
       );
     } catch (error) {
       await memberships.removeMember({
@@ -390,7 +425,11 @@ export class TeamMemberHandlers {
       });
       throw error;
     }
-    return { ...(await this.view(member)), passwordIgnored: null };
+    return {
+      ...(await this.view(member)),
+      passwordIgnored: null,
+      emailTaken: account.emailTaken,
+    };
   }
 
   /**
@@ -528,7 +567,8 @@ export class TeamMemberHandlers {
    * Company (409 `USER_IN_OTHER_COMPANY`), never the Owner's (409
    * `OWNER_PASSWORD`); they must change it at their next sign-in and every
    * session of theirs ends. With a mobile, their sign-in then uses it too
-   * (ADR CM-0053).
+   * (ADR CM-0053), and alone when someone else has their email
+   * (`emailTaken`, ADR CM-0077).
    */
   async setPassword(input: {
     workspaceId: string;
@@ -582,7 +622,12 @@ export class TeamMemberHandlers {
       entityType: "team_member",
       entityId: member.id,
     });
-    return { ...(await this.view(member)), passwordIgnored: null };
+    const view = await this.view(member);
+    return {
+      ...view,
+      passwordIgnored: null,
+      emailTaken: view.emailInUse && view.mobile != null,
+    };
   }
 
   async assignProjects(input: {

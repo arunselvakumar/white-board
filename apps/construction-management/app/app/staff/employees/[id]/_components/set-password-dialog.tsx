@@ -22,17 +22,18 @@ import { fieldForCode } from "@/lib/server-errors";
 import {
   useSetEmployeePassword,
   type EmployeeResponse,
+  type EmployeeWithPassword,
 } from "@/src/queries/employees";
 
 import { temporaryPassword } from "@/app/app/staff/_components/temporary-password";
 
 const schema = z.object({ password: temporaryPassword });
 
-/** What Set password did: set, or a Join Request for an existing account. */
-export type PasswordOutcome = {
-  name: string;
-  passwordIgnored: "existing_account" | null;
-};
+/** What became of the password: set, or a Join Request for an existing account. */
+export type PasswordOutcome = Pick<
+  EmployeeWithPassword,
+  "name" | "passwordIgnored" | "emailTaken"
+>;
 type Values = z.infer<typeof schema>;
 
 /**

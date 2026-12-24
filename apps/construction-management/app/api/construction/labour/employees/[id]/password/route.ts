@@ -6,7 +6,7 @@ import {
   EMPLOYEES_MENU,
   EmployeeIdParamsModel,
   SetConstructionLabourEmployeePasswordRequestModel,
-  toEmployeeResponse,
+  toEmployeePasswordResponse,
 } from "../../employee-models";
 import { employeeSignIns } from "../../handlers";
 
@@ -40,10 +40,7 @@ export async function POST(
       grantor: session.access,
       password,
     });
-    return Response.json({
-      ...toEmployeeResponse(item, session.access),
-      passwordIgnored: item.passwordIgnored,
-    });
+    return Response.json(toEmployeePasswordResponse(item, session.access));
   } catch (error) {
     return mapError(error);
   }

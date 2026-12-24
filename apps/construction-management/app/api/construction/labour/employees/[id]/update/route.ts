@@ -7,7 +7,7 @@ import {
   EmployeeIdParamsModel,
   UpdateConstructionLabourEmployeeRequestModel,
   employeeBankInput,
-  toEmployeeResponse,
+  toEmployeePasswordResponse,
 } from "../../employee-models";
 import { employeeSignIns } from "../../handlers";
 
@@ -17,8 +17,9 @@ export const dynamic = "force-dynamic";
  * Edit Employee. A changed opening balance or joining date reverses the
  * old opening entry and posts the new one; their sign-in follows the Role,
  * name, mobile, email and Projects, and "Can sign in" turns it on or off
- * (ADR CM-0055 §4). 409 `EMPLOYEE_CHANGED` when someone saved since
- * `expectedUpdatedAt`.
+ * (ADR CM-0055 §4); `passwordIgnored` and `emailTaken` say what became of a
+ * password given to turn it on (ADR CM-0077). 409 `EMPLOYEE_CHANGED` when
+ * someone saved since `expectedUpdatedAt`.
  */
 export async function POST(
   request: Request,
@@ -47,7 +48,7 @@ export async function POST(
       },
       signIn,
     });
-    return Response.json(toEmployeeResponse(updated, session.access));
+    return Response.json(toEmployeePasswordResponse(updated, session.access));
   } catch (error) {
     return mapError(error);
   }

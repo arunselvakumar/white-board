@@ -36,6 +36,22 @@ export type PasswordAccountInput = {
   password: string;
 };
 
+/**
+ * `emailTaken`: another User signs in with the email, so this one signs in
+ * with the mobile alone. `reused`: an unused User got the password.
+ */
+export type PasswordAccountResult =
+  | { created: true; userId: string; emailTaken: boolean; reused: boolean }
+  | { created: false; userId: string };
+
+/** A unique email or mobile that another User has. */
+function isTaken(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2002"
+  );
+}
+
 async function findUserByContact(
   db: Db,
   input: { email: string | null; phoneNumber: string | null },
@@ -54,6 +70,165 @@ async function findUserByContact(
     orderBy: { createdAt: "asc" },
   });
   return found?.id ?? null;
+}
+
+/** Sets the User's password, adding a `credential` account when they have none. */
+async function writePassword(
+  tx: Db,
+  userId: string,
+  hash: string,
+  now: Date,
+): Promise<void> {
+  const credential = await tx.identityAccount.findFirst({
+    where: { userId, providerId: "credential" },
+    select: { id: true },
+  });
+  if (credential == null)
+    await tx.identityAccount.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        accountId: userId,
+        providerId: "credential",
+        password: hash,
+        createdAt: now,
+        updatedAt: now,
+      },
+    });
+  else
+    await tx.identityAccount.update({
+      where: { id: credential.id },
+      data: { password: hash, updatedAt: now },
+    });
+}
+
+/**
+ * Whether the User's password is still the one an admin set. Better Auth
+ * saves a password they choose just before `mustChangePassword` is cleared,
+ * and until then only the credential is newer than the User. The credential
+ * stays locked: a password chosen from here on is saved after this
+ * transaction, so theirs is the one that stays.
+ */
+async function hasAdminPassword(tx: Db, userId: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ chosen: boolean }[]>`
+    SELECT a.updated_at > u.updated_at AS chosen
+    FROM identity.accounts a
+    JOIN identity.users u ON u.id = a.user_id
+    WHERE a.user_id = ${userId} AND a.provider_id = 'credential'
+    FOR UPDATE OF a`;
+  return rows.every((row) => !row.chosen);
+}
+
+/**
+ * Gives an unused User a new Temporary Password and these details, and ends
+ * its sessions (ADR CM-0077). Unused: an admin set its password, nobody
+ * replaced it, and it belongs to no Company. False, with nothing changed,
+ * when it is not. A mobile or email left out keeps the stored one.
+ */
+async function reuseUnusedUser(
+  userId: string,
+  input: PasswordAccountInput,
+): Promise<boolean> {
+  const hash = await hashPassword(input.password);
+  const now = new Date();
+  const { phoneNumber } = input;
+  const reuse = async (tx: Db): Promise<boolean> => {
+    const user = await tx.identityUser.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (user == null || !(await hasAdminPassword(tx, userId))) return false;
+    const email =
+      input.email ??
+      (phoneNumber != null && isPlaceholderEmail(user.email)
+        ? placeholderEmailFor(phoneNumber)
+        : user.email);
+    // The conditions are part of the write, so a User who joins a Company or
+    // chooses a password meanwhile is left alone.
+    const { count } = await tx.identityUser.updateMany({
+      where: {
+        id: userId,
+        mustChangePassword: true,
+        memberships: { none: {} },
+      },
+      data: {
+        name: input.name,
+        email,
+        ...(email.toLowerCase() === user.email.toLowerCase()
+          ? {}
+          : { emailVerified: false }),
+        ...(phoneNumber == null
+          ? {}
+          : { phoneNumber, phoneNumberVerified: true }),
+        updatedAt: now,
+      },
+    });
+    if (count === 0) return false;
+    await writePassword(tx, userId, hash, now);
+    await tx.identitySession.deleteMany({ where: { userId } });
+    return true;
+  };
+  try {
+    return await prisma.$transaction(reuse);
+  } catch (error) {
+    // Someone signed up with the same email or mobile meanwhile.
+    if (isTaken(error)) return false;
+    throw error;
+  }
+}
+
+/**
+ * A new User with this password, to be changed at first sign-in. When
+ * someone takes the email or mobile meanwhile, `created` is false.
+ */
+async function insertPasswordUser(
+  input: PasswordAccountInput,
+  emailTaken: boolean,
+): Promise<PasswordAccountResult> {
+  const { email, phoneNumber } = input;
+  const userEmail =
+    email ?? (phoneNumber == null ? null : placeholderEmailFor(phoneNumber));
+  if (userEmail == null)
+    throw new Error("A password account needs an email or a mobile.");
+  const userId = randomUUID();
+  const now = new Date();
+  const hash = await hashPassword(input.password);
+  try {
+    await prisma.$transaction(async (tx) => {
+      await tx.identityUser.create({
+        data: {
+          id: userId,
+          name: input.name,
+          email: userEmail,
+          emailVerified: false,
+          phoneNumber,
+          phoneNumberVerified: phoneNumber != null,
+          mustChangePassword: true,
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+      await tx.identityAccount.create({
+        data: {
+          id: randomUUID(),
+          userId,
+          accountId: userId,
+          providerId: "credential",
+          password: hash,
+          createdAt: now,
+          updatedAt: now,
+        },
+      });
+    });
+  } catch (error) {
+    // Someone signed up with the same email or mobile meanwhile.
+    if (isTaken(error)) {
+      const raced = await findUserByContact(prisma, { email, phoneNumber });
+      if (raced != null) return { created: false, userId: raced };
+    }
+    throw error;
+  }
+  return { created: true, userId, emailTaken, reused: false };
 }
 
 /**
@@ -106,65 +281,47 @@ export const accounts = {
 
   /**
    * Makes a User who signs in with `password` and must change it first
-   * (ADR CM-0030 §6): an admin set it. Never touches an existing account:
-   * when a User already has this email or mobile, returns `created: false`
-   * with their id. Hashed like sign-up (`better-auth/crypto`); a mobile-only
-   * User gets the placeholder email. The mobile is stored verified, because
-   * the admin vouches for it; the email is not (nobody proved it).
+   * (ADR CM-0030 §6): an admin set it. Hashed like sign-up
+   * (`better-auth/crypto`); a mobile-only User gets the placeholder email.
+   * The mobile is stored verified, because the admin vouches for it; the
+   * email is not (nobody proved it).
+   *
+   * When a User already has the mobile or email (ADR CM-0077):
+   *
+   * - an unused one that `mayReuse` allows gets the password;
+   * - when only the email is taken, the new User signs in with the mobile
+   *   alone (`emailTaken`), and the other User is not touched;
+   * - otherwise nothing changes: `created: false` with their id.
    */
   async createPasswordAccount(
     input: PasswordAccountInput,
-  ): Promise<{ created: boolean; userId: string }> {
+    mayReuse: (userId: string) => Promise<boolean> = () =>
+      Promise.resolve(false),
+  ): Promise<PasswordAccountResult> {
     const email = input.email?.trim().toLowerCase() ?? null;
     const phoneNumber = input.phoneNumber;
-    const userEmail =
-      email ?? (phoneNumber == null ? null : placeholderEmailFor(phoneNumber));
-    if (userEmail == null)
+    if (email == null && phoneNumber == null)
       throw new Error("A password account needs an email or a mobile.");
-    const existing = await findUserByContact(prisma, { email, phoneNumber });
-    if (existing != null) return { created: false, userId: existing };
-    const userId = randomUUID();
-    const now = new Date();
-    const hash = await hashPassword(input.password);
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.identityUser.create({
-          data: {
-            id: userId,
-            name: input.name,
-            email: userEmail,
-            emailVerified: false,
-            phoneNumber,
-            phoneNumberVerified: phoneNumber != null,
-            mustChangePassword: true,
-            createdAt: now,
-            updatedAt: now,
-          },
-        });
-        await tx.identityAccount.create({
-          data: {
-            id: randomUUID(),
-            userId,
-            accountId: userId,
-            providerId: "credential",
-            password: hash,
-            createdAt: now,
-            updatedAt: now,
-          },
-        });
-      });
-    } catch (error) {
-      // Someone signed up with the same email or mobile meanwhile.
+    const [byMobile, byEmail] = await Promise.all([
+      findUserByContact(prisma, { email: null, phoneNumber }),
+      findUserByContact(prisma, { email, phoneNumber: null }),
+    ]);
+    const existing = byMobile ?? byEmail;
+    const emailTaken = byEmail != null && byEmail !== existing;
+    if (existing != null) {
       if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      ) {
-        const raced = await findUserByContact(prisma, { email, phoneNumber });
-        if (raced != null) return { created: false, userId: raced };
-      }
-      throw error;
+        (await mayReuse(existing)) &&
+        (await reuseUnusedUser(existing, {
+          ...input,
+          email: emailTaken ? null : email,
+        }))
+      )
+        return { created: true, userId: existing, emailTaken, reused: true };
+      if (byMobile != null || phoneNumber == null)
+        return { created: false, userId: existing };
+      return insertPasswordUser({ ...input, email: null }, true);
     }
-    return { created: true, userId };
+    return insertPasswordUser({ ...input, email }, false);
   },
 
   /**
@@ -176,27 +333,7 @@ export const accounts = {
     const hash = await hashPassword(password);
     const now = new Date();
     await prisma.$transaction(async (tx) => {
-      const credential = await tx.identityAccount.findFirst({
-        where: { userId, providerId: "credential" },
-        select: { id: true },
-      });
-      if (credential == null)
-        await tx.identityAccount.create({
-          data: {
-            id: randomUUID(),
-            userId,
-            accountId: userId,
-            providerId: "credential",
-            password: hash,
-            createdAt: now,
-            updatedAt: now,
-          },
-        });
-      else
-        await tx.identityAccount.update({
-          where: { id: credential.id },
-          data: { password: hash, updatedAt: now },
-        });
+      await writePassword(tx, userId, hash, now);
       await tx.identityUser.update({
         where: { id: userId },
         data: { mustChangePassword: true, updatedAt: now },
@@ -239,11 +376,7 @@ export const accounts = {
       });
     } catch (error) {
       // Someone took the number meanwhile.
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      )
-        return "in_use";
+      if (isTaken(error)) return "in_use";
       throw error;
     }
     return "changed";
@@ -264,6 +397,18 @@ export const accounts = {
       select: { userId: true },
     });
     return new Set(rows.map((row) => row.userId));
+  },
+
+  /** Who signs in with each of these emails, by the email in lower case. */
+  async usersByEmail(emails: readonly string[]): Promise<Map<string, string>> {
+    if (emails.length === 0) return new Map();
+    const rows = await prisma.identityUser.findMany({
+      where: {
+        email: { in: [...new Set(emails.map((email) => email.toLowerCase()))] },
+      },
+      select: { id: true, email: true },
+    });
+    return new Map(rows.map((row) => [row.email, row.id]));
   },
 
   /** Ends these sessions of the User; returns the ids that were live. */
@@ -355,6 +500,7 @@ export const accounts = {
 /** `accounts.createPasswordAccount`, by name (ADR CM-0030 §6). */
 export function createPasswordAccount(
   input: PasswordAccountInput,
-): Promise<{ created: boolean; userId: string }> {
-  return accounts.createPasswordAccount(input);
+  mayReuse?: (userId: string) => Promise<boolean>,
+): Promise<PasswordAccountResult> {
+  return accounts.createPasswordAccount(input, mayReuse);
 }

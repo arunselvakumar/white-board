@@ -190,7 +190,7 @@ export const employeeOpenApiOperations: OpenApiOperation[] = [
     body: UpdateConstructionLabourEmployeeRequestModel,
     successStatus: StatusCodes.OK,
     successDescription: "The Employee",
-    successSchema: ConstructionLabourEmployeeResponseModel,
+    successSchema: ConstructionLabourEmployeePasswordResponseModel,
     errors: [
       ...ITEM_ERRORS,
       StatusCodes.CONFLICT,
