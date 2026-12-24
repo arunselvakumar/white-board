@@ -11,7 +11,7 @@ import type { Employee } from "@/src/labour/domain/employee";
 import { createEmployeeHandlers } from "@/src/labour/infrastructure/create-employee-handlers";
 import type { CompanyMemberships } from "@/src/organization/application/company-memberships";
 import type {
-  PasswordIgnored,
+  PasswordOutcome,
   TeamMemberHandlers,
   TeamMemberWithPassword,
 } from "@/src/organization/application/team-member-handlers";
@@ -37,6 +37,8 @@ export type EmployeeSignIn = {
   canSetPassword: boolean;
   /** Their User also works with another Company: the mobile stays. */
   mobileLocked: boolean;
+  /** Someone else signs in with their email (ADR CM-0077). */
+  emailInUse: boolean;
   invitedAt: Date | null;
   joinedAt: Date | null;
   memberType: MemberType;
@@ -67,11 +69,21 @@ export type EmployeeSignInInput = {
 export const SIGN_IN_METHODS = ["password", "invite"] as const;
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
-export type EmployeeCreated = EmployeeWithSignIn & {
-  /** `existing_account`: they got a Join Request; the password was not set. */
-  passwordIgnored: PasswordIgnored;
+/** An Employee whose sign-in may just have been given a password. */
+export type EmployeeWithPassword = EmployeeWithSignIn & PasswordOutcome;
+
+export type EmployeeCreated = EmployeeWithPassword & {
   passwordSet: boolean;
 };
+
+function passwordOutcome(
+  member: TeamMemberWithPassword | null,
+): PasswordOutcome {
+  return {
+    passwordIgnored: member?.passwordIgnored ?? null,
+    emailTaken: member?.emailTaken ?? false,
+  };
+}
 
 /** 400 `PASSWORD_REQUIRED` on the Password field. */
 function passwordRequired(): DomainError {
@@ -114,6 +126,7 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
     status: member.status,
     canSetPassword: member.canSetPassword,
     mobileLocked: member.userId != null && member.inOtherCompany,
+    emailInUse: member.emailInUse,
     invitedAt: member.invitedAt,
     joinedAt: member.joinedAt,
     memberType: member.memberType,
@@ -277,9 +290,9 @@ export class EmployeeSignInHandlers {
    * Add Employee. With "Can sign in": 400 `MEMBER_CONTACT_REQUIRED` with
    * neither mobile nor email; `PASSWORD_REQUIRED` without a password when
    * setting one; `MEMBER_EMAIL_REQUIRED` when inviting and nothing can carry
-   * the invitation. Someone who already signs in with that mobile or email
-   * gets a Join Request instead (`passwordIgnored`). 400 `OWNER_ROLE` for
-   * the Owner Role.
+   * the invitation. Someone who already signs in with that mobile gets a
+   * Join Request instead (`passwordIgnored`, ADR CM-0077). 400 `OWNER_ROLE`
+   * for the Owner Role.
    */
   async create(input: {
     workspaceId: string;
@@ -311,7 +324,7 @@ export class EmployeeSignInHandlers {
     return {
       ...created,
       signIn: member == null ? null : signInOf(member),
-      passwordIgnored: member?.passwordIgnored ?? null,
+      ...passwordOutcome(member),
       passwordSet:
         member != null &&
         member.passwordIgnored == null &&
@@ -336,7 +349,7 @@ export class EmployeeSignInHandlers {
     grantor: MemberAccess;
     employee: UpdateEmployeeInput;
     signIn?: EmployeeSignInInput;
-  }): Promise<EmployeeWithSignIn & { passwordIgnored: PasswordIgnored }> {
+  }): Promise<EmployeeWithPassword> {
     const current = await this.employees.get(input.workspaceId, input.id);
     const had =
       (await this.member(input.workspaceId, current.teamMemberId))?.id ?? null;
@@ -383,7 +396,7 @@ export class EmployeeSignInHandlers {
       await this.syncProjects(input.workspaceId, [updated], input.by);
     return {
       ...(await this.withSignIn(input.workspaceId, updated)),
-      passwordIgnored: made.member?.passwordIgnored ?? null,
+      ...passwordOutcome(made.member),
     };
   }
 
@@ -530,7 +543,7 @@ export class EmployeeSignInHandlers {
     by: string;
     grantor: MemberAccess;
     password: string;
-  }): Promise<EmployeeWithSignIn & { passwordIgnored: PasswordIgnored }> {
+  }): Promise<EmployeeWithPassword> {
     const current = await this.get(input.workspaceId, input.id);
     if (current.isOwner)
       throw ownerEmployeeRefused(
@@ -550,7 +563,7 @@ export class EmployeeSignInHandlers {
     });
     return {
       ...(await this.get(input.workspaceId, input.id)),
-      passwordIgnored: result.passwordIgnored,
+      ...passwordOutcome(result),
     };
   }
 

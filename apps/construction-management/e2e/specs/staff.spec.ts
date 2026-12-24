@@ -2,22 +2,25 @@ import { expect } from "@playwright/test";
 
 import { todayInIndia } from "../api/dates";
 import { emailCodeFor, emailLinkFor } from "../api/mailpit";
-import { inviteMember, roleId } from "../api/organization";
+import { addMember, inviteMember, roleId } from "../api/organization";
 import { createProject } from "../api/projects";
 import {
   PASSWORD,
   newApiSession,
   newEmail,
+  newMobile,
   signInByMobile,
   signUpByEmail,
   unique,
 } from "../api/session";
 import { companyTest } from "../helpers/companyTest";
 import { AddEmployeePage } from "../pages/AddEmployeePage";
+import { ChangePasswordPage } from "../pages/ChangePasswordPage";
 import { EmployeePage } from "../pages/EmployeePage";
 import { EmployeesPage } from "../pages/EmployeesPage";
 import { JoinPage } from "../pages/JoinPage";
 import { ProjectsPage } from "../pages/ProjectsPage";
+import { SignInPage } from "../pages/SignInPage";
 import { SignUpPage } from "../pages/SignUpPage";
 
 const GUEST = { storageState: { cookies: [], origins: [] } };
@@ -262,6 +265,108 @@ companyTest.describe("Employees who sign in", () => {
       await expect(tab ?? page).toHaveURL("/change-password");
       await memberPage?.close();
       await request.dispose();
+    },
+  );
+
+  companyTest(
+    "should ask for a new password at sign-in, when the Owner removes an unused sign-in and turns it on again with another password",
+    async ({ owner, page, browser }) => {
+      const mobile = newMobile();
+      const member = await addMember(owner.api, {
+        roleId: await roleId(owner.api, "Site Engineer"),
+        email: null,
+        mobile,
+      });
+      const employeePage = new EmployeePage(page, member.employeeId);
+      const form = new AddEmployeePage(page);
+      await employeePage.goto();
+      await employeePage.canSignInSwitch.click();
+      await employeePage.clickAndWaitFor(form.saveButton, "/update");
+      await expect(page).toHaveURL(/\/employees$/);
+
+      await employeePage.goto();
+      await form.signIn("second-time-pass-8");
+      await employeePage.clickAndWaitFor(form.saveButton, "/update");
+      await expect(page).toHaveURL(/\/employees$/);
+
+      const theirs = await (await browser.newContext(GUEST)).newPage();
+      const signInPage = new SignInPage(theirs);
+      await signInPage.goto();
+      await signInPage.signInByMobile(
+        mobile.replace("+91", ""),
+        "second-time-pass-8",
+      );
+      await expect(new ChangePasswordPage(theirs).pageHeading).toBeVisible();
+      await theirs.context().close();
+    },
+  );
+
+  companyTest(
+    "should say on Edit that the password was not set, when the Employee removed before had chosen their own",
+    async ({ page, newMember }) => {
+      const member = await newMember({ roleName: "Site Engineer" });
+      const employeePage = new EmployeePage(page, member.employeeId);
+      const form = new AddEmployeePage(page);
+      await employeePage.goto();
+      await employeePage.canSignInSwitch.click();
+      await employeePage.clickAndWaitFor(form.saveButton, "/update");
+      await expect(page).toHaveURL(/\/employees$/);
+
+      await employeePage.goto();
+      await form.signIn("second-time-pass-8");
+      await form.saveButton.click();
+      await expect(employeePage.passwordAlert).toContainText(
+        "The password was not set",
+      );
+      await expect(employeePage.summary).toContainText("Joining Pending");
+    },
+  );
+
+  companyTest(
+    "should say on Edit that only the mobile signs them in, when someone else already has the Employee's email",
+    async ({ owner, page, browser, playwright, baseURL }) => {
+      const email = newEmail("someone-else");
+      const request = await newApiSession(playwright, baseURL ?? "");
+      await signUpByEmail(request, { name: "Someone Else", email });
+      await request.dispose();
+      const invitee = await inviteMember(owner.api, {
+        roleId: await roleId(owner.api, "Site Engineer"),
+        email,
+      });
+      const mobile = newMobile();
+
+      const employeePage = new EmployeePage(page, invitee.employeeId);
+      const form = new AddEmployeePage(page);
+      await employeePage.goto();
+      await form.mobileField.fill(mobile.replace("+91", ""));
+      await employeePage.clickAndWaitFor(form.saveButton, "/update");
+      await expect(page).toHaveURL(/\/employees$/);
+      await employeePage.goto();
+      await employeePage.setPasswordButton.click();
+      await employeePage.dialog
+        .getByLabel("New password")
+        .fill("first-time-pass-7");
+      await employeePage.dialog
+        .getByRole("button", { name: "Set password" })
+        .click();
+      await expect(employeePage.passwordAlert).toContainText(
+        "signs in with their mobile",
+      );
+      await expect(employeePage.summary).toContainText("Active");
+      await employeePage.goto();
+      await expect(employeePage.signInStatus).toContainText(
+        "with their mobile and their password",
+      );
+
+      const theirs = await (await browser.newContext(GUEST)).newPage();
+      const signInPage = new SignInPage(theirs);
+      await signInPage.goto();
+      await signInPage.signInByMobile(
+        mobile.replace("+91", ""),
+        "first-time-pass-7",
+      );
+      await expect(new ChangePasswordPage(theirs).pageHeading).toBeVisible();
+      await theirs.context().close();
     },
   );
 });

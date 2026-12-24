@@ -10,6 +10,7 @@ export {
   erasedEmailFor,
   type DeviceSession,
   type PasswordAccountInput,
+  type PasswordAccountResult,
 } from "./accounts";
 export { companies } from "./companies";
 export { constructionMessaging } from "./messaging";

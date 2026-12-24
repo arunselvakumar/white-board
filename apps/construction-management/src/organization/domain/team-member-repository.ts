@@ -27,6 +27,8 @@ export type TeamMemberRepository = {
   ): Promise<void>;
   findById(workspaceId: string, id: string): Promise<TeamMember | null>;
   findByUser(workspaceId: string, userId: string): Promise<TeamMember | null>;
+  /** Whether this Company removed a Team Member who signed in as the User. */
+  removedUser(workspaceId: string, userId: string): Promise<boolean>;
   findByInviteToken(token: string): Promise<TeamMember | null>;
   /** The live Team Members among `ids`. */
   findByIds(workspaceId: string, ids: readonly string[]): Promise<TeamMember[]>;

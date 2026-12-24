@@ -907,8 +907,14 @@ function AddedEmployee({ created }: { created: EmployeeCreated }) {
     text =
       "Someone already signs in with this mobile or email, so we did not set the password. They got a Join Request instead: they sign in with their own password and accept it.";
   } else if (created.passwordSet) {
+    const ways = signInWays(
+      created.emailTaken ? { ...created, email: null } : created,
+    );
     title = `${created.name} can sign in now`;
-    text = `They sign in with ${signInWays(created)} and the password you set, on ${rolePhrase(roleNamesOf(created))}, and must change it the first time they sign in.`;
+    text = `They sign in with ${ways} and the password you set, on ${rolePhrase(roleNamesOf(created))}, and must change it the first time they sign in.`;
+    if (created.emailTaken)
+      text +=
+        " Someone already signs in with this email, so the email does not work with this password.";
   } else {
     icon = Send;
     title = `${created.name} is invited`;
