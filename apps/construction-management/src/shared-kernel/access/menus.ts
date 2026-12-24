@@ -35,6 +35,9 @@ type MenuDefinition = {
  * granted; the UI reads the same list.
  */
 const DEFINITIONS = [
+  // Company-level, but it lists the Activity of the member's Projects, so it
+  // also needs Project View (ADR CM-0080 §2).
+  ["reporting.feed", "Feed", "project_management", "R", false],
   // Project Management: project-level menus.
   ["projects.project", "Project", "project_management", "CRUDF", true],
   ["projects.locations", "Locations", "project_management", "CRUD", true],

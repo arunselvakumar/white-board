@@ -15,12 +15,12 @@ import {
   feedPaging,
   type ActivityFeedItem,
 } from "@/app/app/_components/activity/activity-feed";
+import { ProjectName } from "@/app/app/_components/activity/activity-people";
 import {
   ActivityPages,
-  PersonActivityTab,
-  ProjectName,
-  personActivityItem,
-} from "@/app/app/_components/activity/person-activity";
+  FilteredActivity,
+} from "@/app/app/_components/activity/filtered-activity";
+import { personActivityItem } from "@/app/app/_components/activity/person-activity";
 import {
   EMPLOYEE_ACTIVITY_TYPES,
   employeeActivityQuery,
@@ -201,7 +201,7 @@ export function EmployeeActivity({
   now?: Date;
 }) {
   return (
-    <PersonActivityTab types={EMPLOYEE_ACTIVITY_TYPES} typeItems={TYPE_ITEMS}>
+    <FilteredActivity types={EMPLOYEE_ACTIVITY_TYPES} typeItems={TYPE_ITEMS}>
       {(filter) => (
         <EmployeeActivityList
           employeeId={employeeId}
@@ -209,6 +209,6 @@ export function EmployeeActivity({
           now={now}
         />
       )}
-    </PersonActivityTab>
+    </FilteredActivity>
   );
 }

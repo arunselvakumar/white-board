@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Library,
   Network,
+  Rss,
   Settings,
   type LucideIcon,
 } from "lucide-react";
@@ -11,6 +12,7 @@ import {
 import type { AppNavHref } from "@/lib/app-nav";
 
 export const APP_NAV_ICONS: Record<AppNavHref, LucideIcon> = {
+  "/app/feed": Rss,
   // The Company Dashboard uses the Project Dashboard's icon; Workspace has
   // a briefcase so the two grids do not look alike.
   "/app/dashboard": LayoutDashboard,

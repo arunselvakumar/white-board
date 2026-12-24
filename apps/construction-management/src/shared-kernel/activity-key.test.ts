@@ -57,6 +57,13 @@ describe("compareActivityKeys", () => {
   });
 });
 
+/** A cursor by hand: `encodeActivityCursor` takes only a real Date. */
+function encoded(time: number, rank: number): string {
+  return Buffer.from(
+    JSON.stringify(["2026-11-01", time, rank, ID(1)]),
+  ).toString("base64url");
+}
+
 describe("activity cursor", () => {
   it("round-trips and refuses anything else", () => {
     const original = key("2026-11-01", 1_762_000_000_123, 3, ID(7)).key;
@@ -67,6 +74,10 @@ describe("activity cursor", () => {
       "nope",
       Buffer.from("[1,2,3]").toString("base64url"),
       Buffer.from('["2026-02-30",1,1,"x"]').toString("base64url"),
+      // Numbers no Date, timestamp or rank in the database can be.
+      encoded(Number.MAX_SAFE_INTEGER, 1),
+      encoded(-8_640_000_000_000_000, 1),
+      encoded(1, 2 ** 31),
     ])
       expect(() => decodeActivityCursor(raw)).toThrow(DomainError);
   });

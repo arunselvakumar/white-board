@@ -62,6 +62,15 @@ export function encodeActivityCursor(key: ActivityKey): string {
   ).toString("base64url");
 }
 
+/** The last recorded time a cursor may name: the end of the year 9999. */
+const MAX_TIME = Date.UTC(9999, 11, 31, 23, 59, 59, 999);
+/** `rank` is compared as a Postgres integer. */
+const MAX_RANK = 2 ** 31 - 1;
+
+function isWithin(value: unknown, max: number): value is number {
+  return Number.isInteger(value) && Number(value) >= 0 && Number(value) <= max;
+}
+
 export function decodeActivityCursor(raw: string): ActivityKey {
   const invalid = () =>
     new DomainError("INVALID_CURSOR", "The page cursor is not valid.");
@@ -76,10 +85,8 @@ export function decodeActivityCursor(raw: string): ActivityKey {
   if (
     typeof date !== "string" ||
     !isCalendarDate(date) ||
-    typeof time !== "number" ||
-    !Number.isSafeInteger(time) ||
-    typeof rank !== "number" ||
-    !Number.isInteger(rank) ||
+    !isWithin(time, MAX_TIME) ||
+    !isWithin(rank, MAX_RANK) ||
     typeof id !== "string" ||
     !isUuid(id)
   )

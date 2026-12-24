@@ -24,6 +24,7 @@ function seed(name: string): MenuAccess {
 describe("mainMenuAreas (ADR CM-0059)", () => {
   it("shows the Owner every area", () => {
     expect(menu(OWNER_MENU_ACCESS)).toEqual([
+      "Feed",
       "Dashboard",
       "Projects",
       "Departments",
@@ -47,6 +48,19 @@ describe("mainMenuAreas (ADR CM-0059)", () => {
     expect(menu(access)).toEqual(["Masters"]);
   });
 
+  it("shows the Feed only with Project View as well (ADR CM-0080 §2)", () => {
+    const access = (menus: string[]): MenuAccess => ({
+      owner: false,
+      grants: Object.fromEntries(menus.map((key) => [key, ["read"]])),
+    });
+    expect(menu(access(["reporting.feed"]))).toEqual([]);
+    expect(menu(access(["projects.project"]))).toEqual(["Projects"]);
+    expect(menu(access(["reporting.feed", "projects.project"]))).toEqual([
+      "Feed",
+      "Projects",
+    ]);
+  });
+
   it("gives each default Role its own areas", () => {
     expect(menu(seed("Marketing"))).toEqual(["Departments"]);
     expect(rows(seed("Marketing"), "Departments")).toEqual(["Marketing"]);
@@ -55,6 +69,7 @@ describe("mainMenuAreas (ADR CM-0059)", () => {
       "Human Resources",
     ]);
     expect(menu(seed("Accountant"))).toEqual([
+      "Feed",
       "Projects",
       "Departments",
       "Workspace",

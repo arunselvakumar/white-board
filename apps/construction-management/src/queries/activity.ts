@@ -3,11 +3,15 @@ import { infiniteQueryOptions } from "@tanstack/react-query";
 import type { VendorActivityPageResponse } from "@/app/api/construction/labour/_activity/activity-fields";
 import type { ListConstructionLabourEmployeeActivityResponseModel } from "@/app/api/construction/labour/employees/[id]/activity/activity-models";
 import type { ListConstructionProjectsProjectActivityResponseModel } from "@/app/api/construction/projects/projects/[id]/activity/activity-models";
+import type { ListConstructionReportingFeedResponseModel } from "@/app/api/construction/reporting/feed/feed-models";
 
 import { apiJson } from "./http";
 import { EMPLOYEES_API, EMPLOYEES_KEY } from "./employees";
 import { PROJECT_ACTIVITY_KEY, PROJECTS_API } from "./projects";
 import { VENDORS_API, VENDORS_KEY } from "./vendors";
+
+export const FEED_API = "/api/construction/reporting/feed";
+const FEED_KEY = ["reporting", "feed"] as const;
 
 export type EmployeeActivityPage =
   ListConstructionLabourEmployeeActivityResponseModel;
@@ -18,6 +22,9 @@ export type PersonActivityEntry = PersonActivityPage["items"][number];
 export type ProjectActivityPage =
   ListConstructionProjectsProjectActivityResponseModel;
 export type ProjectActivityEntry = ProjectActivityPage["items"][number];
+
+export type FeedPage = ListConstructionReportingFeedResponseModel;
+export type FeedEntry = FeedPage["items"][number];
 
 export const EMPLOYEE_ACTIVITY_TYPES = [
   "all",
@@ -37,6 +44,24 @@ export type ProjectActivityWho = (typeof PROJECT_ACTIVITY_WHO)[number];
 export const PROJECT_ACTIVITY_TYPES = ["all", "team", "check_ins"] as const;
 export type ProjectActivityType = (typeof PROJECT_ACTIVITY_TYPES)[number];
 
+/** The Feed's types for a Member: what a Project's own Activity shows. */
+export const MEMBER_FEED_TYPES = PROJECT_ACTIVITY_TYPES;
+/** The Owner also filters by the area of a recorded change (ADR CM-0080 §4). */
+export const OWNER_FEED_TYPES = [
+  ...MEMBER_FEED_TYPES,
+  "projects",
+  "site_work",
+  "tracking",
+  "materials",
+  "payments",
+  "sales",
+  "people",
+  "marketing",
+  "masters",
+  "company",
+] as const;
+export type FeedType = (typeof OWNER_FEED_TYPES)[number];
+
 export type EmployeeActivityFilter = {
   type: EmployeeActivityType;
   projectId: string | null;
@@ -47,6 +72,10 @@ export type EmployeeActivityFilter = {
 
 export type PersonActivityFilter = Omit<EmployeeActivityFilter, "type"> & {
   type: PersonActivityType;
+};
+
+export type FeedFilter = Omit<EmployeeActivityFilter, "type"> & {
+  type: FeedType;
 };
 
 export type ProjectActivityFilter = {
@@ -67,8 +96,8 @@ function withCursor(
   return text === "" ? base : `${base}?${text}`;
 }
 
-function personParams(
-  filter: EmployeeActivityFilter | PersonActivityFilter,
+function filterParams(
+  filter: EmployeeActivityFilter | PersonActivityFilter | FeedFilter,
 ): URLSearchParams {
   const params = new URLSearchParams();
   if (filter.type !== "all") params.set("type", filter.type);
@@ -85,7 +114,7 @@ function personActivityQuery<Page extends { nextCursor: string | null }>(
   id: string,
   filter: EmployeeActivityFilter | PersonActivityFilter,
 ) {
-  const params = personParams(filter);
+  const params = filterParams(filter);
   const base = `${api}/${encodeURIComponent(id)}/activity`;
   return infiniteQueryOptions({
     queryKey: [...key, "activity", id, params.toString()],
@@ -117,6 +146,22 @@ export function vendorActivityQuery(id: string, filter: PersonActivityFilter) {
     id,
     filter,
   );
+}
+
+/** The Feed across Projects (ADR CM-0080), a page at a time ("Load more"). */
+export function feedQuery(filter: FeedFilter) {
+  const params = filterParams(filter);
+  return infiniteQueryOptions({
+    queryKey: [...FEED_KEY, params.toString()],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, meta }) =>
+      apiJson<FeedPage>(
+        withCursor(FEED_API, params, pageParam),
+        undefined,
+        meta,
+      ),
+    getNextPageParam: (last) => last.nextCursor,
+  });
 }
 
 /** A Project's Activity, a page at a time ("Load more"). */

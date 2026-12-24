@@ -160,6 +160,10 @@ _Avoid_: Resources (on a site that means manpower, material and machinery), memb
 A read-only feed, newest first, of what happened: on an Employee's page (Projects joined, left and moved between, attendance, each Check In and Check Out, marked inactive), on a Vendor's page (Projects they were added to and removed from, and each Check In and Check Out; ADR CM-0044 §7), and as a Project module (Employees added and removed, and everyone's Check In and Check Out). Each entry sits on the day it applies to, not the day it was typed, and says who recorded it and when (ADR CM-0038). A check-in entry shows its photo, where it was taken and Open in Maps, only to viewers with Attendance Read on its Project; a voided one stays, struck through (ADR CM-0044).
 _Avoid_: history (that is the transfer history), log, timeline, audit trail (for the screen)
 
+**Feed**:
+The first item in the main menu: the Activity of every Project a Team Member is on, in one list, newest first. A Member sees in it what each Project's own Activity shows them. The Owner sees every Project's, Check Ins under no Project, and every change recorded in the Company (tasks, purchase orders, payments, Human Resources, Masters, settings), in words, without amounts. Filtered by Type, Project and dates. Needs **Feed** View and **Project** View in the Permission Matrix (ADR CM-0080).
+_Avoid_: notifications (those are sent to one person), news, wall, audit log (for the screen)
+
 **Custom Field**:
 A field a Team Member names on one Project ("Site engineer", "Architect") and fills with text. Names already used on other Projects are offered so spelling stays the same.
 _Avoid_: extra field, attribute, metadata

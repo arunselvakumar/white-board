@@ -22,6 +22,8 @@ export const HOME_LABEL = "Main menu";
 /** What the areas that are one page need; the others show with an entry. */
 const DASHBOARD_NEED: MenuNeed = read("reporting.project_dashboard");
 const PROJECTS_NEED: MenuNeed = read("projects.project");
+/** Without Project View the Feed would have nothing to list (ADR CM-0080 §2). */
+const FEED_NEED: MenuNeed = { all: [read("reporting.feed"), PROJECTS_NEED] };
 const SETTINGS_NEED: MenuNeed = read("organization.settings");
 
 export type MainMenuArea = {
@@ -63,6 +65,8 @@ export function mainMenuAreas(access: MenuAccess): MainMenuArea[] {
 
   return APP_NAV.flatMap((item): MainMenuArea[] => {
     switch (item.href) {
+      case "/app/feed":
+        return page(item, FEED_NEED);
       case "/app/dashboard":
         return page(item, DASHBOARD_NEED);
       case "/app/projects":

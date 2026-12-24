@@ -186,6 +186,40 @@ export type ProjectCheckInWindow = ProjectActivityWindow & {
   kinds: readonly CheckInPersonKind[];
 };
 
+/** The Feed: every Project the viewer may open at once (ADR CM-0080). */
+export type CompanyActivityWindow = {
+  workspaceId: string;
+  before: ActivityKey | null;
+  limit: number;
+  /** Only entries about this Project. */
+  projectId: string | null;
+  /** The Projects the viewer may open; null for every Project (the Owner). */
+  visibleProjectIds: readonly string[] | null;
+  /** Effective dates, inclusive. */
+  from: CalendarDate | null;
+  to: CalendarDate | null;
+};
+
+export type CompanyCheckInWindow = CompanyActivityWindow & {
+  /** Entries under no Project too (ADR CM-0058). */
+  noProject: boolean;
+};
+
+/**
+ * Employees moving on, off or between Projects, seen from no one Project:
+ * added has no `fromProjectId`, removed no `toProjectId`, a transfer both.
+ * Batches are grouped as in `ProjectLabourMoveRow`.
+ */
+export type CompanyLabourMoveRow = {
+  key: ActivityKey;
+  kind: "employee_added" | "employee_removed" | "employee_transferred";
+  fromProjectId: string | null;
+  toProjectId: string | null;
+  employeeIds: string[];
+  remark: string | null;
+  by: string;
+};
+
 /** A person a check-in entry names, as the Project feed shows them. */
 export type ActivityCheckInPerson = {
   name: string;
@@ -239,6 +273,10 @@ export type LabourActivitySource = {
   projectMoves(window: ProjectActivityWindow): Promise<ProjectLabourMoveRow[]>;
   /** Everyone's check-in entries on the Project, of these kinds of people. */
   projectCheckIns(window: ProjectCheckInWindow): Promise<CheckInActivityRow[]>;
+  /** The Feed's Project moves; a transfer shows when either Project is visible. */
+  companyMoves(window: CompanyActivityWindow): Promise<CompanyLabourMoveRow[]>;
+  /** The Feed's check-in entries, Employees' and Vendors'. */
+  companyCheckIns(window: CompanyCheckInWindow): Promise<CheckInActivityRow[]>;
   /** The people check-in entries name, by `kind:id`, deleted ones too. */
   checkInPeople(
     workspaceId: string,

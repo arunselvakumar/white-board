@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "source": "Default Roles every new Company starts with (ADR CM-0030). The first eight are the Permission Templates the Designation seeds carried before Roles; Admin holds every supported cell (\"ALL\"); HRMS Staff is the HRMS default set. Companies edit their own copy. Marketing is the Marketing Person's Role (ADR CM-0040): Visits, Follow-ups and Companies, their own only.",
   "roles": [
     {
@@ -12,6 +12,7 @@
       "description": "Runs Projects end to end: site work, materials, approvals, tasks and reports, with amounts.",
       "permissions": {
         "projects.project": ["read", "update", "financial"],
+        "reporting.feed": ["read"],
         "projects.locations": ["create", "read", "update", "delete"],
         "site_work.daily_worksheet": [
           "create",
@@ -185,6 +186,7 @@
       "department": "Project and Execution",
       "permissions": {
         "projects.project": ["read"],
+        "reporting.feed": ["read"],
         "site_work.daily_worksheet": [
           "create",
           "read",
@@ -266,6 +268,7 @@
       "description": "Material receipts, issues, transfers and stock on their Projects.",
       "permissions": {
         "projects.project": ["read"],
+        "reporting.feed": ["read"],
         "procurement.manage_materials": ["read"],
         "procurement.current_inventory": [
           "create",
@@ -338,6 +341,7 @@
       "description": "Payments, expenses, bills and finance reports, with amounts.",
       "permissions": {
         "projects.project": ["read", "financial"],
+        "reporting.feed": ["read"],
         "finance.central_payment": ["read"],
         "finance.payments": ["read"],
         "finance.transactions": [
@@ -423,6 +427,7 @@
       "description": "Inspections, testing reports, issues and snags on their Projects.",
       "permissions": {
         "projects.project": ["read"],
+        "reporting.feed": ["read"],
         "projects.drawings": ["read"],
         "projects.testing_reports": ["create", "read", "update"],
         "tracking.tasks": ["read"],
@@ -457,6 +462,7 @@
       "description": "Drawings, structure, testing reports and inspections on their Projects.",
       "permissions": {
         "projects.project": ["read"],
+        "reporting.feed": ["read"],
         "projects.drawings": ["read", "notification"],
         "projects.testing_reports": ["create", "read", "update"],
         "tracking.tasks": ["read"],

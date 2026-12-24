@@ -65,8 +65,9 @@ describe("the menu catalogue", () => {
     }
     expect(counts).toEqual({
       // M6 (ADR CM-0016): Reject on two menus, Site Diary (5), Hindrance
-      // Register (6); − Booking Details (7) and Create Wing (4) (ADR CM-0061).
-      project_management: 116,
+      // Register (6); − Booking Details (7) and Create Wing (4) (ADR CM-0061);
+      // Feed (1) (ADR CM-0080).
+      project_management: 117,
       // Dashboard (2), Visits (6), Follow-ups (6), Companies (6), Team (2)
       // (ADR CM-0040 §2).
       marketing: 22,
@@ -99,8 +100,9 @@ describe("the menu catalogue", () => {
     expect(label("labour.labour")).toBe("Employees");
   });
 
-  it("lists Locations right after Project", () => {
-    expect(MENUS.slice(0, 2).map(({ key, label }) => [key, label])).toEqual([
+  it("lists the Feed first, then Project and its Locations", () => {
+    expect(MENUS.slice(0, 3).map(({ key, label }) => [key, label])).toEqual([
+      ["reporting.feed", "Feed"],
       ["projects.project", "Project"],
       ["projects.locations", "Locations"],
     ]);

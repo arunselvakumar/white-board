@@ -25,7 +25,7 @@ export function ActivityFilterSelect<Value extends string>({
 }) {
   return (
     <div className="min-w-0 space-y-1.5">
-      <span className="text-sm font-medium">{label}</span>
+      <span className="block text-sm leading-none font-medium">{label}</span>
       <Select
         items={items}
         value={value}
