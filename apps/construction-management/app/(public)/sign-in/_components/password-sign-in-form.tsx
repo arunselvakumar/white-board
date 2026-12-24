@@ -89,6 +89,12 @@ export function PasswordSignInForm({
     if (sent.error == null) setVerifyEmail(identifier.email);
   };
 
+  const identifierError =
+    form.formState.errors.identifier?.message ??
+    authErrorMessage(emailSignIn.error, "email") ??
+    authErrorMessage(mobileSignIn.error, "mobile");
+  const passwordError = form.formState.errors.password?.message;
+
   if (verifyEmail != null) {
     return (
       <CodeForm
@@ -142,15 +148,13 @@ export function PasswordSignInForm({
           placeholder="you@example.com or 77081 65767"
           className="h-10"
           aria-required
+          aria-invalid={identifierError != null}
+          aria-describedby={
+            identifierError == null ? undefined : "identifier-error"
+          }
           {...form.register("identifier")}
         />
-        <FieldError
-          message={
-            form.formState.errors.identifier?.message ??
-            authErrorMessage(emailSignIn.error, "email") ??
-            authErrorMessage(mobileSignIn.error, "mobile")
-          }
-        />
+        <FieldError id="identifier-error" message={identifierError} />
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
@@ -183,9 +187,13 @@ export function PasswordSignInForm({
           autoComplete="current-password"
           placeholder="Your password"
           aria-required
+          aria-invalid={passwordError != null}
+          aria-describedby={
+            passwordError == null ? undefined : "password-error"
+          }
           {...form.register("password")}
         />
-        <FieldError message={form.formState.errors.password?.message} />
+        <FieldError id="password-error" message={passwordError} />
         {byMobile && forgot && (
           <p
             role="status"

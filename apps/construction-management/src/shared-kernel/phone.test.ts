@@ -9,6 +9,7 @@ describe("Indian phone numbers (ADR CM-0079)", () => {
     "98400 12345",
     "+91 98400 12345",
     "+91-422-2345678",
+    "+  91 98400 12345",
   ])("takes %s", (typed) => {
     expect(isIndianPhone(typed)).toBe(true);
   });

@@ -130,6 +130,16 @@ describe("CreateCompanyHandler", () => {
     });
   });
 
+  it("removes the Workspace again when the Owner's own mobile is refused", async () => {
+    const { handler, directory, created, events } = setup();
+    await expect(
+      handler.execute({ ...command, userMobile: "+971501234567" }),
+    ).rejects.toMatchObject({ code: "MOBILE_INVALID" });
+    expect(directory.deleteWorkspace).toHaveBeenCalledWith("company-1");
+    expect(created).toEqual([]);
+    expect(events).toEqual([]);
+  });
+
   it("removes the Workspace again when the rest fails", async () => {
     const { handler, directory, events } = setup(true);
     await expect(handler.execute(command)).rejects.toThrow("db down");

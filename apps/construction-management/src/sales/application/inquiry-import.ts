@@ -241,15 +241,16 @@ export async function importInquiries(
   const stagesByName = byName(stages);
   const membersByName = byName(members);
   const membersByMobile = new Map<string, typeof members>();
-  for (const member of members) {
-    const mobile =
-      member.mobile == null ? null : normalizeMobile(member.mobile);
-    if (mobile != null)
-      membersByMobile.set(mobile, [
-        ...(membersByMobile.get(mobile) ?? []),
+  // A member may still have another country's number, saved before mobiles
+  // were Indian only (ADR CM-0079), so finding one does not check the number.
+  const mobileKey = (raw: string) =>
+    normalizeMobile(raw) ?? raw.replace(/[\s().-]/g, "");
+  for (const member of members)
+    if (member.mobile != null)
+      membersByMobile.set(mobileKey(member.mobile), [
+        ...(membersByMobile.get(mobileKey(member.mobile)) ?? []),
         member,
       ]);
-  }
 
   const errors: InquiryImportRowError[] = [];
   const planned: { row: number; content: InquiryContent }[] = [];
@@ -308,9 +309,8 @@ export async function importInquiries(
     let assigneeMemberId = viewerMemberId;
     const assigneeWord = text(cells.assignee);
     if (assigneeWord !== "") {
-      const mobile = normalizeMobile(assigneeWord);
       const found =
-        (mobile == null ? undefined : membersByMobile.get(mobile)) ??
+        membersByMobile.get(mobileKey(assigneeWord)) ??
         membersByName.get(key(assigneeWord)) ??
         [];
       if (found.length === 0)

@@ -5,7 +5,7 @@
  */
 export function isIndianPhone(value: string): boolean {
   return (
-    /^(?:\+\s?91)?[\d\s()-]+$/.test(value) &&
+    /^(?:\+\s*91)?[\d\s()-]+$/.test(value) &&
     value.replace(/\D/g, "").length >= 6
   );
 }
