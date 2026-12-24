@@ -339,7 +339,7 @@ const employeeFields = {
   gender: z.enum(GENDERS).nullable().optional(),
   bloodGroup: z.enum(BLOOD_GROUPS).nullable().optional(),
   joiningDate: z.string().describe("Calendar date, YYYY-MM-DD."),
-  /** E.164, or a 10-digit Indian mobile. Required to sign in. */
+  /** An Indian mobile in any common form; stored as E.164. Required to sign in. */
   mobile: optionalText,
   email: optionalText,
   address: optionalText,

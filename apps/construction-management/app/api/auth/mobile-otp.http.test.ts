@@ -109,10 +109,12 @@ describe("mobile OTP sign-in while SMS is on (CM-102)", () => {
   });
 
   it("rejects a number that is not a valid mobile", async () => {
-    const response = await authPost("/phone-number/send-otp", {
-      phoneNumber: "+9112345",
-    });
-    expect(response.status).toBe(400);
+    for (const phoneNumber of ["+9112345", "+971501234567"]) {
+      const response = await authPost("/phone-number/send-otp", {
+        phoneNumber,
+      });
+      expect(response.status).toBe(400);
+    }
     expect(smsOutbox).toHaveLength(0);
   });
 

@@ -4,6 +4,7 @@
 - Date: 2026-10-17
 - Tickets: CM-1001 … CM-1008 (M10)
 - Relates to: [CM-0003](CM-0003-permission-matrix.md) (Permission Matrix), [CM-0013](CM-0013-projects-structure-product-decisions.md) (Wings, Units, `StructureUsage`, dashboard shell), [CM-0014](CM-0014-attachments-and-gallery-index.md) (attachments), [CM-0020](CM-0020-project-sidebar-menu.md) (Project sidebar), [CM-0021](CM-0021-reporting-notifications-backups-product-decisions.md) (reports, notifications, backups)
+- Amended by: [CM-0079](CM-0079-one-sign-in-field-and-indian-mobiles.md) (§3: an inquiry's mobile is an Indian one)
 
 `modules/09` ends with nineteen open questions. The owner answered four before M10 started (2026-10-17):
 

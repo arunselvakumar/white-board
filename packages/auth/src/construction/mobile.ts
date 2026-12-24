@@ -1,32 +1,27 @@
 /**
- * Mobile numbers for sign-in (ADR CM-0002), stored in E.164. Indian numbers
- * are +91 and ten digits starting 6–9; other countries are 8–15 digits.
+ * Mobile numbers are Indian (ADR CM-0079): ten digits starting 6–9, stored
+ * in E.164 as `+91` and the ten digits.
  */
-const E164 = /^\+[1-9]\d{7,14}$/;
 const INDIA = /^\+91[6-9]\d{9}$/;
 
+/** The same number as people type it, once the separators are gone. */
+const TYPED = /^(?:\+91|91|0)?([6-9]\d{9})$/;
+
+/** Spaces, dashes, dots, brackets, and the invisible marks contacts apps copy. */
+const SEPARATORS = /[\s\p{Pd}\p{Cf}.()]/gu;
+
+/** Whether `value` is a mobile as it is stored. */
 export function isValidMobile(value: string): boolean {
-  if (!E164.test(value)) return false;
-  if (value.startsWith("+91")) return INDIA.test(value);
-  return true;
+  return INDIA.test(value);
 }
 
 /**
- * `98765 43210`, `+91-98765-43210`, `09876543210` → `+919876543210`. A bare
- * ten-digit number is taken as Indian. Returns null when it is not a mobile.
+ * `98765 43210`, `+91-98765-43210`, `09876543210` → `+919876543210`. Null
+ * for anything else, another country's number included.
  */
 export function normalizeMobile(raw: string): string | null {
-  const trimmed = raw.trim();
-  const digits = trimmed.replace(/[^\d]/g, "");
-  let candidate: string;
-  if (trimmed.startsWith("+")) candidate = `+${digits}`;
-  else if (digits.length === 10) candidate = `+91${digits}`;
-  else if (digits.length === 11 && digits.startsWith("0"))
-    candidate = `+91${digits.slice(1)}`;
-  else if (digits.length === 12 && digits.startsWith("91"))
-    candidate = `+${digits}`;
-  else candidate = `+${digits}`;
-  return isValidMobile(candidate) ? candidate : null;
+  const digits = TYPED.exec(raw.replace(SEPARATORS, ""))?.[1];
+  return digits == null ? null : `+91${digits}`;
 }
 
 /** Better Auth needs an email on every User; a mobile sign-up gets this one. */

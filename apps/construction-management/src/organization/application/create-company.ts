@@ -42,8 +42,9 @@ export type CreatedCompany = {
 /**
  * Company creation (CM-104): the Workspace in `@repo/auth` with the caller
  * as Owner, then the profile, the Owner's Team Member and the seed sets in
- * one transaction. If that transaction fails the Workspace is
- * removed again, so a half-made Company never appears in the switcher.
+ * one transaction. If that fails, or the Owner's own details are refused, the
+ * Workspace is removed again, so a half-made Company never appears in the
+ * switcher.
  */
 export class CreateCompanyHandler {
   constructor(
@@ -60,31 +61,32 @@ export class CreateCompanyHandler {
       name: details.value.name,
       ownerUserId: command.userId,
     });
-    const now = this.clock();
-    const departments = Department.systemSet({
-      workspaceId,
-      by: command.userId,
-      now,
-    });
-    const company = NewCompany.start({
-      workspaceId,
-      details,
-      departments,
-      roles: this.seedRoles({
+    let company: NewCompany;
+    try {
+      const now = this.clock();
+      const departments = Department.systemSet({
         workspaceId,
         by: command.userId,
         now,
+      });
+      company = NewCompany.start({
+        workspaceId,
+        details,
         departments,
-      }),
-      owner: {
-        userId: command.userId,
-        name: command.userName,
-        mobile: command.userMobile,
-        email: command.userEmail,
-      },
-      now,
-    });
-    try {
+        roles: this.seedRoles({
+          workspaceId,
+          by: command.userId,
+          now,
+          departments,
+        }),
+        owner: {
+          userId: command.userId,
+          name: command.userName,
+          mobile: command.userMobile,
+          email: command.userEmail,
+        },
+        now,
+      });
       await this.store.create(company);
     } catch (error) {
       await this.directory.deleteWorkspace(workspaceId);

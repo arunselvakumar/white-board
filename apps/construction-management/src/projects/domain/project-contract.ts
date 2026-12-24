@@ -78,7 +78,7 @@ function cleanClientPhone(raw: string | null | undefined): string | null {
   const value = raw?.trim() ?? "";
   if (value === "") return null;
   const mobile = normalizeMobile(value);
-  if (!mobile?.startsWith("+91"))
+  if (mobile == null)
     throw new DomainError(
       "PROJECT_CLIENT_PHONE_INVALID",
       "Enter the client's 10-digit mobile number, like 98431 22110.",

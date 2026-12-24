@@ -109,7 +109,7 @@ export function driverMobile(raw: string | null | undefined): string | null {
   const text = raw?.trim() ?? "";
   if (text === "") return null;
   const mobile = normalizeMobile(text);
-  if (mobile == null || !/^\+91[6-9]\d{9}$/.test(mobile))
+  if (mobile == null)
     throw new DomainError(
       "DRIVER_MOBILE_INVALID",
       "Enter a 10-digit Indian mobile number, like 77081 65767.",

@@ -1,5 +1,7 @@
 import { randomBytes } from "node:crypto";
 
+import { isValidMobile } from "@repo/auth/construction/mobile";
+
 import { additionalOf, heldRoleIds } from "@/src/shared-kernel/access";
 import { DomainError, conflict } from "@/src/shared-kernel/domain-error";
 import {
@@ -21,7 +23,6 @@ export type MemberType = (typeof MEMBER_TYPES)[number];
 export type TeamMemberStatus =
   "joining_pending" | "active" | "rejected" | "left";
 
-const E164 = /^\+[1-9]\d{7,14}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type TeamMemberDetails = {
@@ -66,8 +67,11 @@ export function teamMemberDetails(input: {
       "Name must be at most 100 characters.",
     );
   const mobile = optional(input.mobile);
-  if (mobile != null && !E164.test(mobile))
-    throw new DomainError("MOBILE_INVALID", "Enter a valid mobile number.");
+  if (mobile != null && !isValidMobile(mobile))
+    throw new DomainError(
+      "MOBILE_INVALID",
+      "Enter a valid 10-digit mobile number.",
+    );
   const email = optional(input.email)?.toLowerCase() ?? null;
   if (email != null && !EMAIL.test(email))
     throw new DomainError("EMAIL_INVALID", "Enter a valid email address.");

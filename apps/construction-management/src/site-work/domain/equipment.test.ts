@@ -197,18 +197,17 @@ describe("equipmentFields", () => {
     });
   });
 
-  it("checks the contact number", () => {
-    expect(
-      refusal(() =>
-        equipmentFields({ ...OWNED, contactPersonNumber: "call me" }, 2026),
-      ).code,
-    ).toBe("CONTACT_NUMBER_INVALID");
-    expect(
-      equipmentFields(
-        { ...OWNED, contactPersonNumber: "+91 98400 12345" },
-        2026,
-      ).contactPersonNumber,
-    ).toBe("+91 98400 12345");
+  it("takes an Indian mobile or landline as the contact number", () => {
+    for (const contactPersonNumber of ["call me", "+1 415 555 0100"])
+      expect(
+        refusal(() => equipmentFields({ ...OWNED, contactPersonNumber }, 2026))
+          .code,
+      ).toBe("CONTACT_NUMBER_INVALID");
+    for (const contactPersonNumber of ["+91 98400 12345", "044-2345 6789"])
+      expect(
+        equipmentFields({ ...OWNED, contactPersonNumber }, 2026)
+          .contactPersonNumber,
+      ).toBe(contactPersonNumber);
   });
 });
 

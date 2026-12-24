@@ -53,8 +53,8 @@ const InquiryBody = z.object({
   /** Required, at most 120 characters. */
   name: z.string().max(SALES_LIMITS.name * 2),
   /**
-   * Optional. Ten digits become `+91…`; any other number must be `+` and
-   * 8–15 digits (400 `INQUIRY_MOBILE_INVALID`).
+   * Optional. An Indian mobile in any common form; stored as E.164 (400
+   * `INQUIRY_MOBILE_INVALID`).
    */
   mobile: optionalText(40),
   /** Optional; a valid address (400 `INQUIRY_EMAIL_INVALID`). */
@@ -211,7 +211,7 @@ export const ConstructionSalesInquiryResponseModel = z.object({
   projectId: z.uuid(),
   inquiryDate: z.iso.date(),
   name: z.string(),
-  /** Normalised: `+91…` or `+` and 8–15 digits. */
+  /** E.164, `+91…`. */
   mobile: z.string().nullable(),
   email: z.string().nullable(),
   address: z.string().nullable(),

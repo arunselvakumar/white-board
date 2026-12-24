@@ -253,6 +253,7 @@ describe("Inquiries (CM-1003)", () => {
       [{ name: "  " }, "INQUIRY_NAME_REQUIRED", "name"],
       [{ name: "x".repeat(121) }, "INQUIRY_NAME_TOO_LONG", "name"],
       [{ mobile: "12345" }, "INQUIRY_MOBILE_INVALID", "mobile"],
+      [{ mobile: "+44 20 7946 0958" }, "INQUIRY_MOBILE_INVALID", "mobile"],
       [{ email: "lakshmi@" }, "INQUIRY_EMAIL_INVALID", "email"],
       [
         { inquiryDate: addDays(TODAY, 1) },
@@ -297,13 +298,13 @@ describe("Inquiries (CM-1003)", () => {
     const picked = await added(ctx, {
       funnelStageId: ctx.lists.stageId["Site Visit"],
       assigneeMemberId: null,
-      mobile: "+44 20 7946 0958",
+      mobile: "098450-12345",
     });
     expect(picked).toMatchObject({
       funnelStage: { name: "Site Visit" },
       assignee: null,
       leadOwner: { id: ctx.ownerMemberId },
-      mobile: "+442079460958",
+      mobile: "+919845012345",
     });
   });
 

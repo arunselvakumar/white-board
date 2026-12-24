@@ -71,7 +71,7 @@ Migrations: `20261112090000_construction_organization_marketing_role` (the Role 
 | city                               | text, ≤ 60                                                                              | no       |                                                                                                                           |
 | state_code                         | GST state code                                                                          | no       | Picked from a list; set from the GSTIN's first two digits when there is one                                               |
 | pin                                | six digits                                                                              | no       |                                                                                                                           |
-| phone                              | text, ≤ 20                                                                              | no       | As typed: an office line or a mobile, at least six digits                                                                 |
+| phone                              | text, ≤ 20                                                                              | no       | As typed: an Indian office line or mobile, at least six digits                                                            |
 | email, website                     | text                                                                                    | no       | Format checked; website ≤ 200                                                                                             |
 | gstin                              | 15 characters                                                                           | no       | Upper case, checksum checked (tax-ids kernel); must match the chosen state                                                |
 | source                             | enum: Reference, Cold call, Tender notice, Existing client, Exhibition, Online, Other   | no       |                                                                                                                           |
@@ -88,7 +88,7 @@ Migrations: `20261112090000_construction_organization_marketing_role` (the Role 
 | prospectCompany | FK           | yes      |                                                                    |
 | name            | text, ≤ 120  | yes      |                                                                    |
 | job_title       | text, ≤ 80   | no       |                                                                    |
-| mobile          | E.164        | no       | Ten digits become `+91…`; any other must be `+` and 8–15 digits    |
+| mobile          | E.164        | no       | An Indian mobile (ADR CM-0079)                                     |
 | email           | text         | no       |                                                                    |
 | remarks         | text, ≤ 1000 | no       |                                                                    |
 | is_primary      | boolean      | yes      | Partial unique: one live primary per company; the first is primary |

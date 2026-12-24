@@ -18,7 +18,7 @@ chooseCompanyPageTest.describe("Choose Company", () => {
       const secondProject = await createProject(account.api);
 
       await new SignInPage(page).goto();
-      await new SignInPage(page).signInByEmail(account.email, account.password);
+      await new SignInPage(page).signIn(account.email, account.password);
       await expect(page).toHaveURL(chooseCompanyPage.url);
       await expect(chooseCompanyPage.company(first.name)).toBeVisible();
       await expect(chooseCompanyPage.company(second.name)).toBeVisible();

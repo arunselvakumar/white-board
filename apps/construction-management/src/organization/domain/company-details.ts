@@ -1,10 +1,11 @@
+import { isValidMobile } from "@repo/auth/construction/mobile";
+
 import { DomainError } from "@/src/shared-kernel/domain-error";
 import { isValidGstin, isValidPan } from "@/src/shared-kernel/tax-ids";
 
 import { countryByCode, isCurrency, isTimezone } from "./countries";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const E164 = /^\+[1-9]\d{7,14}$/;
 
 export type CompanyDetailsValue = {
   name: string;
@@ -73,8 +74,11 @@ export class CompanyDetails {
       throw new DomainError("TIMEZONE_INVALID", "Choose a listed time zone.");
 
     const mobile = optional(input.mobile);
-    if (mobile != null && !E164.test(mobile))
-      throw new DomainError("MOBILE_INVALID", "Enter a valid mobile number.");
+    if (mobile != null && !isValidMobile(mobile))
+      throw new DomainError(
+        "MOBILE_INVALID",
+        "Enter a valid 10-digit mobile number.",
+      );
 
     const email = optional(input.email)?.toLowerCase() ?? null;
     if (email != null && !EMAIL.test(email))

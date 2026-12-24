@@ -95,13 +95,9 @@ export type LineValue = z.infer<typeof lineSchema>;
 const mobile = z
   .string()
   .trim()
-  .refine(
-    (value) =>
-      value === "" || normalizeMobile(value)?.startsWith("+91") === true,
-    {
-      message: "Enter a 10-digit Indian mobile number",
-    },
-  );
+  .refine((value) => value === "" || normalizeMobile(value) != null, {
+    message: "Enter a 10-digit Indian mobile number",
+  });
 
 export const purchaseOrderFormSchema = z
   .object({

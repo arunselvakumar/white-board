@@ -1,3 +1,4 @@
+import { normalizeMobile } from "@repo/auth/construction/mobile";
 import { z } from "zod";
 
 import {
@@ -99,13 +100,12 @@ export const goodsReceiptFormSchema = z
     grnDcNo: optionalText,
     vehicleNo: optionalText,
     driverName: optionalText,
-    driverMobile: z.string().refine((value) => {
-      const digits = value.replace(/\D/g, "");
-      return (
-        value.trim() === "" ||
-        /^[6-9]\d{9}$/.test(digits.length === 12 ? digits.slice(2) : digits)
-      );
-    }, "Enter a 10-digit mobile number."),
+    driverMobile: z
+      .string()
+      .refine(
+        (value) => value.trim() === "" || normalizeMobile(value) != null,
+        "Enter a 10-digit mobile number.",
+      ),
     ewayBillNo: z
       .string()
       .refine(

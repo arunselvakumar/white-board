@@ -173,6 +173,34 @@ describe("Inquiry import (CM-1007, CM-0022 §9)", () => {
     ]);
   });
 
+  it("finds an Assignee by a saved number from another country, but refuses one for the inquiry", async () => {
+    const ctx = await setup();
+    await prisma.constructionOrganizationTeamMember.update({
+      where: { id: ctx.seller.memberId },
+      data: { mobile: "+971501234567" },
+    });
+    const assigned = await upload(
+      ctx,
+      await workbook([
+        row({
+          "Name*": "Anand",
+          Mobile: "98450 11111",
+          Assignee: "+971 50 123 4567",
+        }),
+      ]),
+    );
+    expect(assigned.status).toBe(StatusCodes.OK);
+    const [anand] = await inquiriesOf(ctx);
+    expect(anand?.assigneeMemberId).toBe(ctx.seller.memberId);
+
+    const refused = await upload(
+      ctx,
+      await workbook([row({ "Name*": "Bhavana", Mobile: "+971 50 123 4567" })]),
+    );
+    expect(refused.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await inquiriesOf(ctx)).toHaveLength(1);
+  });
+
   it("saves nothing when any row is wrong, and says which", async () => {
     const ctx = await setup();
     await prisma.constructionSalesLeadSource.update({

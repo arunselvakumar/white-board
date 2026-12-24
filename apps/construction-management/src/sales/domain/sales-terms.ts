@@ -75,21 +75,3 @@ export const SALES_LIMITS = {
   taskTitle: 200,
   inquiryImportRows: 1_000,
 } as const;
-
-/**
- * Normalises a mobile number (CM-0022 §3): ten digits (optionally after 0
- * or 91) become `+91…`; otherwise `+` and 8–15 digits. Spaces, dashes and
- * brackets are ignored. Null when it is not a phone number.
- */
-export function normaliseMobile(raw: string): string | null {
-  const compact = raw.replace(/[\s\-().]/g, "");
-  if (/^\+\d{8,15}$/.test(compact)) return compact;
-  const digits = compact.replace(/^\+/, "");
-  if (!/^\d+$/.test(digits)) return null;
-  if (digits.length === 10 && /^[6-9]/.test(digits)) return `+91${digits}`;
-  if (digits.length === 11 && digits.startsWith("0"))
-    return normaliseMobile(digits.slice(1));
-  if (digits.length === 12 && digits.startsWith("91"))
-    return normaliseMobile(digits.slice(2));
-  return null;
-}

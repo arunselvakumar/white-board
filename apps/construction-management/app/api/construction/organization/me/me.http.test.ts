@@ -223,6 +223,14 @@ describe("POST /api/construction/organization/me/profile/update", () => {
     );
     expect(invalid.status).toBe(StatusCodes.BAD_REQUEST);
     expect(await json(invalid)).toMatchObject({ code: "MOBILE_INVALID" });
+    const foreign = await updateMyProfile(
+      post("/profile/update", {
+        name: "Prabhu Saravanan",
+        mobile: "+971501234567",
+      }),
+    );
+    expect(foreign.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(await json(foreign)).toMatchObject({ code: "MOBILE_INVALID" });
 
     const inUse = await updateMyProfile(
       post("/profile/update", { name: "Prabhu Saravanan", mobile: taken }),

@@ -272,7 +272,7 @@ export function pointOfContact(
   let mobile: string | null = null;
   if (rawMobile !== "") {
     mobile = normalizeMobile(rawMobile);
-    if (mobile?.startsWith("+91") !== true)
+    if (mobile == null)
       throw new DomainError(
         "MOBILE_INVALID",
         "Enter a 10-digit Indian mobile number, like 77081 65767.",

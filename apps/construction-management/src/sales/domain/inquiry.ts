@@ -1,3 +1,5 @@
+import { normalizeMobile } from "@repo/auth/construction/mobile";
+
 import {
   isCalendarDate,
   type CalendarDate,
@@ -16,7 +18,6 @@ import {
 } from "./sales-time";
 import {
   INTEREST_TYPES,
-  normaliseMobile,
   SALES_LIMITS,
   type FollowUpDue,
   type InquiryStatus,
@@ -89,8 +90,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 /**
  * Checks and normalises an inquiry's own fields (CM-0022 §3): Name required
- * (≤ 120); Mobile stored normalised (`+91…` for a ten-digit Indian number,
- * else `+` and 8–15 digits) or 400 `INQUIRY_MOBILE_INVALID`; Email a valid
+ * (≤ 120); Mobile an Indian one, stored in E.164 (ADR CM-0079), or 400
+ * `INQUIRY_MOBILE_INVALID`; Email a valid
  * address or 400 `INQUIRY_EMAIL_INVALID`; the Inquiry Date (today unless
  * given) not after `today` (400 `INQUIRY_DATE_IN_FUTURE`); the next
  * follow-up a date and an optional `HH:MM`.
@@ -124,11 +125,11 @@ export function inquiryFields(
   const rawMobile = input.mobile?.trim() ?? "";
   let mobile: string | null = null;
   if (rawMobile !== "") {
-    mobile = normaliseMobile(rawMobile);
+    mobile = normalizeMobile(rawMobile);
     if (mobile == null)
       throw refused(
         "INQUIRY_MOBILE_INVALID",
-        "Enter a 10-digit mobile number, or one with its country code (+ and 8–15 digits).",
+        "Enter a 10-digit Indian mobile number, like 77081 65767.",
         "mobile",
       );
   }
