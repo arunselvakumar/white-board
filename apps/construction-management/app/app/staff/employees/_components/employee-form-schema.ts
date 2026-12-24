@@ -74,9 +74,6 @@ export function tidyAccountNumber(value: string): string {
 export const SIGN_IN_METHODS = ["password", "invite"] as const;
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
-/** Normal, or Human Resources only (ADR CM-0062 §2). */
-export const MEMBER_TYPES = ["normal", "hrms"] as const;
-
 export const CONTACT_REQUIRED_MESSAGE =
   "Enter a mobile or an email: they sign in with it";
 
@@ -204,8 +201,6 @@ const employeeObject = z.object({
   signInMethod: z.enum(SIGN_IN_METHODS),
   /** A first password; blank when none is typed. */
   password: z.union([z.literal(""), temporaryPassword]),
-  /** Normal, or Human Resources only. */
-  memberType: z.enum(MEMBER_TYPES),
 });
 
 export type EmployeeFormValues = z.infer<typeof employeeObject>;
@@ -387,7 +382,6 @@ export function employeeFormDefaults(
     canSignIn: employee?.canSignIn ?? false,
     signInMethod: "password",
     password: "",
-    memberType: employee?.signIn?.memberType ?? "normal",
   };
 }
 
@@ -480,12 +474,11 @@ function bank(values: EmployeeFormValues, keepWhenBlank: boolean) {
 function newSignIn(values: EmployeeFormValues): EmployeeInput["signIn"] {
   if (!values.canSignIn) return { canSignIn: false };
   return values.signInMethod === "invite"
-    ? { canSignIn: true, method: "invite", memberType: values.memberType }
+    ? { canSignIn: true, method: "invite" }
     : {
         canSignIn: true,
         method: "password",
         password: orNull(values.password),
-        memberType: values.memberType,
       };
 }
 
@@ -529,7 +522,7 @@ export function updateEmployeePayload(
       : {
           signIn:
             values.canSignIn && options.hasSignIn
-              ? { canSignIn: true, memberType: values.memberType }
+              ? { canSignIn: true }
               : newSignIn(values),
         }),
     expectedUpdatedAt: options.expectedUpdatedAt,

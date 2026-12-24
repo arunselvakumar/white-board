@@ -5,6 +5,10 @@ import {
   OWNER_MENU_ACCESS,
   type MenuAccess,
 } from "@/lib/menu-access";
+import {
+  HRMS_STAFF_ROLE,
+  seedRoles,
+} from "@/src/organization/infrastructure/role-seeds";
 
 import { NO_ACCESS_PATH, homePathFor } from "./home-path";
 
@@ -33,6 +37,17 @@ describe("homePathFor (ADR CM-0059)", () => {
       home({ "masters.labours": ["read"], "hrms.hrms": ["read"] }, "hrms"),
     ).toBe("/app/hrms");
     expect(home({ "hrms.leaves": ["read"] }, "hrms")).toBe("/app/hrms/leave");
+  });
+
+  it("lands anyone on the HRMS Staff Role on HRMS, with no Member Type to set (ADR CM-0078)", () => {
+    const role = seedRoles({
+      workspaceId: "company",
+      by: "system",
+      now: new Date(),
+    }).find((seed) => seed.name === HRMS_STAFF_ROLE);
+    const grants = role?.permissions.toGrants() ?? {};
+    expect(grants["projects.project"]).toBeUndefined();
+    expect(home(grants)).toBe("/app/hrms");
   });
 
   it("lands a Role without Projects on the first screen in its menu", () => {

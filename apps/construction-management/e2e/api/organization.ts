@@ -133,7 +133,6 @@ export async function addMember(
     email?: string | null;
     mobile?: string;
     projectIds?: string[];
-    memberType?: "normal" | "hrms";
   },
 ): Promise<Member> {
   const name = input.name ?? unique("Member");
@@ -151,7 +150,6 @@ export async function addMember(
       canSignIn: true,
       method: "password",
       password: TEMPORARY_PASSWORD,
-      memberType: input.memberType ?? "normal",
     },
   });
   return {
@@ -178,7 +176,7 @@ export async function inviteMember(
   const email = input.email ?? newEmail("invitee");
   const created = await api.post<CreatedEmployee>(EMPLOYEES, {
     ...employeeBody({ name, roleId: input.roleId, email, mobile: null }),
-    signIn: { canSignIn: true, method: "invite", memberType: "normal" },
+    signIn: { canSignIn: true, method: "invite" },
   });
   return { id: memberIdOf(created), employeeId: created.id, name, email };
 }

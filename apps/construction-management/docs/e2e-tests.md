@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-154 tests, 38 tagged @pr, 10 also on a phone.
+155 tests, 38 tagged @pr, 10 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -43,6 +43,7 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should say on Edit that the password was not set, when the Employee removed before had chosen their own                                    |         | `staff.spec.ts` |
 | should say on Edit that only the mobile signs them in, when someone else already has the Employee's email                                  |         | `staff.spec.ts` |
 | should show a view-only member just their Project, without Add buttons or admin menus, when their Role only grants Project View            | **@pr** | `roles.spec.ts` |
+| should open on HRMS without Projects in the menu, when a member's Role is HRMS Staff                                                       |         | `roles.spec.ts` |
 | should give a member new menus, when the Owner adds a grant to their Role                                                                  | **@pr** | `roles.spec.ts` |
 | should add a Role with the ticked permissions, when the Owner duplicates a seed Role and edits the copy                                    |         | `roles.spec.ts` |
 | should remove an unused custom Role, when the Owner deletes it                                                                             |         | `roles.spec.ts` |

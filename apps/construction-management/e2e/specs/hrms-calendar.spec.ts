@@ -43,7 +43,6 @@ companyTest.describe("HRMS calendar and dashboard", () => {
       await updateHrmsSettings(owner.api, { workingDays: EVERY_DAY });
       const member = await newMember({
         roleName: "HRMS Staff",
-        memberType: "hrms",
       });
       const memberPage = await member.page({
         geolocation: CHENNAI,

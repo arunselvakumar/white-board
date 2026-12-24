@@ -83,7 +83,7 @@ accessTest.describe("Staff, as the Role allows", () => {
       await colleaguePage.goto();
       await expect(colleaguePage.field("Employee name")).toBeDisabled();
       await expect(colleaguePage.roleSelect).toBeDisabled();
-      await expect(colleaguePage.memberType("Normal")).toBeDisabled();
+      await expect(colleaguePage.canSignInSwitch).toBeDisabled();
       await expect(writeControls(page)).toHaveCount(0);
 
       // The same locators find the controls for the Owner.
