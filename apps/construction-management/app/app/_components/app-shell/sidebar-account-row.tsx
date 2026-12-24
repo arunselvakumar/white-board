@@ -1,6 +1,7 @@
 "use client";
 
 import { Ellipsis } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import {
   DropdownMenu,
@@ -11,6 +12,7 @@ import { SidebarAccount } from "@repo/ui/components/sidebar-chrome";
 import { NotificationBell } from "@/app/app/_components/notifications/notification-bell";
 
 import { BrandMark } from "@/components/app-shell/brand-mark";
+import { ChangePasswordDialog } from "./change-password-dialog";
 import { AccountAvatar, UserMenuContent, useAccount } from "./user-menu";
 
 /**
@@ -20,6 +22,7 @@ import { AccountAvatar, UserMenuContent, useAccount } from "./user-menu";
  */
 export function SidebarAccountRow() {
   const account = useAccount();
+  const [changingPassword, setChangingPassword] = useState(false);
   if (account == null)
     return (
       <SidebarAccount
@@ -59,8 +62,15 @@ export function SidebarAccountRow() {
             <UserMenuContent
               displayName={account.displayName}
               email={account.email}
+              onChangePassword={() => {
+                setChangingPassword(true);
+              }}
             />
           </DropdownMenu>
+          <ChangePasswordDialog
+            open={changingPassword}
+            onOpenChange={setChangingPassword}
+          />
         </div>
       }
     />

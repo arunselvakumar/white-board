@@ -6,7 +6,13 @@ import {
   useCompanyUser,
 } from "@repo/auth/construction/react";
 import { useQuery } from "@tanstack/react-query";
-import { CreditCard, Download, LogOut, UserRound } from "lucide-react";
+import {
+  CreditCard,
+  Download,
+  KeyRound,
+  LogOut,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import {
   Avatar,
@@ -76,17 +82,20 @@ export function AccountAvatar({
 }
 
 /**
- * The account menu's items: the User's name and email, My Profile,
- * Downloads (their reports across Projects), Your Subscription and
- * Sign out. The sidebar's account row opens it from its `…` button
- * (ADR-0050).
+ * The account menu's items: the User's name and email, My Profile, Change
+ * Password, Downloads (their reports across Projects), Your Subscription
+ * and Sign out. The sidebar's account row opens it from its `…` button
+ * (ADR-0050) and holds the Change Password dialog, since the menu unmounts
+ * as it closes.
  */
 export function UserMenuContent({
   displayName,
   email,
+  onChangePassword,
 }: {
   displayName: string;
   email: string;
+  onChangePassword: () => void;
 }) {
   const { signOut, fetchStatus } = useCompanySignOut();
   return (
@@ -105,6 +114,10 @@ export function UserMenuContent({
       <DropdownMenuItem render={<Link href="/app/profile" />}>
         <UserRound />
         My Profile
+      </DropdownMenuItem>
+      <DropdownMenuItem onClick={onChangePassword}>
+        <KeyRound />
+        Change Password
       </DropdownMenuItem>
       <DropdownMenuItem render={<Link href="/app/downloads" />}>
         <Download />

@@ -62,6 +62,11 @@ const BY_CODE: Record<string, Mapping> = {
     field: "password",
     message: "Choose a password different from the current one.",
   },
+  CREDENTIAL_ACCOUNT_NOT_FOUND: {
+    field: "global",
+    message:
+      "You do not have a password yet. Use Forgot password on the sign-in page to set one.",
+  },
   EMAIL_NOT_VERIFIED: {
     field: "global",
     message: "Verify your email before signing in.",
