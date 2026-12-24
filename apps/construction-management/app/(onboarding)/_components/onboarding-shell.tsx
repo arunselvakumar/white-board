@@ -1,6 +1,5 @@
 "use client";
 
-import { useCompanySignOut } from "@repo/auth/construction/react";
 import type { ReactNode } from "react";
 import { Button } from "@repo/ui/components/button";
 import { cn } from "@repo/ui/lib/utils";
@@ -8,10 +7,11 @@ import { cn } from "@repo/ui/lib/utils";
 import { BrandMark } from "@/components/app-shell/brand-mark";
 import type { AuthPhoto } from "@/components/auth/auth-photos";
 import { AuthBrandPanel } from "@/components/auth/public-shell";
+import { useSignOut } from "@/components/auth/use-sign-out";
 
 /** A stuck User can always sign out of onboarding. */
 function SignOutButton({ className }: { className?: string }) {
-  const { signOut, fetchStatus } = useCompanySignOut();
+  const { signOut, fetchStatus } = useSignOut();
   return (
     <Button
       variant="ghost"

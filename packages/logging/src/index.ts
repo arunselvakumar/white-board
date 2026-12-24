@@ -6,6 +6,7 @@ import type { LogFields, LogLevel } from "./sink";
 import { state } from "./state";
 
 export type { Caller, LogLine } from "./log-line";
+export type { LogFields, LogRecord } from "./sink";
 
 /**
  * The line of the request or job this code runs in. Undefined in tests, in

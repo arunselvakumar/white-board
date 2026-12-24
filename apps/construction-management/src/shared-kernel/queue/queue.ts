@@ -40,6 +40,12 @@ export type QueueHandler = {
   timeLimitMs: number;
   run(job: QueueJob, signal: AbortSignal): Promise<void>;
   onGiveUp?(job: QueueJob, error: string): Promise<void>;
+  /**
+   * For work that must never be dropped: out of attempts, the same job is
+   * queued again this much later with its attempts counted afresh. It is never
+   * given up on, so `onGiveUp` does not run.
+   */
+  startOverAfterMs?: number;
 };
 
 /** Retry delays after the 1st, 2nd and later failed attempts. */
@@ -89,6 +95,8 @@ export type QueueStore = {
   complete(id: string, now: Date): Promise<void>;
   /** Back to queued at `runAfter`, keeping the error. */
   retry(id: string, error: string, runAfter: Date): Promise<void>;
+  /** As `retry`, with the attempts counted afresh. */
+  startOver(id: string, error: string, runAfter: Date): Promise<void>;
   /** Finished for good. */
   giveUp(id: string, error: string, now: Date): Promise<void>;
   /** Whether a job with this key is queued or running. */

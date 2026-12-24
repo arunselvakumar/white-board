@@ -261,6 +261,24 @@ export const accounts = {
     });
   },
 
+  /** Share usage data (ADR CM-0081 §7), for a request without their Session. */
+  async sharesUsageData(userId: string): Promise<boolean> {
+    const user = await prisma.identityUser.findUnique({
+      where: { id: userId },
+      select: { shareUsageData: true },
+    });
+    return user?.shareUsageData === true;
+  },
+
+  /** Turns Share usage data on or off, in every Company and on every device. */
+  async setShareUsageData(userId: string, share: boolean): Promise<void> {
+    await prisma.identityUser.update({
+      where: { id: userId },
+      // Not `updatedAt`: `hasAdminPassword` compares it with the password's.
+      data: { shareUsageData: share },
+    });
+  },
+
   /** The User's live sessions, most recently active first. */
   async listSessions(
     userId: string,
@@ -461,7 +479,8 @@ export const accounts = {
    * Erases a User's identity (CM-907): sessions, sign-in methods and codes
    * go; the row stays so ids elsewhere still point at something, with the
    * name "Deleted user", an address that cannot receive mail, and no
-   * mobile or photo. The User can never sign in again.
+   * mobile or photo. The User can never sign in again, and shares no usage
+   * data: a payment of theirs may still be confirmed later.
    */
   async erase(userId: string, db: Db = prisma): Promise<void> {
     const user = await db.identityUser.findUnique({
@@ -491,6 +510,7 @@ export const accounts = {
         phoneNumber: null,
         phoneNumberVerified: false,
         image: null,
+        shareUsageData: false,
         updatedAt: new Date(),
       },
     });

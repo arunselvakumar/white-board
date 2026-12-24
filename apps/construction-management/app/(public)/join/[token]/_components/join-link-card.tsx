@@ -1,15 +1,13 @@
 "use client";
 
-import {
-  navigateInApp,
-  useCompanySignOut,
-} from "@repo/auth/construction/react";
+import { navigateInApp } from "@repo/auth/construction/react";
 import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { Button, buttonVariants } from "@repo/ui/components/button";
 
 import { AuthHeading } from "@/components/auth/auth-heading";
 import { FormAlert } from "@/components/auth/form-alert";
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { QueryHttpError } from "@/src/queries/http";
 import {
   acceptJoinRequest,
@@ -49,7 +47,7 @@ export function JoinLinkCard({
   preview: JoinLinkPreview | null;
   signedIn: boolean;
 }) {
-  const { signOut } = useCompanySignOut();
+  const { signOut } = useSignOut();
   const acceptance = useMutation({
     mutationFn: () => acceptJoinRequest(preview?.id ?? ""),
     onSuccess: () => {

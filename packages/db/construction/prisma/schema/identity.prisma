@@ -17,6 +17,9 @@ model IdentityUser {
   /// Set when a Company admin set this User's password; cleared once they
   /// choose their own (ADR CM-0030).
   mustChangePassword  Boolean  @default(false) @map("must_change_password")
+  /// Share usage data in My Profile (ADR CM-0081). Off: no product analytics
+  /// about this User, in any Company or on any device.
+  shareUsageData      Boolean  @default(true) @map("share_usage_data")
   createdAt           DateTime @default(now()) @map("created_at")
   updatedAt           DateTime @default(now()) @map("updated_at")
 

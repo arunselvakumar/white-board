@@ -162,6 +162,7 @@ describe("what gets onto a line", () => {
         workspaceId: null,
         role: "owner",
         impersonated: true,
+        sharesUsageData: false,
       });
       return Promise.resolve();
     });
@@ -169,6 +170,7 @@ describe("what gets onto a line", () => {
       callerUserId: USER_ID,
       callerRole: "owner",
       callerImpersonated: true,
+      callerUsageDataOff: true,
     });
   });
 });

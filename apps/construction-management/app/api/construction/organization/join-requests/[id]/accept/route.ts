@@ -1,4 +1,5 @@
 import { companies } from "@repo/auth/construction/server";
+import { currentLogLine } from "@repo/logging";
 
 import { recordCompanyOpened } from "@/app/api/_lib/account-activity";
 import { jsonWithCookies } from "@/app/api/_lib/forward-cookies";
@@ -28,6 +29,7 @@ export async function POST(
       JoinRequestIdParamsModel.safeParse(await context.params),
     );
     const { companyId } = await handlers.accept(joinerOf(session), id);
+    currentLogLine()?.setId("joinedWorkspaceId", companyId);
     const cookies = await companies.activate(request.headers, companyId);
     await recordCompanyOpened(request.headers, companyId);
     const body: AcceptConstructionOrganizationJoinRequestResponseModel = {

@@ -80,6 +80,8 @@ export type SubscriptionOrder = {
   status: OrderStatus;
   invoiceNumber: string | null;
   createdBy: string;
+  /** White Board staff placed it, signed in as the customer (ADR CM-0029). */
+  placedByStaff: boolean;
   createdAt: Date;
   paidAt: Date | null;
   failedAt: Date | null;

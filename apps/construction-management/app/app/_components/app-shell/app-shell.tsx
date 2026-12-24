@@ -1,6 +1,5 @@
 "use client";
 
-import { useCompanySignOut } from "@repo/auth/construction/react";
 import { LayoutGrid, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -38,6 +37,7 @@ import type { MenuAccess } from "@/lib/menu-access";
 import { projectIdFromPath } from "@/lib/project-nav";
 
 import { APP_NAV_ICONS } from "./app-nav-icons";
+import { useSignOut } from "@/components/auth/use-sign-out";
 import { BrandMark } from "@/components/app-shell/brand-mark";
 import { MastersNavMenu } from "./masters-nav-menu";
 import { NAV_BUTTON_CLASS } from "./nav-button-class";
@@ -225,7 +225,7 @@ function ShellLayout({ children }: { children: ReactNode }) {
  * navigation: the last two are actions, not pages.
  */
 function FooterMenu({ pathname }: { pathname: string }) {
-  const { signOut, fetchStatus } = useCompanySignOut();
+  const { signOut, fetchStatus } = useSignOut();
   const profileHref = "/app/profile";
   const onProfile =
     pathname === profileHref || pathname.startsWith(`${profileHref}/`);

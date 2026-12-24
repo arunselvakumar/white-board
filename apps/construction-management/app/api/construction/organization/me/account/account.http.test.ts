@@ -1,6 +1,6 @@
 import { prisma } from "@repo/construction-db";
 import { StatusCodes } from "http-status-codes";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { financeAuthorNames } from "@/src/composition/finance-author-names";
 import {
@@ -132,11 +132,14 @@ describe("Delete My Account (CM-907)", () => {
         updatedAt: new Date(),
       },
     });
+    vi.stubEnv("POSTHOG_PROJECT_ID", "42");
+    vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx_test");
     const response = await remove(member.cookie, {
       reason: "Changed jobs",
       confirmation: "DELETE",
       code,
     });
+    vi.unstubAllEnvs();
     expect(response.status).toBe(StatusCodes.NO_CONTENT);
 
     // Memberships gone; Team Member records kept, Left and unlinked.
@@ -185,6 +188,13 @@ describe("Delete My Account (CM-907)", () => {
       }),
     ).resolves.toBe(1);
 
+    // What PostHog holds goes too (ADR CM-0081).
+    await expect(
+      prisma.constructionOrganizationQueueJob.count({
+        where: { dedupeKey: `analytics.delete_user:${member.userId}` },
+      }),
+    ).resolves.toBe(1);
+
     // The identity is erased; the row stays.
     const user = await prisma.identityUser.findUniqueOrThrow({
       where: { id: member.userId },
@@ -195,6 +205,8 @@ describe("Delete My Account (CM-907)", () => {
       phoneNumber: null,
       image: null,
       emailVerified: false,
+      // A payment confirmed later is not counted for them (ADR CM-0081).
+      shareUsageData: false,
     });
     await expect(
       prisma.constructionOrganizationAccountDeletion.findFirstOrThrow({

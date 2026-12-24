@@ -45,22 +45,42 @@ export function createQueueDrain(deps: {
     }
   }
 
-  async function fail(
+  /** No attempts are left: given up on, or started over, never half of each. */
+  async function outOfAttempts(
     handler: QueueHandler,
     job: QueueJob,
     error: unknown,
     line: LogLine,
   ): Promise<void> {
     const message = queueErrorMessage(error);
-    const willRetry = job.attempts < job.maxAttempts;
-    line.fail(error).set("willRetry", willRetry);
-    if (willRetry) {
-      const runAfter = new Date(clock().getTime() + retryDelayMs(job.attempts));
-      await deps.store.retry(job.id, message, runAfter);
+    const again = handler.startOverAfterMs;
+    line.fail(error).set("willRetry", again !== undefined);
+    if (again === undefined) {
+      await deps.store.giveUp(job.id, message, clock());
+      await handler.onGiveUp?.(job, message);
       return;
     }
-    await deps.store.giveUp(job.id, message, clock());
-    await handler.onGiveUp?.(job, message);
+    const runAfter = new Date(clock().getTime() + again);
+    await deps.store.startOver(job.id, message, runAfter);
+    logError("A queue job ran out of attempts and starts over later", error, {
+      jobId: job.id,
+      jobType: job.type,
+    });
+  }
+
+  async function fail(
+    handler: QueueHandler,
+    job: QueueJob,
+    error: unknown,
+    line: LogLine,
+  ): Promise<void> {
+    if (job.attempts >= job.maxAttempts) {
+      await outOfAttempts(handler, job, error, line);
+      return;
+    }
+    line.fail(error).set("willRetry", true);
+    const runAfter = new Date(clock().getTime() + retryDelayMs(job.attempts));
+    await deps.store.retry(job.id, queueErrorMessage(error), runAfter);
   }
 
   async function completeAfterRun(job: QueueJob): Promise<void> {
@@ -86,20 +106,17 @@ export function createQueueDrain(deps: {
       .set("attempt", job.attempts)
       .set("maxAttempts", job.maxAttempts)
       .copyIds(job.payload);
-    const giveUp = async (reason: string) => {
-      line.fail(new Error(reason)).set("willRetry", false);
-      await deps.store.giveUp(job.id, reason, clock());
-    };
     const handler = byType.get(job.type);
     if (handler == null) {
-      await giveUp("No handler for this job type.");
+      const reason = "No handler for this job type.";
+      line.fail(new Error(reason)).set("willRetry", false);
+      await deps.store.giveUp(job.id, reason, clock());
       return true;
     }
-    // A crashed run reclaimed after its last attempt: give up now.
+    // A crashed run reclaimed after its last attempt.
     if (job.attempts > job.maxAttempts) {
-      const reason = "The job stopped and was not retried.";
-      await giveUp(reason);
-      await handler.onGiveUp?.(job, reason);
+      const stopped = new Error("The job stopped and was not retried.");
+      await outOfAttempts(handler, job, stopped, line);
       return false;
     }
     try {

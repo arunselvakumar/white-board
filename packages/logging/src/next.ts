@@ -16,12 +16,35 @@ import {
 import { isRefusal } from "./describe-error";
 import { currentLogLine, logError } from "./index";
 import { LogLine } from "./log-line";
-import { developmentSink, jsonSink, type LogSink } from "./sink";
+import {
+  developmentSink,
+  jsonSink,
+  type LogRecord,
+  type LogSink,
+} from "./sink";
 import { state } from "./state";
 
 const REQUEST_SPAN = "BaseServer.handleRequest";
 
-type OpenRequest = { line: LogLine; spanIds: string[] };
+/** Gets a request's finished line, or undefined when it wrote none. */
+export type RequestObserver = (record: LogRecord | undefined) => void;
+
+/**
+ * Called as each request starts, while its own async context is current, so
+ * work that outlives the response can be announced to the host in time.
+ * Undefined: not interested in this request.
+ */
+export type ObserveRequest = (request: {
+  method: string | undefined;
+}) => RequestObserver | undefined;
+
+type OpenRequest = {
+  line: LogLine;
+  spanIds: string[];
+  /** The line as written, once it is. */
+  record?: LogRecord;
+  observer?: RequestObserver | undefined;
+};
 
 /**
  * Turns Next's own request span into a log line, for every page and Route
@@ -32,6 +55,8 @@ export class RequestLineProcessor implements SpanProcessor {
   private readonly requests = new Map<string, OpenRequest>();
   /** Which open request a span belongs to, by span id. */
   private readonly owners = new Map<string, OpenRequest>();
+
+  constructor(private readonly observe?: ObserveRequest) {}
 
   onStart(span: Span, parentContext: Context): void {
     const { spanId } = span.spanContext();
@@ -44,13 +69,19 @@ export class RequestLineProcessor implements SpanProcessor {
     }
     if (span.attributes["next.span_type"] !== REQUEST_SPAN) return;
     const line = new LogLine("HttpRequest", (record) => {
+      request.record = record;
       state.sink(record);
     });
-    line.setId("method", text(span.attributes["http.method"]));
+    const request: OpenRequest = { line, spanIds: [] };
+    const method = text(span.attributes["http.method"]);
+    line.setId("method", method);
     // The dev server's own assets and hot reload.
     if (/^\/(?:_next|__next)/.test(text(span.attributes["http.target"]) ?? ""))
       line.discard();
-    const request: OpenRequest = { line, spanIds: [] };
+    else
+      guarded(() => {
+        request.observer = this.observe?.({ method });
+      });
     this.requests.set(spanId, request);
     this.own(request, spanId);
   }
@@ -74,10 +105,15 @@ export class RequestLineProcessor implements SpanProcessor {
     if (thrown || (statusCode ?? 0) >= 500) line.fail(undefined);
     // `proxy.ts` runs as a request of its own, before the one it lets in.
     if (route === undefined) line.discard();
-    line.finish();
-    for (const id of request.spanIds) {
-      this.owners.delete(id);
-      state.spans.delete(id);
+    try {
+      line.finish();
+    } finally {
+      // Even when the sink throws: the host may be waiting for the observer.
+      for (const id of request.spanIds) {
+        this.owners.delete(id);
+        state.spans.delete(id);
+      }
+      guarded(() => request.observer?.(request.record));
     }
   }
 
@@ -93,6 +129,15 @@ export class RequestLineProcessor implements SpanProcessor {
     request.spanIds.push(spanId);
     this.owners.set(spanId, request);
     state.spans.set(spanId, request.line);
+  }
+}
+
+/** An observer that throws must not fail the request it observes. */
+function guarded(call: () => void): void {
+  try {
+    call();
+  } catch (error) {
+    logError("A request observer failed", error);
   }
 }
 
@@ -114,11 +159,13 @@ function defaultSink(service: string): LogSink {
 
 /**
  * Call once from `register()` in `instrumentation.ts`. `sink` replaces the
- * console, which Vercel Logs reads.
+ * console, which Vercel Logs reads; `observeRequest` reads each request's
+ * line beside it.
  */
 export function registerLogging(options: {
   service: string;
   sink?: LogSink;
+  observeRequest?: ObserveRequest;
 }): void {
   state.sink = options.sink ?? defaultSink(options.service);
   otelContext.setGlobalContextManager(
@@ -128,7 +175,7 @@ export function registerLogging(options: {
     new BasicTracerProvider({
       // Every request is logged, whatever a caller's trace header asks for.
       sampler: new AlwaysOnSampler(),
-      spanProcessors: [new RequestLineProcessor()],
+      spanProcessors: [new RequestLineProcessor(options.observeRequest)],
     }),
   );
   // Observes only: Node still exits as it would without this.

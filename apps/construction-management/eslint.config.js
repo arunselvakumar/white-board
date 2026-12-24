@@ -18,6 +18,7 @@ const BOUNDED_CONTEXTS = [
   "reporting",
   "messaging",
   "marketing",
+  "analytics",
 ];
 
 // The auth vendor stays behind @repo/auth (root ADR-0034).

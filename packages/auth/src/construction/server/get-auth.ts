@@ -52,12 +52,14 @@ export async function getCompanyAuthFromHeaders(
     role = parseCompanyRole(member?.role);
     if (role != null) workspaceId = activeWorkspaceId;
   }
+  const shareUsageData = user.shareUsageData !== false;
   currentLogLine()?.setCaller({
     userId: user.id,
     workspaceId,
     role,
     // `impersonatedBy` is the administrator's email, so only that it is set.
     impersonated: session.impersonatedBy != null,
+    sharesUsageData: shareUsageData,
   });
 
   return {
@@ -75,6 +77,7 @@ export async function getCompanyAuthFromHeaders(
         user.phoneNumberVerified === true ? (user.phoneNumber ?? null) : null,
       image: user.image ?? null,
       mustChangePassword: user.mustChangePassword === true,
+      shareUsageData,
     },
     impersonatedBy: session.impersonatedBy ?? null,
   };

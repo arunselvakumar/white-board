@@ -11,6 +11,7 @@ import {
   type QueueHandler,
 } from "@/src/shared-kernel/queue";
 
+import { analyticsDeletionHandlers } from "@/src/analytics/deletion-jobs";
 import { REPORT_RETENTION_JOB_TYPE } from "@/src/reporting/application/report-retention";
 import {
   ORPHAN_FILES_JOB_TYPE,
@@ -69,6 +70,8 @@ export function queueHandlers(): QueueHandler[] {
     ...backupQueueHandlersFromEnv(),
     // ADR CM-0043 §6: check-in photos are kept 90 days.
     createCheckInPhotoRetentionHandler(),
+    // ADR CM-0081 §8: what PostHog holds goes with the User or Company.
+    ...analyticsDeletionHandlers(),
   ];
 }
 

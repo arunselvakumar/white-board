@@ -34,6 +34,20 @@ profilePageTest.describe("My Profile", () => {
   );
 
   profilePageTest(
+    "should keep Share usage data off, when a User turns it off",
+    async ({ profilePage, page }) => {
+      await profilePage.goto();
+      await expect(profilePage.shareUsageDataSwitch).toBeChecked();
+      const saved = page.waitForResponse(/\/me\/usage-data$/);
+      await profilePage.shareUsageDataSwitch.click();
+      expect((await saved).ok()).toBe(true);
+
+      await page.reload();
+      await expect(profilePage.shareUsageDataSwitch).not.toBeChecked();
+    },
+  );
+
+  profilePageTest(
     "should show the Aadhaar masked and reveal it only with the emailed code, when a User adds theirs",
     async ({ owner, page }) => {
       const profile = new ProfilePage(page);

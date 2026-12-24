@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Prisma, prisma } from "@repo/construction-db";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { POST as schedule } from "@/app/api/construction/organization/company-deletion/route";
 import { createCheckInHandlers } from "@/src/labour/infrastructure/check-in-factory";
@@ -246,8 +246,20 @@ describe("organization.company_purge (CM-907)", () => {
       workspaceId: null,
       payload: {},
     });
+    vi.stubEnv("POSTHOG_PROJECT_ID", "42");
+    vi.stubEnv("POSTHOG_PERSONAL_API_KEY", "phx_test");
     const drained = await drainQueue({ ids: [job], handlers: [handler] });
+    vi.unstubAllEnvs();
     expect(drained.failed).toBe(0);
+    // What PostHog holds goes too (ADR CM-0081), after the purge.
+    await expect(
+      prisma.constructionOrganizationQueueJob.count({
+        where: {
+          dedupeKey: `analytics.delete_company:${doomed.owner.workspaceId}`,
+          status: "queued",
+        },
+      }),
+    ).resolves.toBe(1);
 
     const after = await rowsOf(doomed.owner.workspaceId);
     const left = nonZero(after);

@@ -1,5 +1,6 @@
 import { prisma } from "@repo/construction-db";
 import { renderCompanyCodeEmail } from "@repo/email-templates";
+import { currentLogLine } from "@repo/logging";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
 import { prismaAdapter } from "better-auth/adapters/prisma";
@@ -112,6 +113,26 @@ export function createConstructionAuthOptions(
           required: false,
           defaultValue: false,
           input: false,
+        },
+        // Share usage data (ADR CM-0081 §7). Changed only through
+        // `accounts.setShareUsageData`.
+        shareUsageData: {
+          type: "boolean",
+          required: false,
+          defaultValue: true,
+          input: false,
+        },
+      },
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // Every sign-up and sign-in shares one route, so the request's log
+          // line is told when a User was made (ADR CM-0081 §3).
+          after: (user) => {
+            currentLogLine()?.setId("signedUpUserId", user.id);
+            return Promise.resolve();
+          },
         },
       },
     },

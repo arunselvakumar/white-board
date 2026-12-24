@@ -230,6 +230,7 @@ describe("Checkout and Razorpay (CM-117)", () => {
       createSubscriptionHandlers({ gateway: null }).checkout({
         workspaceId,
         by: userId,
+        byStaff: false,
         choice: { kind: "new", planCode: "basic", months: 6 },
         billing: BILLING,
       }),

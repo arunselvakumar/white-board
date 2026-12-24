@@ -1,4 +1,5 @@
 import { companies } from "@repo/auth/construction/server";
+import { currentLogLine } from "@repo/logging";
 import { StatusCodes } from "http-status-codes";
 
 import { recordCompanyOpened } from "@/app/api/_lib/account-activity";
@@ -34,6 +35,7 @@ export async function POST(request: Request): Promise<Response> {
       userMobile: session.user.phoneNumber,
       userEmail: session.user.emailVerified ? session.user.email : null,
     });
+    currentLogLine()?.setId("joinedWorkspaceId", created.workspaceId);
     const cookies = await companies.activate(
       request.headers,
       created.workspaceId,

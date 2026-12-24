@@ -1,4 +1,4 @@
-import { currentLogLine, logWarning } from "@repo/logging";
+import { currentLogLine, logError, logWarning } from "@repo/logging";
 
 import { DomainError, notFound } from "@/src/shared-kernel/domain-error";
 import { newId } from "@/src/shared-kernel/ids";
@@ -22,7 +22,9 @@ import { usageBars, type UsageBar } from "../domain/usage";
 import type {
   InvoiceListParams,
   PaymentGateway,
+  SettleResult,
   SubscriptionRepository,
+  UsageDataChoice,
   UsageReader,
   WebhookVerifier,
 } from "./subscription-ports";
@@ -98,6 +100,7 @@ export class SubscriptionHandlers {
     private readonly gateway: PaymentGateway | null,
     private readonly webhookVerifier: WebhookVerifier,
     private readonly seller: Seller,
+    private readonly sharesUsageData: UsageDataChoice,
     private readonly clock: () => Date = () => new Date(),
   ) {}
 
@@ -172,6 +175,7 @@ export class SubscriptionHandlers {
   async checkout(input: {
     workspaceId: string;
     by: string;
+    byStaff: boolean;
     choice: CheckoutChoice;
     billing: BillingAddressInput;
   }): Promise<CheckoutStarted> {
@@ -204,6 +208,7 @@ export class SubscriptionHandlers {
       status: "created",
       invoiceNumber: null,
       createdBy: input.by,
+      placedByStaff: input.byStaff,
       createdAt: now,
       paidAt: null,
       failedAt: null,
@@ -236,12 +241,12 @@ export class SubscriptionHandlers {
   }
 
   private async settle(
-    gatewayOrderId: string,
+    placed: SubscriptionOrder,
     gatewayPaymentId: string,
-  ): Promise<"paid" | "already_paid" | "not_found"> {
+  ): Promise<SettleResult> {
     const paidAt = this.clock();
-    return this.subscriptions.settle({
-      gatewayOrderId,
+    const result = await this.subscriptions.settle({
+      gatewayOrderId: placed.gatewayOrderId,
       gatewayPaymentId,
       paidAt,
       apply: (order, current) =>
@@ -254,6 +259,28 @@ export class SubscriptionHandlers {
             })
           : current.afterPayment(paidOrderTerms(order), paidAt),
     });
+    if (result === "paid") await this.notePaid(placed);
+    return result;
+  }
+
+  /**
+   * Who paid, for `subscription_paid` (ADR CM-0081 §3): the webhook has no
+   * caller, so the order and its User's choice say whether to count it. The
+   * payment stands whatever happens here.
+   */
+  private async notePaid(order: SubscriptionOrder): Promise<void> {
+    let counted = false;
+    try {
+      counted =
+        !order.placedByStaff && (await this.sharesUsageData(order.createdBy));
+    } catch (error) {
+      logError("Could not read who shares usage data", error);
+    }
+    currentLogLine()
+      ?.setId("paidOrderId", order.id)
+      .setId("paidOrderBy", order.createdBy)
+      .setId("paidOrderWorkspaceId", order.workspaceId)
+      .set("paidOrderNotCounted", !counted);
   }
 
   /**
@@ -282,7 +309,7 @@ export class SubscriptionHandlers {
         "PAYMENT_SIGNATURE_INVALID",
         "We could not confirm this payment. If money was taken, it will be confirmed shortly.",
       );
-    await this.settle(input.gatewayOrderId, input.gatewayPaymentId);
+    await this.settle(order, input.gatewayPaymentId);
     const settled = await this.subscriptions.findOrderByGatewayId(
       input.gatewayOrderId,
     );
@@ -330,7 +357,7 @@ export class SubscriptionHandlers {
           return { verified: true, result: "amount_mismatch" };
         return {
           verified: true,
-          result: await this.settle(gatewayOrderId, paymentId),
+          result: await this.settle(order, paymentId),
         };
       }
       case "payment.failed":

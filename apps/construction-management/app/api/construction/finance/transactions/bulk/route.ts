@@ -1,3 +1,5 @@
+import { currentLogLine } from "@repo/logging";
+
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
 import { requireAnyAccess } from "@/app/api/_lib/require-access";
 import { isResponse } from "@/app/api/_lib/require-session";
@@ -34,6 +36,13 @@ export async function POST(request: Request): Promise<Response> {
         ? { approve: true }
         : { approve: false, reason: model.reason ?? "" },
     );
+    const transferCount = model.items.filter(
+      ({ type }) => type === "transfer",
+    ).length;
+    currentLogLine()
+      ?.set("approved", model.approve)
+      .set("transferCount", transferCount)
+      .set("transactionCount", model.items.length - transferCount);
     return Response.json(result);
   } catch (error) {
     return mapError(error);

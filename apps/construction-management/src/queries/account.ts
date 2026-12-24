@@ -10,6 +10,10 @@ import type {
   SignOutConstructionOrganizationOtherDevicesResponseModel,
 } from "@/app/api/construction/organization/me/devices/device-models";
 import type {
+  GetConstructionOrganizationMyUsageDataResponseModel,
+  SetConstructionOrganizationMyUsageDataRequestModel,
+} from "@/app/api/construction/organization/me/usage-data/usage-data-models";
+import type {
   ListConstructionOrganizationOwnershipCandidatesResponseModel,
   TransferConstructionOrganizationOwnershipRequestModel,
 } from "@/app/api/construction/organization/ownership/ownership-models";
@@ -102,6 +106,22 @@ export function deleteMyAccount(
   body: DeleteConstructionOrganizationMyAccountRequestModel,
 ): Promise<void> {
   return post(`/me/account/delete`, body);
+}
+
+export function setShareUsageData(
+  body: SetConstructionOrganizationMyUsageDataRequestModel,
+): Promise<void> {
+  return post(`/me/usage-data`, body);
+}
+
+/** Asked before each page view, so never cached (ADR CM-0081 §4). */
+export async function mayPageViewsBeSent(): Promise<boolean> {
+  const { sendPageViews } =
+    await apiJson<GetConstructionOrganizationMyUsageDataResponseModel>(
+      `${ORG}/me/usage-data`,
+      { cache: "no-store" },
+    );
+  return sendPageViews;
 }
 
 export function transferOwnership(
