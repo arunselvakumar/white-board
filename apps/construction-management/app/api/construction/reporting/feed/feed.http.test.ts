@@ -117,6 +117,14 @@ async function memberOn(
   return member;
 }
 
+/** As `DELETE …/projects/:id` leaves it: its history and members stay. */
+async function deleteProject(company: Company, id: string): Promise<void> {
+  await prisma.constructionProjectsProject.update({
+    where: { id },
+    data: { deletedAt: new Date(), deletedBy: company.userId },
+  });
+}
+
 /** One audited change, as a command records it. */
 async function audited(
   company: Company,
@@ -225,6 +233,11 @@ describe("the Feed's permissions (ADR CM-0080 §2)", () => {
   it("refuses a broken cursor and dates back to front", async () => {
     const { cookie } = await ownerWithCompany();
     expect((await get(cookie, "?cursor=nonsense")).status).toBe(400);
+    // A whole number, but no moment in time.
+    const cursor = Buffer.from(
+      JSON.stringify([TODAY, Number.MAX_SAFE_INTEGER, 1, newId()]),
+    ).toString("base64url");
+    expect((await get(cookie, `?cursor=${cursor}`)).status).toBe(400);
     expect((await get(cookie, `?from=${day(0)}&to=${day(-1)}`)).status).toBe(
       400,
     );
@@ -277,9 +290,35 @@ describe("a Member's Feed", () => {
     expect(
       await everything(member.cookie, `projectId=${company.temple}`),
     ).toEqual([]);
+    // Not even the transfer that shows on the one they are on.
+    expect(await everything(member.cookie, `projectId=${company.sky}`)).toEqual(
+      [],
+    );
     expect((await everything(member.cookie)).map(words)).toEqual([
       "Kumar transferred from Sky Towers to Palm Grove",
     ]);
+  });
+
+  it("shows nothing of a deleted Project they are still assigned to", async () => {
+    const company = await company3();
+    const member = await memberOn(company, WITH_CHECK_INS, [
+      company.palm,
+      company.temple,
+    ]);
+    await deleteProject(company, company.temple);
+    expect((await everything(member.cookie)).map(words)).toEqual([
+      "Kumar transferred from Sky Towers to Palm Grove",
+    ]);
+    expect(
+      await everything(member.cookie, `projectId=${company.temple}`),
+    ).toEqual([]);
+    // The Owner keeps the whole history.
+    expect((await everything(company.cookie, "type=team")).map(words)).toEqual(
+      expect.arrayContaining([
+        "Latha transferred from Temple Works to Sky Towers",
+        "Ravi added to Temple Works",
+      ]),
+    );
   });
 
   it("is empty for a Member on no Project", async () => {
@@ -426,6 +465,40 @@ describe("the Owner's Feed", () => {
       "Slab",
     ]);
     expect(batch?.project?.name).toBe("Sky Towers");
+  });
+
+  it("names a deleted Project's record without a page to open", async () => {
+    const company = await company3();
+    const id = newId();
+    await prisma.constructionTrackingTask.create({
+      data: {
+        id,
+        workspaceId: company.workspaceId,
+        projectId: company.sky,
+        taskNo: 1,
+        sortOrder: 1,
+        name: "Slab",
+        createdBy: company.userId,
+        updatedBy: company.userId,
+      },
+    });
+    await audited(company, {
+      action: "task.created",
+      entityType: "task",
+      entityId: id,
+    });
+    const told = async () =>
+      records(await everything(company.cookie, "type=tracking"));
+    expect(await told()).toMatchObject([
+      { records: [{ name: "Slab", projectId: company.sky }] },
+    ]);
+    await deleteProject(company, company.sky);
+    expect(await told()).toMatchObject([
+      {
+        records: [{ name: "Slab", projectId: null }],
+        project: { name: "Sky Towers", canOpen: false },
+      },
+    ]);
   });
 
   it("shows no one Project for a batch across several, whatever was changed twice", async () => {

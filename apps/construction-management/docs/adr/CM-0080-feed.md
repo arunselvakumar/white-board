@@ -27,9 +27,9 @@ Newest first, grouped by day, 30 entries at a time, with the same rows as a Proj
 
 - A new menu, **Feed** (`reporting.feed`), with View only, first in the Permission Matrix.
 - It also needs **Project** View. The Feed lists Projects' Activity, and Project View is what opens that. Without it the menu, the page and the route all refuse.
-- A Member sees exactly what each of their Projects' own Activity shows them: check-in entries only with Attendance View, nothing from a Project they are not on. A transfer to a Project they are not on names it, without a link, as the Project's Activity does.
+- A Member sees exactly what each of their Projects' own Activity shows them: check-in entries only with Attendance View, nothing from a Project they are not on, or from a deleted one they are still assigned to. A transfer to a Project they are not on names it, without a link, as the Project's Activity does.
 - Recorded changes are for the **Owner** only. No Role gives them, Admin included, because a change can be about any menu, and each menu has its own View.
-- The default Roles with Project View get Feed. The migration gives it to **every** live Role with Project View, a Company's own too. CM-0024 leaves a Company's own Roles alone when a new cell allows something new. This one shows nobody anything they could not already open, and without it a Company with its own Roles would not find the new page.
+- The default Roles with Project View get Feed. The migration gives it to **every** live Role with Project View, a Company's own too. CM-0024 leaves a Company's own Roles alone when a new cell allows something new. This one shows nobody anything they could not already open, and without it a Company with its own Roles would not find the new page. Each Role it changes gets a new version, so a Role form opened before the migration is refused as stale instead of saving the matrix back without Feed.
 
 ### 3. Where it is read from
 

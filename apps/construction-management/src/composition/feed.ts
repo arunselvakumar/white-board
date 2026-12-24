@@ -66,7 +66,10 @@ export type FeedRecordName = {
   kind: string;
   id: string;
   name: string;
-  /** The Project it is on, whose pages show it; null for a Company record. */
+  /**
+   * The Project it is on, whose pages show it; null for a Company record
+   * and for one on a deleted Project, whose pages no longer open.
+   */
   projectId: string | null;
   /** It still exists. */
   canOpen: boolean;
@@ -158,14 +161,17 @@ export class FeedService {
   ): Promise<ActivityPage<FeedEntry>> {
     const { workspaceId } = access;
     const owner = access.role === "owner";
-    const timeZone = await this.timeZoneOf(workspaceId);
+    const [timeZone, scope] = await Promise.all([
+      this.timeZoneOf(workspaceId),
+      this.scope(access, filter.projectId),
+    ]);
     const window = {
       workspaceId,
       before:
         filter.cursor == null ? null : decodeActivityCursor(filter.cursor),
       limit: ACTIVITY_PAGE_SIZE + 1,
       projectId: filter.projectId,
-      visibleProjectIds: visibleProjectIds(access),
+      visibleProjectIds: visibleProjectIds(scope),
       from: filter.from,
       to: filter.to,
     };
@@ -179,7 +185,7 @@ export class FeedService {
         filter.type === "all" || filter.type === "check_ins"
           ? this.labour.companyCheckIns({
               ...window,
-              visibleProjectIds: checkInProjectIds(access),
+              visibleProjectIds: checkInProjectIds(scope),
               noProject: owner,
             })
           : none,
@@ -208,7 +214,13 @@ export class FeedService {
         this.projectNames,
         access,
         page.items.flatMap((row) => {
-          if (row.kind === "record") return [recordProjectId(row, records)];
+          if (row.kind === "record")
+            return [
+              recordProjectId(row, records),
+              ...row.records.map(
+                (ref) => records.get(recordKey(ref))?.projectId ?? null,
+              ),
+            ];
           if (row.kind === "check_in") return [row.projectId];
           return [row.fromProjectId, row.toProjectId];
         }),
@@ -229,6 +241,29 @@ export class FeedService {
       ),
       nextCursor: page.next == null ? null : encodeActivityCursor(page.next),
       timeZone,
+    };
+  }
+
+  /**
+   * The viewer's access, cut to the Projects this read may show. A Member
+   * stays assigned to a deleted Project, whose own Activity is 404. With a
+   * Project filter only that one counts, so a transfer to it does not show
+   * because they are on the Project at its other end.
+   */
+  private async scope(
+    access: MemberAccess,
+    projectId: string | null,
+  ): Promise<MemberAccess> {
+    const visible = visibleProjectIds(access);
+    if (visible == null) return access;
+    const wanted =
+      projectId == null ? visible : visible.filter((id) => id === projectId);
+    const projects = await this.projectNames(access.workspaceId, wanted);
+    return {
+      ...access,
+      projectIds: new Set(
+        wanted.filter((id) => projects.get(id)?.deleted === false),
+      ),
     };
   }
 }
@@ -261,18 +296,20 @@ function recordProjectId(
 function recordNames(
   row: RecordChangeRow,
   records: ReadonlyMap<string, FeedRecord>,
+  project: (id: string) => ActivityProject,
 ): FeedRecordName[] {
   return row.records
     .flatMap((ref): FeedRecordName[] => {
       const found = records.get(recordKey(ref));
       const name = found?.name ?? changeTo(row, ref)?.label;
       if (name == null || name === "") return [];
+      const on = found?.projectId == null ? null : project(found.projectId);
       return [
         {
           kind: ref.kind,
           id: ref.id,
           name,
-          projectId: found?.projectId ?? null,
+          projectId: on?.canOpen === true ? on.id : null,
           canOpen: found != null && !found.deleted,
         },
       ];
@@ -324,7 +361,7 @@ function toEntry(
         ...activityCheckIn(row),
       };
     case "record": {
-      const named = recordNames(row, records);
+      const named = recordNames(row, records, project);
       const projectId = recordProjectId(row, records);
       return {
         ...base,

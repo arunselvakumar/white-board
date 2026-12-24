@@ -109,7 +109,7 @@ export const ConstructionReportingFeedEntryResponseModel = z.discriminatedUnion(
           id: z.string(),
           /** Kept after it was deleted. */
           name: z.string(),
-          /** The Project it is on; null for none. */
+          /** The Project whose pages show it; null for none or a deleted one. */
           projectId: z.uuid().nullable(),
           /** It still exists. */
           canOpen: z.boolean(),

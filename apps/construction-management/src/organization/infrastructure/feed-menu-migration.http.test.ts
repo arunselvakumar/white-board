@@ -38,6 +38,24 @@ async function withFeed(workspaceId: string): Promise<string[]> {
   return roles.map((role) => role.name);
 }
 
+/** Each Role's `updatedAt`, which a save must send back unchanged. */
+async function versions(workspaceId: string): Promise<Map<string, number>> {
+  const roles = await prisma.constructionOrganizationRole.findMany({
+    where: { workspaceId },
+    orderBy: { name: "asc" },
+  });
+  return new Map(roles.map((role) => [role.name, role.updatedAt.getTime()]));
+}
+
+function changedRoles(
+  before: ReadonlyMap<string, number>,
+  after: ReadonlyMap<string, number>,
+): string[] {
+  return [...after]
+    .filter(([name, at]) => before.get(name) !== at)
+    .map(([name]) => name);
+}
+
 describe("Feed grant migration (ADR CM-0080 §2)", () => {
   it("gives Feed View to every live Role with Project View, a Company's own too", async () => {
     const { workspaceId, ownerId } = await newCompany();
@@ -76,10 +94,16 @@ describe("Feed grant migration (ADR CM-0080 §2)", () => {
     });
     expect(await withFeed(workspaceId)).toEqual([]);
 
+    const before = await versions(workspaceId);
     await runMigration(workspaceId);
     expect(await withFeed(workspaceId)).toEqual([...seeded, "Zone Head"]);
+    // A Role form opened before the migration is refused as stale; it would
+    // save the matrix without Feed. Other Roles' forms still save.
+    const after = await versions(workspaceId);
+    expect(changedRoles(before, after)).toEqual([...seeded, "Zone Head"]);
 
     await runMigration(workspaceId);
     expect(await withFeed(workspaceId)).toEqual([...seeded, "Zone Head"]);
+    expect(await versions(workspaceId)).toEqual(after);
   });
 });
