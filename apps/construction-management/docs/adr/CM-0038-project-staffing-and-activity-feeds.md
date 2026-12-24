@@ -2,6 +2,7 @@
 
 - Status: accepted (2026-11-11, the owner's answers to the PRD's six questions)
 - Date: 2026-11-11
+- Amended by: [CM-0082](CM-0082-the-feed-as-a-social-feed.md) (2026-12-24): a Project's Activity holds every change to the Project's records, with comments
 - PRD: [Project staffing and Activity](../prd/project-staffing-and-activity.md)
 - Relates to: [CM-0033](CM-0033-one-page-staff-no-designations-labours-on-many-projects.md) §4 (Labours on many Projects, the transfer history), [CM-0036](CM-0036-one-staff-group-and-site-engineers.md) §2 and [CM-0037](CM-0037-site-engineer-page-sign-in-and-default-roles.md) (Site Engineers and their sign-in), [CM-0020](CM-0020-project-sidebar-menu.md) §2 (the Project menu), [CM-0013](CM-0013-projects-structure-product-decisions.md) §6 (Project Resources), [CM-0011](CM-0011-attendance-check-in-out-and-working-hours.md) (attendance), [CM-0024](CM-0024-new-menus-reach-existing-designations.md) (new menus reach existing Roles), ADR-0052 (server prefetch)
 

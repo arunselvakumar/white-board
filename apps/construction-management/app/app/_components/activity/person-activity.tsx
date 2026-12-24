@@ -16,7 +16,7 @@ import {
   FilteredActivity,
 } from "@/app/app/_components/activity/filtered-activity";
 import { checkInActivityParts } from "@/app/app/_components/check-in/check-in-activity";
-import { formatTime } from "@/app/app/_components/check-in/check-in-entry-parts";
+import { formatTime } from "@/app/app/_components/check-in/check-in-format";
 import {
   PERSON_ACTIVITY_TYPES,
   type PersonActivityEntry,

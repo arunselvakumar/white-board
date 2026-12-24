@@ -9,7 +9,7 @@ bun run --cwd apps/construction-management test:e2e:pr      # the @pr tests
 bun run --cwd apps/construction-management test:e2e         # every test
 ```
 
-172 tests, 38 tagged @pr, 13 also on a phone.
+174 tests, 38 tagged @pr, 13 also on a phone.
 
 ## Sign-in, sign-up and onboarding
 
@@ -190,6 +190,8 @@ bun run --cwd apps/construction-management test:e2e         # every test
 | should count today's labour, open issues and the amount due, when the Projects have them           | **@pr** | `dashboard.spec.ts`       |
 | should list what happened on both of a member's Projects and on no other, when they open the Feed  |         | `feed.spec.ts`            |
 | should show the Owner a Task as added and open it, when they filter the Feed by Type               |         | `feed.spec.ts`            |
+| should show the Owner a comment in the Feed, when a member writes it on the Project's Activity     |         | `feed.spec.ts`            |
+| should show the Owner who signed in, and not on a Project's Activity, when a member opens the app  |         | `feed.spec.ts`            |
 | should ring the member's bell and mark it read, when the Owner assigns them an issue               | **@pr** | `notifications.spec.ts`   |
 | should put a ready Excel workbook in Downloads, when the Owner generates Central Labour Attendance |         | `central-reports.spec.ts` |
 

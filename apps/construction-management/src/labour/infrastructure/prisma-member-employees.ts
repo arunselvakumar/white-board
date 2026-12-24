@@ -236,9 +236,11 @@ export async function followProfile(
       entityType: "employee",
       entityId: row.id,
       before: Object.fromEntries(changed.map((key) => [key, row[key]])),
-      after: Object.fromEntries(
-        changed.map((key) => [key, input.details[key]]),
-      ),
+      after: {
+        ...Object.fromEntries(changed.map((key) => [key, input.details[key]])),
+        // The feeds show the profile's own change instead (`audit-reader.ts`).
+        fromMyProfile: true,
+      },
       occurredAt: input.now,
     });
     return row.id;

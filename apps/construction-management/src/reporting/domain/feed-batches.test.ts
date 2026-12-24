@@ -20,6 +20,9 @@ function change(over: Partial<AuditChange> = {}): AuditChange {
     projectId: null,
     note: null,
     period: null,
+    changed: null,
+    roleId: null,
+    device: null,
     ...over,
   };
 }

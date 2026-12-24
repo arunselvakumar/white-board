@@ -3,6 +3,7 @@ import {
   getCompanyAuthFromHeaders,
 } from "@repo/auth/construction/server";
 
+import { recordCompanyOpened } from "@/app/api/_lib/account-activity";
 import { isJoinPath, safeAppPath } from "@/lib/safe-redirect";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export async function GET(request: Request): Promise<Response> {
   if (mine.length === 0) return redirectTo(request, "/create-company");
   if (mine.length === 1 && only != null) {
     const headers = await companies.activate(request.headers, only.id);
+    await recordCompanyOpened(request.headers, only.id);
     return redirectTo(request, target, headers);
   }
   return redirectTo(request, `/choose-company${carry}`);

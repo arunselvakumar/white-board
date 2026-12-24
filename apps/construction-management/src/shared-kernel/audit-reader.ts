@@ -219,6 +219,16 @@ export type AuditChange = {
   note: string | null;
   /** The day (`YYYY-MM-DD`) or month (`YYYY-MM`) it is about. */
   period: string | null;
+  /**
+   * The `changedFields` whose value differs before and after: both values
+   * for a field in `shownValues`, otherwise only `true`, so no other value
+   * leaves the audit trail. Null when the event does not carry both states.
+   */
+  changed: Record<string, [unknown, unknown] | true> | null;
+  /** The Role it gave, when there was no state before (none, or empty). */
+  roleId: string | null;
+  /** What a sign-in was made with: "Chrome on Android". */
+  device: string | null;
 };
 
 export type AuditChangeWindow = {
@@ -238,10 +248,24 @@ export type AuditChangeWindow = {
   to: string | null;
   /** Only these kinds of record; null for every kind. */
   entityTypes: readonly string[] | null;
+  /** Only these actions; null for every action. */
+  actions: readonly string[] | null;
   withoutActions: readonly string[];
+  /** The fields to compare before and after. */
+  changedFields: readonly string[];
+  /** Those of them whose values may be read. */
+  shownValues: readonly string[];
   /** A further condition on `c`, an audit event; see `AUDIT_SUBJECT`. */
   where: Prisma.Sql;
+  /** Another table to join to `c`. */
+  join?: Prisma.Sql;
 };
+
+/** Which events `auditChangesFrom` matches. */
+export type AuditChangeMatch = Omit<
+  AuditChangeWindow,
+  "instants" | "changedFields" | "shownValues"
+>;
 
 /** What did it when nobody did: jobs and migrations. */
 const SYSTEM_ACTOR = "system";
@@ -260,29 +284,33 @@ const firstOf = (fields: readonly string[]): Prisma.Sql =>
 export const AUDIT_SUBJECT = {
   type: Prisma.sql`COALESCE(${payload("documentType")}, c.entity_type)`,
   id: Prisma.sql`CASE WHEN ${payload("documentType")} IS NULL THEN c.entity_id ELSE ${payload("documentId")} END`,
-  projectId: payload("projectId"),
+  // Minimum stock is set at a location: a Project or a Store.
+  projectId: Prisma.sql`COALESCE(${payload("projectId")},
+    CASE WHEN c.after -> 'location' ->> 'kind' = 'project'
+      THEN c.after -> 'location' ->> 'id' END)`,
 };
 
-/**
- * A Company's audited changes made by people, newest first: every event of
- * the latest `instants` moments something was recorded. One command records
- * its events at one instant, so a batch is always read whole.
- */
-export async function readAuditChanges(
-  db: Db,
-  window: AuditChangeWindow,
-): Promise<AuditChange[]> {
-  const { entityTypes, from, to, before, timeZone } = window;
+const isObject = (column: string): Prisma.Sql =>
+  Prisma.raw(`COALESCE(jsonb_typeof(c.${column}), '') = 'object'`);
+
+/** `FROM … WHERE` for a Company's audited changes made by people, as `c`. */
+export function auditChangesFrom(window: AuditChangeMatch): Prisma.Sql {
+  const { entityTypes, actions, from, to, before, timeZone } = window;
   const startOf = (date: string, days = 0) =>
     Prisma.sql`(${date}::date + ${days}::int)::timestamp AT TIME ZONE ${timeZone}`;
-  const matching = Prisma.sql`
+  return Prisma.sql`
     FROM construction_organization.audit_events c
+    ${window.join ?? Prisma.empty}
     WHERE c.workspace_id = ${window.workspaceId}
       AND c.actor_user_id <> ${SYSTEM_ACTOR}
       AND c.action <> ALL(${[...window.withoutActions]}::text[])
+      ${actions == null ? Prisma.empty : Prisma.sql`AND c.action = ANY(${[...actions]}::text[])`}
       -- A Check In marks the day by itself; the entry is shown instead.
       AND NOT (c.entity_type = 'labour_attendance'
         AND COALESCE(c.after ->> 'fromCheckIn', '') = 'true')
+      -- My Profile writes the person's Employee too; the profile is shown.
+      AND NOT (c.entity_type = 'employee'
+        AND COALESCE(c.after ->> 'fromMyProfile', '') = 'true')
       ${entityTypes == null ? Prisma.empty : Prisma.sql`AND ${AUDIT_SUBJECT.type} = ANY(${[...entityTypes]}::text[])`}
       ${
         before == null
@@ -294,6 +322,18 @@ export async function readAuditChanges(
       ${from == null ? Prisma.empty : Prisma.sql`AND c.occurred_at >= ${startOf(from)}`}
       ${to == null ? Prisma.empty : Prisma.sql`AND c.occurred_at < ${startOf(to, 1)}`}
       ${window.where}`;
+}
+
+/**
+ * A Company's audited changes made by people, newest first: every event of
+ * the latest `instants` moments something was recorded. One command records
+ * its events at one instant, so a batch is always read whole.
+ */
+export async function readAuditChanges(
+  db: Db,
+  window: AuditChangeWindow,
+): Promise<AuditChange[]> {
+  const matching = auditChangesFrom(window);
   const instants = await db.$queryRaw<{ at: Date }[]>(Prisma.sql`
     SELECT DISTINCT c.occurred_at AS at ${matching}
     ORDER BY c.occurred_at DESC
@@ -307,10 +347,21 @@ export async function readAuditChanges(
       c.occurred_at AS "occurredAt",
       ${payload("documentType")} AS "documentType",
       CASE WHEN ${payload("documentType")} IS NULL THEN NULL ELSE ${payload("documentId")} END AS "documentId",
-      ${firstOf(["number", "invoiceNumber", "label", "name", "title", "templateName"])} AS label,
+      ${firstOf(["number", "invoiceNumber", "label", "name", "title", "templateName", "fileName"])} AS label,
       ${AUDIT_SUBJECT.projectId} AS "projectId",
       left(${firstOf(["closeReason", "cancelReason", "cancellationReason", "rejectionReason", "rejectReason", "lostReasonText", "reason", "body", "text", "fileName"])}, 200) AS note,
-      ${firstOf(["month", "date"])} AS period
+      ${firstOf(["month", "date"])} AS period,
+      CASE WHEN ${isObject("before")} AND ${isObject("after")} THEN (
+        SELECT jsonb_object_agg(f.key,
+          CASE WHEN f.key = ANY(${[...window.shownValues]}::text[])
+            THEN jsonb_build_array(c.before -> f.key, c.after -> f.key)
+            ELSE 'true'::jsonb END)
+        FROM unnest(${[...window.changedFields]}::text[]) AS f(key)
+        WHERE jsonb_exists(c.before, f.key) AND jsonb_exists(c.after, f.key)
+          AND c.before -> f.key IS DISTINCT FROM c.after -> f.key
+      ) END AS changed,
+      CASE WHEN NOT ${isObject("before")} OR c.before = '{}'::jsonb THEN c.after ->> 'roleId' END AS "roleId",
+      c.after ->> 'device' AS device
     ${matching}
       AND c.occurred_at >= ${oldest}::timestamptz
     ORDER BY c.occurred_at DESC, c.id DESC

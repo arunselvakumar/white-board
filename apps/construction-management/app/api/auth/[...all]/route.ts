@@ -1,26 +1,29 @@
-import {
-  constructionAuthRouteHandlers,
-  getCompanyAuthFromHeaders,
-} from "@repo/auth/construction/server";
+import { constructionAuthRouteHandlers } from "@repo/auth/construction/server";
 import { logError } from "@repo/logging";
 
+import { withAccountActivity } from "@/app/api/_lib/account-activity";
 import { deletePushSubscriptionsOfSessions } from "@/src/composition/push-subscriptions";
 
 export const { GET } = constructionAuthRouteHandlers;
 
+const BASE_PATH = "/api/auth";
+
 /**
- * Better Auth's routes. Signing out also deletes that session's web push
+ * Better Auth's routes, with sign-ins and passwords recorded for the Feed
+ * (ADR CM-0082 §4). Signing out also deletes that session's web push
  * subscriptions, so a signed-out browser stops getting
  * notifications.
  */
 export async function POST(request: Request): Promise<Response> {
-  if (!new URL(request.url).pathname.endsWith("/sign-out"))
-    return constructionAuthRouteHandlers.POST(request);
-  const { sessionId } = await getCompanyAuthFromHeaders(request.headers);
-  const response = await constructionAuthRouteHandlers.POST(request);
-  if (response.ok && sessionId != null)
+  const path = new URL(request.url).pathname.slice(BASE_PATH.length);
+  const { response, auth } = await withAccountActivity(
+    request,
+    path,
+    constructionAuthRouteHandlers.POST,
+  );
+  if (path === "/sign-out" && response.ok && auth?.sessionId != null)
     try {
-      await deletePushSubscriptionsOfSessions([sessionId]);
+      await deletePushSubscriptionsOfSessions([auth.sessionId]);
     } catch (error) {
       logError("Sign-out could not delete push subscriptions", error);
     }

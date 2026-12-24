@@ -1,4 +1,7 @@
-import type { ActivityKey } from "@/src/shared-kernel/activity-key";
+import {
+  activityPartId,
+  type ActivityKey,
+} from "@/src/shared-kernel/activity-key";
 import type { AuditChange } from "@/src/shared-kernel/audit-reader";
 import { todayIn } from "@/src/shared-kernel/calendar-date";
 
@@ -9,6 +12,11 @@ const RECORD_RANK = 1;
 
 export type ChangeBatch = {
   key: ActivityKey;
+  /**
+   * What its comments are kept under: the same whichever of its records the
+   * viewer sees, which `key.id` is not.
+   */
+  subjectId: string;
   action: string;
   recordKind: string;
   records: { kind: string; id: string }[];
@@ -49,6 +57,7 @@ export function batchChanges(
           rank: RECORD_RANK,
           id: change.id,
         },
+        subjectId: activityPartId(together, "comments"),
         action: change.action,
         recordKind,
         records: [record],

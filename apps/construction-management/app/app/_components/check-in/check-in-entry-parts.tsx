@@ -31,24 +31,6 @@ export type CheckInPlace = {
   metresOutside: number | null;
 };
 
-const timeFormats = new Map<string, Intl.DateTimeFormat>();
-
-/** `10:02 am` in the Company's time zone. */
-export function formatTime(at: string | number, timeZone: string): string {
-  let format = timeFormats.get(timeZone);
-  if (format == null) {
-    format = new Intl.DateTimeFormat("en-IN", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-      timeZone,
-    });
-    timeFormats.set(timeZone, format);
-  }
-  // ICU puts a narrow no-break space before am/pm; screens and tests want a space.
-  return format.format(new Date(at)).replace(/\s+/g, " ").toLowerCase();
-}
-
 /** Google Maps at a point, for "Open in Maps". */
 export function mapsUrl(location: Location): string {
   return `https://www.google.com/maps?q=${String(location.latitude)},${String(location.longitude)}`;

@@ -9,6 +9,7 @@ import {
 } from "@/src/composition/member-employees";
 import { verifyActionCode } from "@/src/shared-kernel/action-codes";
 
+import { AccountActivityHandlers } from "../application/account-activity";
 import { AccountDeletionHandlers } from "../application/account-deletion-handlers";
 import { CompanyDeletionHandlers } from "../application/company-deletion-handlers";
 import {
@@ -20,6 +21,7 @@ import {
   authAccountCompanies,
   authSessionDirectory,
 } from "./auth-account-directories";
+import { PrismaAccountActivityStore } from "./prisma-account-activity-store";
 import {
   PrismaAccountDeletionStore,
   type AccountErasureHook,
@@ -34,6 +36,17 @@ import { privateDataCipher } from "./private-data-cipher";
 /** My Profile → Devices (CM-907); push comes from the composition root. */
 export function createDeviceHandlers(deps: { push: PushSessions }) {
   return new DeviceHandlers(authSessionDirectory, deps.push);
+}
+
+/** Sign-ins and passwords in the audit trail (ADR CM-0082 §4). */
+export function createAccountActivityHandlers(deps?: {
+  prisma?: PrismaClient;
+  clock?: () => Date;
+}) {
+  return new AccountActivityHandlers(
+    new PrismaAccountActivityStore(deps?.prisma ?? prisma),
+    deps?.clock,
+  );
 }
 
 /** Transfer ownership (CM-907). */

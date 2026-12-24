@@ -1,234 +1,30 @@
 "use client";
 
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseInfiniteQuery } from "@tanstack/react-query";
+import { useQueryStates } from "nuqs";
+
+import { feedPaging } from "@/app/app/_components/activity/activity-feed";
 import {
-  ArrowRightLeft,
-  Building2,
-  Handshake,
-  HardHat,
-  IndianRupee,
-  Library,
-  ListChecks,
-  Megaphone,
-  Package,
-  Settings,
-  UserMinus,
-  UserPlus,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
-
+  FEED_SEARCH,
+  feedFilter,
+} from "@/app/app/_components/activity/activity-search-params";
 import {
-  feedPaging,
-  type ActivityFeedItem,
-} from "@/app/app/_components/activity/activity-feed";
-import {
-  CheckInPersonName,
-  employeesDetail,
-  EmployeesName,
-  Named,
-  ProjectName,
-  showNames,
-} from "@/app/app/_components/activity/activity-people";
-import {
-  ActivityPages,
-  FilteredActivity,
-} from "@/app/app/_components/activity/filtered-activity";
-import { PageHeader } from "@/app/app/_components/app-shell/page-header";
-import {
-  CHECKED,
-  checkInActivityParts,
-} from "@/app/app/_components/check-in/check-in-activity";
-import { formatTime } from "@/app/app/_components/check-in/check-in-entry-parts";
-import {
-  feedQuery,
-  MEMBER_FEED_TYPES,
-  OWNER_FEED_TYPES,
-  type FeedEntry,
-  type FeedFilter,
-  type FeedType,
-} from "@/src/queries/activity";
+  FeedFilters,
+  FeedTypes,
+  PROJECT_ICON,
+} from "@/app/app/_components/feed/feed-filters";
+import { FeedList } from "@/app/app/_components/feed/feed-list";
+import { FeedScreen } from "@/app/app/_components/feed/feed-screen";
+import { TYPE_LABELS } from "@/app/app/_components/feed/feed-words";
+import { feedQuery, type FeedFilter } from "@/src/queries/activity";
+import { projectOptionsQuery } from "@/src/queries/projects";
+import type { FeedType } from "@/src/reporting/domain/feed-types";
 
-import { feedRecordHref } from "./feed-record-links";
-
-type RecordEntry = Extract<FeedEntry, { kind: "record" }>;
-
-const TYPE_LABELS: Record<FeedType, string> = {
-  all: "All",
-  team: "Team changes",
-  check_ins: "Check-In",
-  projects: "Projects",
-  site_work: "Site work",
-  tracking: "Tasks, issues and inspections",
-  materials: "Materials",
-  payments: "Payments",
-  sales: "Inquiries",
-  people: "Human Resources",
-  marketing: "Marketing",
-  masters: "Masters",
-  company: "Company settings",
-};
-
-const AREA_ICONS: Record<RecordEntry["area"], LucideIcon> = {
-  projects: Building2,
-  site_work: HardHat,
-  tracking: ListChecks,
-  materials: Package,
-  payments: IndianRupee,
-  sales: Handshake,
-  people: Users,
-  marketing: Megaphone,
-  masters: Library,
-  company: Settings,
-};
-
-const EMPTY: Record<"owner" | "member", string> = {
-  owner:
-    "Nothing yet. What your team adds, changes and approves will show here.",
-  member:
-    "Nothing yet. Employees added to your Projects, and who checked in and out, will show here.",
-};
-
+const EMPTY = "Nothing yet. What your team adds and changes will show here.";
 const EMPTY_FILTERED = "Nothing matches these filters.";
+const ALL_PROJECTS = "all";
 
-function typeItems(types: readonly FeedType[]) {
-  return types.map((value) => ({ value, label: TYPE_LABELS[value] }));
-}
-
-/** "Purchase Order PO-12 approved · Tower A". */
-function recordTitle(entry: RecordEntry) {
-  const { sentence, records, project } = entry;
-  const [only] = records;
-  return (
-    <>
-      {sentence.lead}{" "}
-      {sentence.many != null ? (
-        <strong className="font-medium">{sentence.many}</strong>
-      ) : only == null ? null : (
-        <Named href={feedRecordHref(only)}>{only.name}</Named>
-      )}{" "}
-      {sentence.tail}
-      {project == null ? null : (
-        <>
-          {" "}
-          · <ProjectName project={project} />
-        </>
-      )}
-    </>
-  );
-}
-
-function recordNames(entry: RecordEntry): ActivityFeedItem["more"] {
-  if (entry.sentence.many == null || entry.records.length === 0)
-    return undefined;
-  const names = entry.records.map((record) => ({
-    key: record.id,
-    name: <Named href={feedRecordHref(record)}>{record.name}</Named>,
-  }));
-  return showNames(
-    entry.moreRecords === 0
-      ? names
-      : [...names, { key: "more", name: <>and {entry.moreRecords} more</> }],
-  );
-}
-
-/** One Feed entry in words; times in the Company's time zone. */
-export function feedItem(entry: FeedEntry, timeZone: string): ActivityFeedItem {
-  const base = {
-    id: entry.id,
-    date: entry.date,
-    recordedAt: entry.recordedAt,
-    by: entry.by,
-  };
-  switch (entry.kind) {
-    case "employee_added":
-      return {
-        ...base,
-        icon: UserPlus,
-        tone: "added",
-        title: (
-          <>
-            <EmployeesName employees={entry.employees} /> added to{" "}
-            <ProjectName project={entry.project} />
-          </>
-        ),
-        ...employeesDetail(entry.employees, entry.remark),
-      };
-    case "employee_removed":
-      return {
-        ...base,
-        icon: UserMinus,
-        tone: "removed",
-        title: (
-          <>
-            <EmployeesName employees={entry.employees} /> removed from{" "}
-            <ProjectName project={entry.project} />
-          </>
-        ),
-        ...employeesDetail(entry.employees, entry.remark),
-      };
-    case "employee_transferred":
-      return {
-        ...base,
-        icon: ArrowRightLeft,
-        title: (
-          <>
-            <EmployeesName employees={entry.employees} /> transferred from{" "}
-            <ProjectName project={entry.fromProject} /> to{" "}
-            <ProjectName project={entry.toProject} />
-          </>
-        ),
-        ...employeesDetail(entry.employees, entry.remark),
-      };
-    case "check_in": {
-      const { person, project } = entry;
-      const time = formatTime(entry.at, timeZone);
-      const place =
-        project == null ? "without a Project" : `at ${project.name}`;
-      return {
-        ...base,
-        ...checkInActivityParts(
-          entry,
-          `${person.name} ${CHECKED[entry.action]} ${place} · ${time}`,
-        ),
-        title: (
-          <>
-            <CheckInPersonName person={person} /> {CHECKED[entry.action]}{" "}
-            {project == null ? (
-              "without a Project"
-            ) : (
-              <>
-                at <ProjectName project={project} />
-              </>
-            )}{" "}
-            · {time}
-            {person.role == null ? null : (
-              <span className="text-muted-foreground"> · {person.role}</span>
-            )}
-          </>
-        ),
-      };
-    }
-    case "record":
-      return {
-        ...base,
-        icon: AREA_ICONS[entry.area],
-        title: recordTitle(entry),
-        detail: entry.note ?? undefined,
-        more: recordNames(entry),
-      };
-  }
-}
-
-function FeedList({
-  filter,
-  owner,
-  now,
-}: {
-  filter: FeedFilter;
-  owner: boolean;
-  now?: Date;
-}) {
+function FeedEntries({ filter }: { filter: FeedFilter }) {
   const query = useSuspenseInfiniteQuery(feedQuery(filter));
   const filtered =
     filter.type !== "all" ||
@@ -236,47 +32,83 @@ function FeedList({
     filter.from != null ||
     filter.to != null;
   return (
-    <ActivityPages
+    <FeedList
       pages={query.data.pages}
-      item={feedItem}
       paging={feedPaging(query)}
-      emptyMessage={
-        filtered ? EMPTY_FILTERED : EMPTY[owner ? "owner" : "member"]
-      }
-      now={now}
+      inProject={false}
+      empty={filtered ? EMPTY_FILTERED : EMPTY}
     />
   );
 }
 
+function useProjectItems(chosen: string | null) {
+  const projects = useQuery(projectOptionsQuery);
+  const items = [
+    { value: ALL_PROJECTS, label: "All Projects" },
+    ...(projects.data?.items ?? []).map((project) => ({
+      value: project.id,
+      label: project.name,
+    })),
+  ];
+  if (chosen != null && !items.some((item) => item.value === chosen))
+    items.push({ value: chosen, label: "This Project" });
+  return items;
+}
+
 /**
- * The Feed (ADR CM-0080): what happened on every Project the viewer is on,
- * and for the Owner every change in the Company, filtered by Type, Project
- * and dates kept in the address.
+ * The Feed (ADR CM-0080, CM-0082): what is happening across the Company, as
+ * far as the viewer may see, filtered by Type, Project and dates kept in the
+ * address.
  */
 export function FeedPage({
-  owner,
-  now,
+  types,
+  timeZone,
 }: {
-  owner: boolean;
-  /** For stories: what "Today" is. */
-  now?: Date;
+  /** The Types that can show this viewer anything. */
+  types: readonly FeedType[];
+  timeZone: string;
 }) {
-  const types: readonly FeedType[] = owner
-    ? OWNER_FEED_TYPES
-    : MEMBER_FEED_TYPES;
+  const [search, setSearch] = useQueryStates(FEED_SEARCH);
+  const filter = feedFilter(search);
+  const projects = useProjectItems(filter.projectId);
   return (
-    <div className="w-full max-w-4xl space-y-6 p-6">
-      <PageHeader
-        title="Feed"
-        meta={
-          owner
-            ? "Everything that happened across your Projects and your Company."
-            : "What happened across your Projects."
-        }
-      />
-      <FilteredActivity types={types} typeItems={typeItems(types)}>
-        {(filter) => <FeedList filter={filter} owner={owner} now={now} />}
-      </FilteredActivity>
-    </div>
+    <FeedScreen
+      title="Feed"
+      meta="What is happening across your Company"
+      projectId={null}
+      filterKey={JSON.stringify(filter)}
+      filters={
+        <FeedFilters
+          icon={PROJECT_ICON}
+          timeZone={timeZone}
+          range={{ from: search.from, to: search.to }}
+          onRange={(range) => {
+            void setSearch(range);
+          }}
+          choice={{
+            label: "Project",
+            value: filter.projectId ?? ALL_PROJECTS,
+            all: ALL_PROJECTS,
+            items: projects,
+            onChange: (projectId) => {
+              void setSearch({
+                projectId: projectId === ALL_PROJECTS ? null : projectId,
+              });
+            },
+          }}
+        />
+      }
+      types={
+        <FeedTypes
+          types={types.map((value) => ({ value, label: TYPE_LABELS[value] }))}
+          value={filter.type}
+          onChange={(type) => {
+            void setSearch({ type: type === "all" ? null : type });
+          }}
+        />
+      }
+    >
+      <FeedEntries filter={filter} />
+    </FeedScreen>
   );
 }

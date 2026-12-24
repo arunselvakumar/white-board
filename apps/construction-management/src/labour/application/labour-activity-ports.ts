@@ -226,6 +226,14 @@ export type ActivityCheckInPerson = {
   /** An Employee's Role name, or "Vendor". */
   role: string | null;
   deleted: boolean;
+  /** An Employee's sign-in, or null without one. */
+  userId: string | null;
+};
+
+/** Who checked in on one day, by their first Check In of it. */
+export type CheckedInPerson = {
+  person: { kind: CheckInPersonKind; id: string };
+  at: Date;
 };
 
 export type ActivityEmployee = {
@@ -235,6 +243,8 @@ export type ActivityEmployee = {
   /** The Role's name; null once the Role was deleted. */
   role: string | null;
   deleted: boolean;
+  /** Their sign-in, or null without one. */
+  userId: string | null;
 };
 
 export type LabourActivitySource = {
@@ -277,6 +287,17 @@ export type LabourActivitySource = {
   companyMoves(window: CompanyActivityWindow): Promise<CompanyLabourMoveRow[]>;
   /** The Feed's check-in entries, Employees' and Vendors'. */
   companyCheckIns(window: CompanyCheckInWindow): Promise<CheckInActivityRow[]>;
+  /**
+   * Who checked in on the day at the places `companyCheckIns` reads, once
+   * each, the latest first; a voided entry does not count.
+   */
+  checkedInOn(
+    places: Pick<
+      CompanyCheckInWindow,
+      "workspaceId" | "projectId" | "visibleProjectIds" | "noProject"
+    >,
+    date: CalendarDate,
+  ): Promise<CheckedInPerson[]>;
   /** The people check-in entries name, by `kind:id`, deleted ones too. */
   checkInPeople(
     workspaceId: string,
