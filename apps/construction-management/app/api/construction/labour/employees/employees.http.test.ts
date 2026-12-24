@@ -694,6 +694,8 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       [{ esicNumber: "12345" }, "ESIC_INVALID"],
       [{ aadhaar: "234123412345" }, "AADHAAR_INVALID"],
       [{ mobile: "12345" }, "MOBILE_INVALID"],
+      [{ mobile: "987654321" }, "MOBILE_INVALID"],
+      [{ mobile: "+971 50 123 4567" }, "MOBILE_INVALID"],
       [{ weeklyHolidays: [1, 1] }, "WEEKLY_HOLIDAYS_INVALID"],
       [{ joiningDate: "2026-13-01" }, "JOINING_DATE_INVALID"],
       [{ projectIds: [newId()] }, "PROJECT_NOT_FOUND"],

@@ -56,9 +56,9 @@ signUpPageTest.describe("Sign up", () => {
 
       const signInPage = new SignInPage(page);
       await signInPage.goto();
-      await signInPage.signInByEmail(account.email, "someone-elses-pass-1");
+      await signInPage.signIn(account.email, "someone-elses-pass-1");
       await expect(signInPage.formAlert).toBeVisible();
-      await signInPage.signInByEmail(account.email, account.password);
+      await signInPage.signIn(account.email, account.password);
       await expect(page).toHaveURL(new ProjectsPage(page).url);
     },
   );

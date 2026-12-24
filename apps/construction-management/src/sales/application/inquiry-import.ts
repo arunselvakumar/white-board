@@ -1,3 +1,5 @@
+import { normalizeMobile } from "@repo/auth/construction/mobile";
+
 import { assertCan, type MemberAccess } from "@/src/shared-kernel/access";
 import { recordAudit } from "@/src/shared-kernel/audit";
 import {
@@ -12,7 +14,6 @@ import type { ImportedInquiriesAssigned } from "../domain/inquiry-events";
 import {
   INTEREST_TYPE_LABELS,
   INTEREST_TYPES,
-  normaliseMobile,
   SALES_LIMITS,
   type InterestType,
 } from "../domain/sales-terms";
@@ -242,7 +243,7 @@ export async function importInquiries(
   const membersByMobile = new Map<string, typeof members>();
   for (const member of members) {
     const mobile =
-      member.mobile == null ? null : normaliseMobile(member.mobile);
+      member.mobile == null ? null : normalizeMobile(member.mobile);
     if (mobile != null)
       membersByMobile.set(mobile, [
         ...(membersByMobile.get(mobile) ?? []),
@@ -307,7 +308,7 @@ export async function importInquiries(
     let assigneeMemberId = viewerMemberId;
     const assigneeWord = text(cells.assignee);
     if (assigneeWord !== "") {
-      const mobile = normaliseMobile(assigneeWord);
+      const mobile = normalizeMobile(assigneeWord);
       const found =
         (mobile == null ? undefined : membersByMobile.get(mobile)) ??
         membersByName.get(key(assigneeWord)) ??

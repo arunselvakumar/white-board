@@ -161,6 +161,10 @@ function EmailStep({
       <Button type="submit" disabled={busy} className="h-10 w-full">
         {busy ? "Sending…" : "Send code"}
       </Button>
+      <p className="text-muted-foreground text-sm">
+        Do you sign in with your mobile number? Ask your Company admin to set a
+        new password for you.
+      </p>
     </form>
   );
 }

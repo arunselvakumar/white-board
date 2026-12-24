@@ -52,11 +52,6 @@ const reference = z
     `Use at most ${String(PROJECT_REFERENCE_MAX)} characters`,
   );
 
-/** A Project's mobile is Indian (`+91`), as the server requires. */
-function isClientMobile(value: string): boolean {
-  return normalizeMobile(value)?.startsWith("+91") ?? false;
-}
-
 /** Blank, or rupees up to `max` paise. */
 const isAmountUpTo = (max: number) => (value: string) => {
   if (value.trim() === "") return true;
@@ -109,7 +104,7 @@ export const projectFormSchema = z
     clientPhone: z
       .string()
       .trim()
-      .refine((value) => value === "" || isClientMobile(value), {
+      .refine((value) => value === "" || normalizeMobile(value) != null, {
         message: "Enter a 10-digit mobile number, like 98431 22110",
       }),
     orderValue: z.string().refine(isOrderValue, {

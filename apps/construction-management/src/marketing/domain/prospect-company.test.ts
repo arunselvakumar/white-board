@@ -64,7 +64,9 @@ describe("Prospect Company details (PRD §3.3)", () => {
       "PROSPECT_COMPANY_PIN_INVALID",
     );
     expect(
-      code(() => prospectCompanyDetails({ name: "A", phone: "call me" })),
+      code(() =>
+        prospectCompanyDetails({ name: "A", phone: "+1 415 555 0100" }),
+      ),
     ).toBe("PROSPECT_COMPANY_PHONE_INVALID");
     expect(
       code(() => prospectCompanyDetails({ name: "A", website: "not a site" })),
@@ -110,9 +112,10 @@ describe("Contact details", () => {
     expect(code(() => contactDetails({ name: "" }))).toBe(
       "CONTACT_NAME_REQUIRED",
     );
-    expect(code(() => contactDetails({ name: "R", mobile: "12" }))).toBe(
-      "CONTACT_MOBILE_INVALID",
-    );
+    for (const mobile of ["12", "+971 50 123 4567"])
+      expect(code(() => contactDetails({ name: "R", mobile }))).toBe(
+        "CONTACT_MOBILE_INVALID",
+      );
   });
 });
 

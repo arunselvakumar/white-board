@@ -3,6 +3,7 @@ import { normalizeMobile } from "@repo/auth/construction/mobile";
 import type { DomainError } from "@/src/shared-kernel/domain-error";
 import { isGstStateCode } from "@/src/shared-kernel/gst-states";
 import type { OwnScope } from "@/src/shared-kernel/access";
+import { isIndianPhone } from "@/src/shared-kernel/phone";
 import { isValidGstin } from "@/src/shared-kernel/tax-ids";
 
 import { invalidField } from "./marketing-errors";
@@ -17,8 +18,6 @@ import {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PIN = /^\d{6}$/;
-/** An office line or a mobile: digits with spaces, dashes, brackets, a leading `+`. */
-const PHONE = /^\+?[\d\s()-]+$/;
 const WEBSITE = /^(https?:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i;
 
 /** Trims and collapses spaces; empty is null. */
@@ -58,7 +57,7 @@ function limit(
   return value;
 }
 
-/** Ten digits become `+91…`; any other must be `+` and 8–15 digits. */
+/** An Indian mobile, stored in E.164 (ADR CM-0079). */
 export function contactMobile(
   raw: string | null | undefined,
   field = "mobile",
@@ -69,7 +68,7 @@ export function contactMobile(
   if (mobile == null)
     throw invalidField(
       "CONTACT_MOBILE_INVALID",
-      "Enter a 10-digit mobile number, or one starting with + and the country code.",
+      "Enter a 10-digit Indian mobile number, like 77081 65767.",
       field,
     );
   return mobile;
@@ -175,13 +174,11 @@ export function prospectCompanyDetails(
   const phone = optionalText(input.phone);
   if (
     phone != null &&
-    (phone.length > MARKETING_LIMITS.phone ||
-      !PHONE.test(phone) ||
-      phone.replace(/\D/g, "").length < 6)
+    (phone.length > MARKETING_LIMITS.phone || !isIndianPhone(phone))
   )
     throw invalidField(
       "PROSPECT_COMPANY_PHONE_INVALID",
-      "Enter a phone number: digits, with spaces or dashes if you like.",
+      "Enter an Indian phone number, like 0422 2345678.",
       "phone",
     );
 

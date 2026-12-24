@@ -51,8 +51,8 @@ const ContactBody = z.object({
   name: z.string().max(MARKETING_LIMITS.name * 2),
   jobTitle: optionalText(MARKETING_LIMITS.jobTitle),
   /**
-   * Ten digits become `+91…`; any other number must be `+` and 8–15 digits
-   * (400 `CONTACT_MOBILE_INVALID`).
+   * An Indian mobile in any common form; stored as E.164 (400
+   * `CONTACT_MOBILE_INVALID`).
    */
   mobile: optionalText(20),
   email: optionalText(MARKETING_LIMITS.email),

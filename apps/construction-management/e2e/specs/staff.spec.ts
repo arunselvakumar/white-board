@@ -292,10 +292,7 @@ companyTest.describe("Employees who sign in", () => {
       const theirs = await (await browser.newContext(GUEST)).newPage();
       const signInPage = new SignInPage(theirs);
       await signInPage.goto();
-      await signInPage.signInByMobile(
-        mobile.replace("+91", ""),
-        "second-time-pass-8",
-      );
+      await signInPage.signIn(mobile.replace("+91", ""), "second-time-pass-8");
       await expect(new ChangePasswordPage(theirs).pageHeading).toBeVisible();
       await theirs.context().close();
     },
@@ -361,10 +358,7 @@ companyTest.describe("Employees who sign in", () => {
       const theirs = await (await browser.newContext(GUEST)).newPage();
       const signInPage = new SignInPage(theirs);
       await signInPage.goto();
-      await signInPage.signInByMobile(
-        mobile.replace("+91", ""),
-        "first-time-pass-7",
-      );
+      await signInPage.signIn(mobile.replace("+91", ""), "first-time-pass-7");
       await expect(new ChangePasswordPage(theirs).pageHeading).toBeVisible();
       await theirs.context().close();
     },

@@ -1,5 +1,6 @@
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 import { DomainError, conflict } from "@/src/shared-kernel/domain-error";
+import { isIndianPhone } from "@/src/shared-kernel/phone";
 
 /**
  * The Equipment register (CM-603, ADR CM-0016 §10): what a machine is, how
@@ -341,13 +342,10 @@ export function equipmentFields(
     EQUIPMENT_LIMITS.contactNumber,
     "contactPersonNumber",
   );
-  if (
-    contactPersonNumber != null &&
-    !/^\+?[\d\s-]{6,}$/.test(contactPersonNumber)
-  )
+  if (contactPersonNumber != null && !isIndianPhone(contactPersonNumber))
     throw invalid(
       "CONTACT_NUMBER_INVALID",
-      "Enter a phone number.",
+      "Enter an Indian phone number.",
       "contactPersonNumber",
     );
 

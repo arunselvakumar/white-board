@@ -58,6 +58,7 @@ import {
   canInSiteWork,
   siteWorkAccessQuery,
 } from "@/src/queries/site-work-access";
+import { isIndianPhone } from "@/src/shared-kernel/phone";
 import {
   FUEL_TYPE_LABELS,
   FUEL_TYPES,
@@ -152,8 +153,8 @@ const schema = z
       .string()
       .trim()
       .refine(
-        (value) => value === "" || /^\+?[\d\s-]{6,20}$/.test(value),
-        "Enter a phone number.",
+        (value) => value === "" || (value.length <= 20 && isIndianPhone(value)),
+        "Enter an Indian phone number.",
       ),
     companyName: z.string().trim().max(120, "Use at most 120 characters."),
     hirePartyId: z.string(),

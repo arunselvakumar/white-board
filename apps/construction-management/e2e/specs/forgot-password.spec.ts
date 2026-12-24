@@ -24,9 +24,9 @@ forgotPasswordPageTest.describe("Forgot password", () => {
       await forgotPasswordPage.button("Sign in").click();
 
       const signInPage = new SignInPage(page);
-      await signInPage.signInByEmail(account.email, account.password);
+      await signInPage.signIn(account.email, account.password);
       await expect(signInPage.formAlert).toBeVisible();
-      await signInPage.signInByEmail(account.email, newPassword);
+      await signInPage.signIn(account.email, newPassword);
       await expect(page).toHaveURL(new ProjectsPage(page).url);
     },
   );

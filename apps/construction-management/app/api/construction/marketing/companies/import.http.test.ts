@@ -139,8 +139,7 @@ describe("Prospect Company import (ADR CM-0040 §11)", () => {
         name: "Pandian Mills",
         reason: "invalid",
         field: "phone",
-        message:
-          "Enter a phone number: digits, with spaces or dashes if you like.",
+        message: "Enter an Indian phone number, like 0422 2345678.",
       },
       {
         row: 6,

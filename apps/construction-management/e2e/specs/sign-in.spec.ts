@@ -12,11 +12,11 @@ signInPageTest.describe("Sign in", () => {
     { tag: ["@pr"] },
     async ({ signInPage, account, page }) => {
       await signInPage.goto();
-      await signInPage.signInByEmail(account.email, "not-the-password");
+      await signInPage.signIn(account.email, "not-the-password");
       await expect(signInPage.formAlert).toContainText(/invalid|incorrect/i);
       await expect(page).toHaveURL(/\/sign-in/);
 
-      await signInPage.signInByEmail(account.email, account.password);
+      await signInPage.signIn(account.email, account.password);
       const projectsPage = new ProjectsPage(page);
       await expect(page).toHaveURL(projectsPage.url);
       await expect(
@@ -32,7 +32,7 @@ signInPageTest.describe("Sign in", () => {
       await page.goto("/app/settings");
       await expect(page).toHaveURL(/\/sign-in\?redirect_url=%2Fapp%2Fsettings/);
 
-      await signInPage.signInByEmail(account.email, account.password);
+      await signInPage.signIn(account.email, account.password);
       await expect(page).toHaveURL("/app/settings");
     },
   );
@@ -49,10 +49,7 @@ signInPageTest.describe("Sign in", () => {
       });
 
       await signInPage.goto();
-      await signInPage.signInByMobile(
-        mobile.slice(3),
-        member.temporaryPassword,
-      );
+      await signInPage.signIn(mobile.slice(3), member.temporaryPassword);
 
       const changePasswordPage = new ChangePasswordPage(page);
       await expect(page).toHaveURL(changePasswordPage.url);
@@ -73,6 +70,25 @@ signInPageTest.describe("Sign in", () => {
   );
 
   signInPageTest(
+    "should say what is wrong and who resets the password, when a mobile number is mistyped or its password forgotten",
+    async ({ signInPage, page }) => {
+      await signInPage.goto();
+      await signInPage.signIn("987654321", "any-password");
+      await expect(
+        page.getByText("Enter a valid 10-digit mobile number"),
+      ).toBeVisible();
+
+      // A mobile has no reset code to send, so the page says who to ask.
+      await signInPage.button("Forgot password?").click();
+      await expect(signInPage.status(/Ask your Company admin/)).toBeVisible();
+
+      await signInPage.identifierField.fill("owner@example.com");
+      await signInPage.forgotPasswordLink.click();
+      await expect(page).toHaveURL(/\/forgot-password$/);
+    },
+  );
+
+  signInPageTest(
     "should keep a member on Change password, when they try to open the app before choosing their own password",
     async ({ signInPage, account, page }) => {
       const mobile = newMobile();
@@ -82,10 +98,7 @@ signInPageTest.describe("Sign in", () => {
         mobile,
       });
       await signInPage.goto();
-      await signInPage.signInByMobile(
-        mobile.slice(3),
-        member.temporaryPassword,
-      );
+      await signInPage.signIn(mobile.slice(3), member.temporaryPassword);
       const changePasswordPage = new ChangePasswordPage(page);
       await expect(page).toHaveURL(changePasswordPage.url);
 

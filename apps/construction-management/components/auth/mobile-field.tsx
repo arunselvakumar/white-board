@@ -6,7 +6,7 @@ import {
   InputGroupText,
 } from "@repo/ui/components/input-group";
 
-/** A mobile number with the +91 prefix shown; other countries type +code. */
+/** An Indian mobile number, with the +91 prefix shown. */
 export function MobileField(props: ComponentProps<typeof InputGroupInput>) {
   return (
     <InputGroup className="h-10">
