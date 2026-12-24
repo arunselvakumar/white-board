@@ -34,7 +34,12 @@ function statusText(
   signIn: EmployeeSignIn,
   contact: { mobile: string | null; email: string | null },
 ): string {
-  const ways = signInWays(contact);
+  // An email someone else signs in with is not a way in for them.
+  const ways = signInWays(
+    signIn.emailInUse && contact.mobile != null
+      ? { ...contact, email: null }
+      : contact,
+  );
   if (signIn.status === "active") {
     const joined = when(signIn.joinedAt);
     return `They sign in with ${ways} and their password${joined == null ? "" : `; joined on ${joined}`}.`;

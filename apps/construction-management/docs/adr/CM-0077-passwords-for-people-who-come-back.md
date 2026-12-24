@@ -23,14 +23,17 @@ When an admin sets a first password and a User already has the mobile or email:
 | Has **only the email**, and the Employee has a mobile                                                                                                         | That User is not touched. A new User is made with the mobile alone, and the answer says so (`emailTaken: true`).                                                             |
 | Any other                                                                                                                                                     | As before: the password is ignored (`passwordIgnored: "existing_account"`) and they get a Join Request.                                                                      |
 
-- The conditions for an unused User are part of the write, so one who joins a Company or chooses a password meanwhile is left alone.
+- The conditions for an unused User are part of the write, so one who joins a Company or chooses a password meanwhile is left alone. A password they chose counts from the moment it is saved, before `must_change_password` is cleared: the credential is then newer than the User.
 - Edit Employee answers `passwordIgnored` and `emailTaken` like Add and Set password. When either is set the page stays open and says what happened and what to do.
+- While someone else signs in with the Employee's email, the Sign-in card names the mobile alone (`signIn.emailInUse`), and every later Set password answers `emailTaken` too.
 
 ## Consequences
 
 - No migration. People who are Joining Pending because of the old rule are put right by **Set password** on their page.
 - Someone whose email belongs to another User has two Users: that one, and the one they sign in to this Company with. They do not see both Companies from one sign-in. Before, they could not get in with the password at all.
 - Someone who chose their own password, was removed and comes back still gets a Join Request and signs in with that password. If they forgot it and have no email, nobody can reset it until they accept.
+
+- The sign-in is made before the Employee is written, in its own transaction (as `EmployeeSignInHandlers` does for every sign-in). When that write then fails because someone else saved the Employee in the same moment, the sign-in is removed again but the unused User keeps the new Temporary Password. It opens no Company, and saving again sets the password as typed.
 
 ## Considered options
 

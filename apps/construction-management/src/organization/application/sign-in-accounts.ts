@@ -41,4 +41,6 @@ export type SignInAccounts = {
     workspaceId: string,
     userIds: readonly string[],
   ): Promise<Set<string>>;
+  /** Who signs in with each of these emails, by the email in lower case. */
+  usersByEmail(emails: readonly string[]): Promise<Map<string, string>>;
 };

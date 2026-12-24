@@ -170,15 +170,22 @@ export class TeamMemberHandlers {
     const userIds = members.flatMap((member) =>
       member.userId == null || member.isOwner ? [] : [member.userId],
     );
-    const [roles, usersInOtherCompanies] = await Promise.all([
+    const emails = members.flatMap((member) =>
+      member.userId == null || member.details.email == null
+        ? []
+        : [member.details.email],
+    );
+    const [roles, usersInOtherCompanies, usersByEmail] = await Promise.all([
       this.roles.listAll(workspaceId),
       userIds.length === 0 || this.accounts == null
         ? new Set<string>()
         : this.accounts.inOtherCompanies(workspaceId, userIds),
+      this.accounts?.usersByEmail(emails) ?? new Map<string, string>(),
     ]);
     return {
       roles: new Map(roles.map((role) => [role.id, role])),
       usersInOtherCompanies,
+      usersByEmail,
     };
   }
 
@@ -560,7 +567,8 @@ export class TeamMemberHandlers {
    * Company (409 `USER_IN_OTHER_COMPANY`), never the Owner's (409
    * `OWNER_PASSWORD`); they must change it at their next sign-in and every
    * session of theirs ends. With a mobile, their sign-in then uses it too
-   * (ADR CM-0053).
+   * (ADR CM-0053), and alone when someone else has their email
+   * (`emailTaken`, ADR CM-0077).
    */
   async setPassword(input: {
     workspaceId: string;
@@ -614,7 +622,12 @@ export class TeamMemberHandlers {
       entityType: "team_member",
       entityId: member.id,
     });
-    return { ...(await this.view(member)), ...PASSWORD_AS_TYPED };
+    const view = await this.view(member);
+    return {
+      ...view,
+      passwordIgnored: null,
+      emailTaken: view.emailInUse && view.mobile != null,
+    };
   }
 
   async assignProjects(input: {

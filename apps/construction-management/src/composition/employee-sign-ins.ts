@@ -37,6 +37,8 @@ export type EmployeeSignIn = {
   canSetPassword: boolean;
   /** Their User also works with another Company: the mobile stays. */
   mobileLocked: boolean;
+  /** Someone else signs in with their email (ADR CM-0077). */
+  emailInUse: boolean;
   invitedAt: Date | null;
   joinedAt: Date | null;
   memberType: MemberType;
@@ -124,6 +126,7 @@ function signInOf(member: TeamMemberReadModel): EmployeeSignIn {
     status: member.status,
     canSetPassword: member.canSetPassword,
     mobileLocked: member.userId != null && member.inOtherCompany,
+    emailInUse: member.emailInUse,
     invitedAt: member.invitedAt,
     joinedAt: member.joinedAt,
     memberType: member.memberType,

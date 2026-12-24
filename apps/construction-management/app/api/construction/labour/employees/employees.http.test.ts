@@ -84,6 +84,7 @@ type Employee = {
     memberType: "normal" | "hrms";
     invitePath: string | null;
     canSetPassword: boolean;
+    emailInUse: boolean;
   } | null;
   reportsTo: { id: string; name: string } | null;
   isActive: boolean;
@@ -1109,7 +1110,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       params(employee.id),
     );
     expect(await json<WithPassword>(set)).toMatchObject({
-      signIn: { status: "active", invitePath: null },
+      signIn: { status: "active", invitePath: null, emailInUse: false },
       passwordIgnored: null,
       emailTaken: false,
     });
@@ -1159,6 +1160,51 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
     expect((await signInWith(e164, "december-pass-2")).status).toBe(
       StatusCodes.UNAUTHORIZED,
     );
+    expect((await signInWith(e164, "my-own-pass-9")).status).toBe(
+      StatusCodes.OK,
+    );
+  });
+
+  it("leaves alone a password they are choosing at that moment (ADR CM-0077)", async () => {
+    const company = await ownerWithCompany();
+    const { tower } = await fixtures(company);
+    const { typed, e164 } = freshMobile();
+    const employee = await created(
+      company.cookie,
+      labourBody(tower, {
+        mobile: typed,
+        signIn: { canSignIn: true, password: "october-pass-1" },
+      }),
+    );
+    const off = await json<Employee>(
+      await update(company.cookie, employee, {
+        mobile: typed,
+        signIn: { canSignIn: false },
+      }),
+    );
+    const [before] = await usersWith(e164);
+    const cookie = sessionCookie(await signInWith(e164, "october-pass-1"));
+    const changed = await postAuth(
+      "/change-password",
+      { currentPassword: "october-pass-1", newPassword: "my-own-pass-9" },
+      cookie,
+    );
+    expect(changed.status).toBe(StatusCodes.OK);
+    // As it stands between Better Auth's two writes: their password is saved
+    // and the flag is not cleared yet.
+    await prisma.identityUser.update({
+      where: { id: before?.id },
+      data: { mustChangePassword: true, updatedAt: before?.updatedAt },
+    });
+
+    const on = await update(company.cookie, off, {
+      mobile: typed,
+      signIn: { canSignIn: true, password: "december-pass-2" },
+    });
+    expect(await json<WithPassword>(on)).toMatchObject({
+      signIn: { status: "joining_pending" },
+      passwordIgnored: "existing_account",
+    });
     expect((await signInWith(e164, "my-own-pass-9")).status).toBe(
       StatusCodes.OK,
     );
@@ -1224,7 +1270,7 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       signIn: { canSignIn: true, password: "december-pass-2" },
     });
     expect(await json<WithPassword>(on)).toMatchObject({
-      signIn: { status: "active" },
+      signIn: { status: "active", emailInUse: true },
       passwordIgnored: null,
       emailTaken: true,
     });
@@ -1241,6 +1287,22 @@ describe("Employees (CM-205 – CM-207, ADR CM-0055)", () => {
       (await postAuth("/sign-in/email", { email, password: TEST_PASSWORD }))
         .status,
     ).toBe(StatusCodes.OK);
+
+    // A later Set password says so too, and works with the mobile.
+    const set = await setPassword(
+      jsonRequest(`${BASE}/${employee.id}/password`, company.cookie, {
+        password: "january-pass-3",
+      }),
+      params(employee.id),
+    );
+    expect(await json<WithPassword>(set)).toMatchObject({
+      signIn: { status: "active", emailInUse: true },
+      passwordIgnored: null,
+      emailTaken: true,
+    });
+    expect((await signInWith(e164, "january-pass-3")).status).toBe(
+      StatusCodes.OK,
+    );
 
     // Without a mobile there is nothing of their own to sign in with.
     const another = await ownerWithCompany();

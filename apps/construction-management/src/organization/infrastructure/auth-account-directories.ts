@@ -31,4 +31,5 @@ export const authSignInAccounts: SignInAccounts = {
     accounts.changeSignInMobile(userId, phoneNumber),
   inOtherCompanies: (workspaceId, userIds) =>
     accounts.inOtherCompanies(workspaceId, userIds),
+  usersByEmail: (emails) => accounts.usersByEmail(emails),
 };

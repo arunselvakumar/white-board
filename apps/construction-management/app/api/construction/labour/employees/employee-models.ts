@@ -43,6 +43,11 @@ const SignInResponseModel = z
       .describe(
         "Their User also works with another Company, so the mobile they sign in with cannot change here (409 MOBILE_LOCKED).",
       ),
+    emailInUse: z
+      .boolean()
+      .describe(
+        "Someone else signs in with this Employee's email, so it does not sign the Employee in (ADR CM-0077).",
+      ),
     invitedAt: z.iso.datetime().nullable(),
     joinedAt: z.iso.datetime().nullable(),
     memberType: z

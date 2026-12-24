@@ -52,6 +52,11 @@ export type TeamMemberReadModel = {
   canSetPassword: boolean;
   /** Their User also belongs to another Company. */
   inOtherCompany: boolean;
+  /**
+   * Someone else signs in with their email, so it does not sign them in
+   * (ADR CM-0077). False while they have no User.
+   */
+  emailInUse: boolean;
   /** `/join/<token>` while Joining Pending; null otherwise. */
   invitePath: string | null;
   invitedAt: Date | null;
@@ -66,6 +71,8 @@ export type TeamMemberLookups = {
   roles: ReadonlyMap<string, Role>;
   /** Users who also belong to another Company. */
   usersInOtherCompanies: ReadonlySet<string>;
+  /** Who signs in with an email, by the email in lower case. */
+  usersByEmail: ReadonlyMap<string, string>;
 };
 
 export function toTeamMemberReadModel(
@@ -75,6 +82,10 @@ export function toTeamMemberReadModel(
   const { details } = member;
   const inOtherCompany =
     member.userId != null && lookups.usersInOtherCompanies.has(member.userId);
+  const emailUser =
+    details.email == null
+      ? undefined
+      : lookups.usersByEmail.get(details.email.toLowerCase());
   const role =
     member.roleId == null ? null : (lookups.roles.get(member.roleId) ?? null);
   const permissions = member.isOwner
@@ -114,6 +125,8 @@ export function toTeamMemberReadModel(
       (details.mobile != null || details.email != null) &&
       !inOtherCompany,
     inOtherCompany,
+    emailInUse:
+      member.userId != null && emailUser != null && emailUser !== member.userId,
     invitePath:
       member.status === "joining_pending" && member.inviteToken != null
         ? pageHref("/join/[token]", { token: member.inviteToken })

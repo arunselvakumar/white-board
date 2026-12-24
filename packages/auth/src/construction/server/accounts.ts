@@ -103,6 +103,23 @@ async function writePassword(
 }
 
 /**
+ * Whether the User's password is still the one an admin set. Better Auth
+ * saves a password they choose just before `mustChangePassword` is cleared,
+ * and until then only the credential is newer than the User. The credential
+ * stays locked: a password chosen from here on is saved after this
+ * transaction, so theirs is the one that stays.
+ */
+async function hasAdminPassword(tx: Db, userId: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<{ chosen: boolean }[]>`
+    SELECT a.updated_at > u.updated_at AS chosen
+    FROM identity.accounts a
+    JOIN identity.users u ON u.id = a.user_id
+    WHERE a.user_id = ${userId} AND a.provider_id = 'credential'
+    FOR UPDATE OF a`;
+  return rows.every((row) => !row.chosen);
+}
+
+/**
  * Gives an unused User a new Temporary Password and these details, and ends
  * its sessions (ADR CM-0077). Unused: an admin set its password, nobody
  * replaced it, and it belongs to no Company. False, with nothing changed,
@@ -120,7 +137,7 @@ async function reuseUnusedUser(
       where: { id: userId },
       select: { email: true },
     });
-    if (user == null) return false;
+    if (user == null || !(await hasAdminPassword(tx, userId))) return false;
     const email =
       input.email ??
       (phoneNumber != null && isPlaceholderEmail(user.email)
@@ -380,6 +397,18 @@ export const accounts = {
       select: { userId: true },
     });
     return new Set(rows.map((row) => row.userId));
+  },
+
+  /** Who signs in with each of these emails, by the email in lower case. */
+  async usersByEmail(emails: readonly string[]): Promise<Map<string, string>> {
+    if (emails.length === 0) return new Map();
+    const rows = await prisma.identityUser.findMany({
+      where: {
+        email: { in: [...new Set(emails.map((email) => email.toLowerCase()))] },
+      },
+      select: { id: true, email: true },
+    });
+    return new Map(rows.map((row) => [row.email, row.id]));
   },
 
   /** Ends these sessions of the User; returns the ids that were live. */

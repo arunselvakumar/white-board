@@ -353,6 +353,10 @@ companyTest.describe("Employees who sign in", () => {
         "signs in with their mobile",
       );
       await expect(employeePage.summary).toContainText("Active");
+      await employeePage.goto();
+      await expect(employeePage.signInStatus).toContainText(
+        "with their mobile and their password",
+      );
 
       const theirs = await (await browser.newContext(GUEST)).newPage();
       const signInPage = new SignInPage(theirs);

@@ -43,6 +43,11 @@ export class EmployeePage extends AppShellPage {
     return this.button("Set password");
   }
 
+  /** What an active Employee signs in with, on the Sign-in card. */
+  public get signInStatus() {
+    return this.page.getByText(/^They sign in with/);
+  }
+
   /** What became of a password that does not work as typed (ADR CM-0077). */
   public get passwordAlert() {
     return this.page.getByRole("alert").filter({ hasText: /password/i });
