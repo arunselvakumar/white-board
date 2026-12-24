@@ -3,77 +3,64 @@ import { prisma, type PrismaClient } from "@repo/construction-db";
 import type {
   CheckInActivityRow,
   CompanyLabourMoveRow,
-  LabourActivitySource,
 } from "@/src/labour/application/labour-activity-ports";
 import { PrismaLabourActivity } from "@/src/labour/infrastructure/prisma-labour-activity";
 import { projectNames } from "@/src/projects/infrastructure/prisma-project-names";
-import {
-  recordKey,
-  type FeedRecord,
-  type RecordChangeRow,
-  type RecordChangeSource,
-  type RecordRef,
+import type {
+  RecordChangeFilter,
+  RecordChangeRow,
 } from "@/src/reporting/application/feed-ports";
-import { batchNote } from "@/src/reporting/domain/feed-batches";
 import {
-  RECORD_AREAS,
-  recordArea,
+  canSeeKind,
+  recordScopes,
+} from "@/src/reporting/application/record-scopes";
+import type { CommentedEntry } from "@/src/reporting/domain/feed-comment";
+import {
+  decodeEntryId,
+  type FeedEntryRef,
+} from "@/src/reporting/domain/feed-entry-id";
+import { FEED_TYPES, type FeedType } from "@/src/reporting/domain/feed-types";
+import {
+  isProjectKind,
   recordKindsIn,
-  recordSentence,
-  type RecordArea,
-  type RecordSentence,
 } from "@/src/reporting/domain/record-changes";
+import { PrismaFeedCommentStore } from "@/src/reporting/infrastructure/prisma-feed-comment-store";
 import { PrismaRecordChanges } from "@/src/reporting/infrastructure/prisma-record-changes";
-import type { MemberAccess } from "@/src/shared-kernel/access";
+import { can, type MemberAccess } from "@/src/shared-kernel/access";
 import {
   ACTIVITY_PAGE_SIZE,
   decodeActivityCursor,
   encodeActivityCursor,
   mergeActivity,
+  type ActivityKey,
 } from "@/src/shared-kernel/activity-key";
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 import { companyTimezone } from "@/src/shared-kernel/company-today";
+import { notFound } from "@/src/shared-kernel/domain-error";
 
 import {
+  entryRef,
+  projectIdsOf,
+  resolvePage,
+  type EntryBase,
+  type EntrySources,
+  type RecordEntry,
+  type ResolvedPage,
+} from "./activity-entries";
+import type {
+  ActivityCheckInPerson,
+  ActivityEmployeePerson,
+} from "./activity-people";
+import {
   activityCheckIn,
+  CHECK_IN_MENU,
   checkInProjectIds,
   companyActorNames,
-  resolveProjects,
   visibleProjectIds,
   type ActivityCheckIn,
   type ActivityPage,
   type ActivityProject,
-  type ActorNames,
-  type ProjectNames,
 } from "./labour-activity";
-import {
-  resolvePeople,
-  type ActivityCheckInPerson,
-  type ActivityEmployeePerson,
-  type ActivityPeople,
-} from "./project-activity";
-
-type EntryBase = {
-  id: string;
-  date: CalendarDate;
-  recordedAt: Date;
-  by: string | null;
-};
-
-/** A record one entry names. */
-export type FeedRecordName = {
-  /** Its kind, as the audit trail calls it. */
-  kind: string;
-  id: string;
-  name: string;
-  /**
-   * The Project it is on, whose pages show it; null for a Company record
-   * and for one on a deleted Project, whose pages no longer open.
-   */
-  projectId: string | null;
-  /** It still exists. */
-  canOpen: boolean;
-};
 
 export type FeedEntry = EntryBase &
   (
@@ -96,27 +83,8 @@ export type FeedEntry = EntryBase &
         /** Null: checked in under no Project (ADR CM-0058). */
         project: ActivityProject | null;
       } & ActivityCheckIn)
-    | {
-        kind: "record";
-        area: RecordArea;
-        sentence: RecordSentence;
-        /** By name, the first `MAX_NAMES`; empty for a record without one. */
-        records: FeedRecordName[];
-        /** How many more names there are. */
-        moreRecords: number;
-        /** The one Project they are on; null for several or none. */
-        project: ActivityProject | null;
-        note: string | null;
-      }
+    | RecordEntry
   );
-
-export const FEED_TYPES = [
-  "all",
-  "team",
-  "check_ins",
-  ...RECORD_AREAS,
-] as const;
-export type FeedType = (typeof FEED_TYPES)[number];
 
 export type FeedFilter = {
   type: FeedType;
@@ -126,31 +94,51 @@ export type FeedFilter = {
   cursor: string | null;
 };
 
-/** Names listed in one entry; an Excel import can add thousands. */
-const MAX_NAMES = 100;
-
 type Row = CompanyLabourMoveRow | CheckInActivityRow | RecordChangeRow;
 
-/** The kinds of record a Type asks for: null for every kind, or none at all. */
-function recordKindsFor(type: FeedType): string[] | null | undefined {
-  if (type === "all") return null;
-  if (type === "team" || type === "check_ins") return undefined;
-  return recordKindsIn(type);
+/** The recorded changes a Type asks for; null for none. */
+export function recordsOfType(type: FeedType): {
+  recordKinds: string[] | null;
+  access: RecordChangeFilter["access"];
+} | null {
+  switch (type) {
+    case "all":
+      return { recordKinds: null, access: "with" };
+    case "check_ins":
+      return null;
+    case "sign_ins":
+      return { recordKinds: recordKindsIn(type), access: "only" };
+    default:
+      return { recordKinds: recordKindsIn(type), access: "without" };
+  }
 }
 
+/** The Types that can show the viewer anything (ADR CM-0082 §3). */
+export function feedTypesFor(access: MemberAccess): FeedType[] {
+  return FEED_TYPES.filter((type) => {
+    // Everyone sees Employees join and leave their Projects.
+    if (type === "all" || type === "people") return true;
+    if (type === "check_ins") return can(access, CHECK_IN_MENU, "read");
+    return recordKindsIn(type).some((kind) => canSeeKind(access, kind));
+  });
+}
+
+/** Above every entry recorded at that instant. */
+const TOP_RANK = 2 ** 31 - 1;
+const TOP_ID = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+/** More entries than one instant ever has. */
+const ENTRIES_AT_ONCE = 100;
+
 /**
- * The Feed (ADR CM-0080): the Activity of every Project the viewer is on,
- * as one list. A Member sees what each Project's own Activity shows them:
- * Employees added, removed and transferred, and check-in entries with
- * Attendance Read. The Owner sees every Project's, check-in entries under
- * no Project, and every audited change in the Company.
+ * The Feed (ADR CM-0080, CM-0082): what happened in the Company, as one
+ * list. The Owner sees all of it. A Member sees what their Role lets them
+ * view: Employees added, removed and transferred and check-in entries on
+ * their Projects, as each Project's own Activity shows them, and the
+ * recorded changes `recordScopes` allows.
  */
 export class FeedService {
   constructor(
-    private readonly labour: LabourActivitySource,
-    private readonly changes: RecordChangeSource,
-    private readonly projectNames: ProjectNames,
-    private readonly actorNames: ActorNames,
+    private readonly sources: EntrySources,
     private readonly timeZoneOf: (workspaceId: string) => Promise<string>,
   ) {}
 
@@ -159,89 +147,139 @@ export class FeedService {
     access: MemberAccess,
     filter: FeedFilter,
   ): Promise<ActivityPage<FeedEntry>> {
-    const { workspaceId } = access;
-    const owner = access.role === "owner";
     const [timeZone, scope] = await Promise.all([
-      this.timeZoneOf(workspaceId),
+      this.timeZoneOf(access.workspaceId),
       this.scope(access, filter.projectId),
     ]);
-    const window = {
-      workspaceId,
-      before:
-        filter.cursor == null ? null : decodeActivityCursor(filter.cursor),
-      limit: ACTIVITY_PAGE_SIZE + 1,
-      projectId: filter.projectId,
-      visibleProjectIds: visibleProjectIds(scope),
-      from: filter.from,
-      to: filter.to,
-    };
-    const recordKinds = recordKindsFor(filter.type);
-    const none = Promise.resolve([]);
     const page = mergeActivity<Row>(
-      await Promise.all([
-        filter.type === "all" || filter.type === "team"
-          ? this.labour.companyMoves(window)
-          : none,
-        filter.type === "all" || filter.type === "check_ins"
-          ? this.labour.companyCheckIns({
-              ...window,
-              visibleProjectIds: checkInProjectIds(scope),
-              noProject: owner,
-            })
-          : none,
-        owner && recordKinds !== undefined
-          ? this.changes.changes({ ...window, timeZone, recordKinds })
-          : none,
-      ]),
+      await this.read(scope, {
+        type: filter.type,
+        projectId: filter.projectId,
+        timeZone,
+        before:
+          filter.cursor == null ? null : decodeActivityCursor(filter.cursor),
+        limit: ACTIVITY_PAGE_SIZE + 1,
+        from: filter.from,
+        to: filter.to,
+      }),
     );
-
-    const records = await this.changes.records(
-      workspaceId,
-      page.items.flatMap((row) => (row.kind === "record" ? row.records : [])),
-    );
-    const [people, project, names] = await Promise.all([
-      resolvePeople(
-        this.labour,
-        access,
-        page.items.flatMap((row) =>
-          "employeeIds" in row ? row.employeeIds : [],
-        ),
-        page.items.flatMap((row) =>
-          row.kind === "check_in" ? [row.person] : [],
-        ),
-      ),
-      resolveProjects(
-        this.projectNames,
-        access,
-        page.items.flatMap((row) => {
-          if (row.kind === "record")
-            return [
-              recordProjectId(row, records),
-              ...row.records.map(
-                (ref) => records.get(recordKey(ref))?.projectId ?? null,
-              ),
-            ];
-          if (row.kind === "check_in") return [row.projectId];
-          return [row.fromProjectId, row.toProjectId];
-        }),
-      ),
-      this.actorNames(
-        workspaceId,
-        page.items.map((row) => row.by),
-      ),
-    ]);
+    const resolved = await resolvePage(this.sources, access, page.items);
     return {
-      items: page.items.map((row) =>
-        toEntry(row, {
-          people,
-          project,
-          records,
-          by: names.get(row.by) ?? null,
-        }),
-      ),
+      items: page.items.map((row) => toEntry(row, resolved)),
       nextCursor: page.next == null ? null : encodeActivityCursor(page.next),
       timeZone,
     };
+  }
+
+  /**
+   * The entry behind an id, read again as the viewer sees it, so nobody
+   * comments on what they may not see. 404 `ENTRY_NOT_FOUND`. Without Feed
+   * Read only an entry of one of their Projects' Activity counts.
+   */
+  async entry(access: MemberAccess, entryId: string): Promise<CommentedEntry> {
+    const ref = decodeEntryId(entryId);
+    const row = can(access, "projects.project", "read")
+      ? await this.find(access, ref)
+      : null;
+    const missing = () =>
+      notFound("ENTRY_NOT_FOUND", "This activity was not found.");
+    if (row == null) throw missing();
+    const projectIds = await projectIdsOf(
+      this.sources.changes,
+      access.workspaceId,
+      row,
+    );
+    const recordKind = row.kind === "record" ? row.recordKind : null;
+    const onProject =
+      projectIds.length > 0 &&
+      (recordKind == null || isProjectKind(recordKind));
+    if (!onProject && !can(access, "reporting.feed", "read")) throw missing();
+    return {
+      kind: ref.kind,
+      id: ref.id,
+      recordKind,
+      projectIds,
+      by: row.by,
+    };
+  }
+
+  private async find(
+    access: MemberAccess,
+    ref: FeedEntryRef,
+  ): Promise<Row | null> {
+    const [timeZone, scope] = await Promise.all([
+      this.timeZoneOf(access.workspaceId),
+      this.scope(access, null),
+    ]);
+    const rows = await this.read(scope, {
+      type: ref.kind === "check_in" ? "check_ins" : "all",
+      projectId: null,
+      timeZone,
+      before: {
+        date: ref.date,
+        recordedAt: ref.recordedAt,
+        rank: TOP_RANK,
+        id: TOP_ID,
+      },
+      limit: ENTRIES_AT_ONCE,
+      from: ref.date,
+      to: ref.date,
+    });
+    return (
+      rows.flat().find((row) => {
+        const found = entryRef(row);
+        return found.kind === ref.kind && found.id === ref.id;
+      }) ?? null
+    );
+  }
+
+  /** Each source's rows; `scope` is the viewer's access from `scope()`. */
+  private read(
+    scope: MemberAccess,
+    window: {
+      type: FeedType;
+      projectId: string | null;
+      timeZone: string;
+      before: ActivityKey | null;
+      limit: number;
+      from: CalendarDate | null;
+      to: CalendarDate | null;
+    },
+  ): Promise<Row[][]> {
+    const { type, timeZone, ...rest } = window;
+    const { workspaceId } = scope;
+    const visible = visibleProjectIds(scope);
+    const places = { ...rest, workspaceId, visibleProjectIds: visible };
+    const records = recordsOfType(type);
+    const none = Promise.resolve([]);
+    return Promise.all([
+      type === "all" || type === "people"
+        ? this.sources.labour.companyMoves(places)
+        : none,
+      type === "all" || type === "check_ins"
+        ? this.sources.labour.companyCheckIns({
+            ...places,
+            visibleProjectIds: checkInProjectIds(scope),
+            noProject: scope.role === "owner",
+          })
+        : none,
+      records == null
+        ? none
+        : this.sources.changes.changes({
+            workspaceId,
+            timeZone,
+            before: rest.before,
+            limit: rest.limit,
+            from: rest.from,
+            to: rest.to,
+            access: records.access,
+            scopes: recordScopes(scope, {
+              recordKinds: records.recordKinds,
+              visibleProjectIds: visible,
+              projectId: rest.projectId,
+            }),
+          }),
+    ]);
   }
 
   /**
@@ -250,89 +288,36 @@ export class FeedService {
    * Project filter only that one counts, so a transfer to it does not show
    * because they are on the Project at its other end.
    */
-  private async scope(
+  private scope(
     access: MemberAccess,
     projectId: string | null,
   ): Promise<MemberAccess> {
-    const visible = visibleProjectIds(access);
-    if (visible == null) return access;
-    const wanted =
-      projectId == null ? visible : visible.filter((id) => id === projectId);
-    const projects = await this.projectNames(access.workspaceId, wanted);
-    return {
-      ...access,
-      projectIds: new Set(
-        wanted.filter((id) => projects.get(id)?.deleted === false),
-      ),
-    };
+    return onLiveProjects(this.sources.projectNames, access, projectId);
   }
 }
 
-/** The first of an entry's changes to one of its records. */
-function changeTo(row: RecordChangeRow, ref: RecordRef) {
-  return row.changes.find(
-    (change) => (change.documentId ?? change.entityId) === ref.id,
-  );
-}
-
-/** The one Project an entry's records are on, unless they are that Project. */
-function recordProjectId(
-  row: RecordChangeRow,
-  records: ReadonlyMap<string, FeedRecord>,
-): string | null {
-  const ids = new Set(
-    row.records.map(
-      (ref) =>
-        records.get(recordKey(ref))?.projectId ??
-        changeTo(row, ref)?.projectId ??
-        null,
+/** The viewer's access on the Projects that were not deleted. */
+export async function onLiveProjects(
+  projectNames: EntrySources["projectNames"],
+  access: MemberAccess,
+  projectId: string | null,
+): Promise<MemberAccess> {
+  const visible = visibleProjectIds(access);
+  if (visible == null) return access;
+  const wanted =
+    projectId == null ? visible : visible.filter((id) => id === projectId);
+  const projects = await projectNames(access.workspaceId, wanted);
+  return {
+    ...access,
+    projectIds: new Set(
+      wanted.filter((id) => projects.get(id)?.deleted === false),
     ),
-  );
-  const [only] = ids;
-  if (ids.size !== 1 || only == null) return null;
-  return row.records.some((ref) => ref.id === only) ? null : only;
-}
-
-function recordNames(
-  row: RecordChangeRow,
-  records: ReadonlyMap<string, FeedRecord>,
-  project: (id: string) => ActivityProject,
-): FeedRecordName[] {
-  return row.records
-    .flatMap((ref): FeedRecordName[] => {
-      const found = records.get(recordKey(ref));
-      const name = found?.name ?? changeTo(row, ref)?.label;
-      if (name == null || name === "") return [];
-      const on = found?.projectId == null ? null : project(found.projectId);
-      return [
-        {
-          kind: ref.kind,
-          id: ref.id,
-          name,
-          projectId: on?.canOpen === true ? on.id : null,
-          canOpen: found != null && !found.deleted,
-        },
-      ];
-    })
-    .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
-}
-
-function toEntry(
-  row: Row,
-  page: {
-    people: ActivityPeople;
-    project: (id: string) => ActivityProject;
-    records: ReadonlyMap<string, FeedRecord>;
-    by: string | null;
-  },
-): FeedEntry {
-  const { people, project, records } = page;
-  const base = {
-    id: `${row.kind}:${row.key.id}`,
-    date: row.key.date,
-    recordedAt: row.key.recordedAt,
-    by: page.by,
   };
+}
+
+function toEntry(row: Row, page: ResolvedPage): FeedEntry {
+  const { people, project } = page;
+  const base = page.base(row);
   switch (row.kind) {
     case "employee_added":
     case "employee_removed":
@@ -360,36 +345,26 @@ function toEntry(
         project: row.projectId == null ? null : project(row.projectId),
         ...activityCheckIn(row),
       };
-    case "record": {
-      const named = recordNames(row, records, project);
-      const projectId = recordProjectId(row, records);
-      return {
-        ...base,
-        kind: row.kind,
-        area: recordArea(row.recordKind),
-        sentence: recordSentence({
-          action: row.action,
-          recordKind: row.recordKind,
-          count: row.records.length,
-          named: named.length > 0,
-        }),
-        records: named.slice(0, MAX_NAMES),
-        moreRecords: Math.max(0, named.length - MAX_NAMES),
-        project: projectId == null ? null : project(projectId),
-        note: batchNote(row.changes),
-      };
-    }
+    case "record":
+      return { ...base, ...page.record(row) };
   }
+}
+
+/** The Prisma-backed reads both feeds share. */
+export function entrySources(db: PrismaClient): EntrySources {
+  return {
+    labour: new PrismaLabourActivity(db),
+    changes: new PrismaRecordChanges(db),
+    comments: new PrismaFeedCommentStore(db),
+    projectNames: (workspaceId, ids) => projectNames(workspaceId, ids, db),
+    actorNames: companyActorNames(db),
+  };
 }
 
 /** The Prisma-backed composition the route uses. */
 export function createFeed(deps?: { prisma?: PrismaClient }): FeedService {
   const db = deps?.prisma ?? prisma;
-  return new FeedService(
-    new PrismaLabourActivity(db),
-    new PrismaRecordChanges(db),
-    (workspaceId, ids) => projectNames(workspaceId, ids, db),
-    companyActorNames(db),
-    (workspaceId) => companyTimezone(db, workspaceId),
+  return new FeedService(entrySources(db), (workspaceId) =>
+    companyTimezone(db, workspaceId),
   );
 }

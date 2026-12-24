@@ -1,7 +1,7 @@
 import { Prisma } from "@repo/construction-db";
 
 /**
- * Where the Feed finds each kind of record (ADR CM-0080 §3): its table, what
+ * Where the feeds find each kind of record (ADR CM-0080 §3): its table, what
  * it is called and the Project it is on, as SQL over the row `r`. Reporting
  * is a read model: it reads other contexts' tables by Company and id and
  * never writes to them (ADR CM-0021 §4). Keyed as `RECORD_KINDS`; a kind
@@ -14,6 +14,8 @@ type RecordTable = {
   project: string | null;
   /** False for a table whose rows are never tombstoned. */
   tombstones: boolean;
+  /** The Team Member it is about, when it is about one. */
+  member?: string;
 };
 
 const PROJECT = "r.project_id";
@@ -47,7 +49,15 @@ const row = (
 ): RecordTable => ({ table, name, project, tombstones });
 
 const PROJECT_ROW = row("construction_projects.projects", "r.name", "r.id");
-const MEMBER_ROW = row("construction_organization.team_members", "r.name");
+const MEMBER_ROW: RecordTable = {
+  ...row("construction_organization.team_members", "r.name"),
+  member: "r.id",
+};
+/** Kept under an id of its own, about one Team Member. */
+const ofMember = (table: string, tombstones = true): RecordTable => ({
+  ...row(table, MEMBER_NAME, null, tombstones),
+  member: "r.member_id",
+});
 
 export const RECORD_TABLES: Readonly<Record<string, RecordTable>> = {
   project: PROJECT_ROW,
@@ -191,7 +201,10 @@ export const RECORD_TABLES: Readonly<Record<string, RecordTable>> = {
   sales_lead_source: row("construction_sales.lead_sources", "r.name", PROJECT),
   sales_lost_reason: row("construction_sales.lost_reasons", "r.name", PROJECT),
 
-  employee: row("construction_labour.employees", "r.name"),
+  employee: {
+    ...row("construction_labour.employees", "r.name"),
+    member: "r.team_member_id",
+  },
   vendor: row("construction_labour.vendors", "r.name"),
   grade: row("construction_labour.grades", "r.name"),
   role: row("construction_organization.roles", "r.name"),
@@ -207,39 +220,24 @@ export const RECORD_TABLES: Readonly<Record<string, RecordTable>> = {
     other("name", "construction_labour.vendors", "vendor_id"),
     PROJECT,
   ),
-  hrms_attendance_entry: row(
-    "construction_hrms.attendance_entries",
-    MEMBER_NAME,
-  ),
+  hrms_attendance_entry: ofMember("construction_hrms.attendance_entries"),
   hrms_branch: row("construction_hrms.branches", "r.name", PROJECT),
   hrms_holiday: row("construction_hrms.holidays", "r.name"),
   hrms_shift_template: row("construction_hrms.shift_templates", "r.name"),
   hrms_rotation_template: row("construction_hrms.rotation_templates", "r.name"),
-  hrms_shift_assignment: row(
-    "construction_hrms.shift_assignments",
-    MEMBER_NAME,
-  ),
-  leave_request: row(
-    "construction_hrms.leave_requests",
-    MEMBER_NAME,
-    null,
-    false,
-  ),
+  hrms_shift_assignment: ofMember("construction_hrms.shift_assignments"),
+  leave_request: ofMember("construction_hrms.leave_requests", false),
   // Kept per Team Member, under their id.
   leave_balance: MEMBER_ROW,
   leave_type: row("construction_hrms.leave_types", "r.name"),
   leave_structure: row("construction_hrms.leave_structures", "r.name"),
-  leave_structure_assignment: row(
+  leave_structure_assignment: ofMember(
     "construction_hrms.leave_structure_assignments",
-    MEMBER_NAME,
   ),
-  employee_salary_config: row(
-    "construction_hrms.employee_salary_configs",
-    MEMBER_NAME,
-  ),
+  employee_salary_config: ofMember("construction_hrms.employee_salary_configs"),
   salary_structure: row("construction_hrms.salary_structures", "r.name"),
-  salary_slip: row("construction_hrms.salary_slips", MEMBER_NAME),
-  salary_advance: row("construction_hrms.salary_advances", MEMBER_NAME),
+  salary_slip: ofMember("construction_hrms.salary_slips"),
+  salary_advance: ofMember("construction_hrms.salary_advances"),
 
   prospect_company: row("construction_marketing.prospect_companies", "r.name"),
   marketing_visit: row(
@@ -285,21 +283,26 @@ export function recordRowsSql(
     SELECT ${kind}::text AS kind, r.id::text AS id,
       ${Prisma.raw(found.name)}::text AS name,
       ${Prisma.raw(found.project ?? "NULL")}::text AS project_id,
-      ${Prisma.raw(found.tombstones ? "r.deleted_at IS NOT NULL" : "false")} AS deleted
+      ${Prisma.raw(found.tombstones ? "r.deleted_at IS NOT NULL" : "false")} AS deleted,
+      ${Prisma.raw(
+        found.member == null
+          ? "NULL"
+          : `(SELECT m.user_id FROM construction_organization.team_members m WHERE m.id = ${found.member})`,
+      )}::text AS user_id
     FROM ${Prisma.raw(found.table)} r
     WHERE r.workspace_id = ${workspaceId} AND r.id = ANY(${[...ids]}::uuid[])`;
 }
 
-/** Ids of the records of one kind on a Project, or null for a kind on none. */
-export function recordsOnProjectSql(
+/** Ids of the records of one kind on these Projects, or null for a kind on none. */
+export function recordsOnProjectsSql(
   workspaceId: string,
   kind: string,
-  projectId: string,
+  projectIds: readonly string[],
 ): Prisma.Sql | null {
   const found = RECORD_TABLES[kind];
   if (found?.project == null) return null;
   return Prisma.sql`
     SELECT r.id::text FROM ${Prisma.raw(found.table)} r
     WHERE r.workspace_id = ${workspaceId}
-      AND ${Prisma.raw(found.project)} = ${projectId}::uuid`;
+      AND ${Prisma.raw(found.project)} = ANY(${[...projectIds]}::uuid[])`;
 }

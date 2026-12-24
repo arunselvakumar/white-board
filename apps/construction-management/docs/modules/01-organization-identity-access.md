@@ -498,7 +498,7 @@ Check against the UI cell counts: counting the letters that map to the 12 matrix
 
 ### Full menu matrix
 
-> **Since [ADR CM-0080](../adr/CM-0080-feed.md) (2026-12-24):** Project Management starts with one more menu, **Feed** (`reporting.feed`, R). It is Company-level and also needs Project View. The Owner's Feed holds every recorded change; no Role gives that.
+> **Since [ADR CM-0080](../adr/CM-0080-feed.md) (2026-12-24):** Project Management starts with one more menu, **Feed** (`reporting.feed`, R). It is Company-level and also needs Project View. Since [ADR CM-0082](../adr/CM-0082-the-feed-as-a-social-feed.md) it shows each member the changes to what they hold View on, and signing in, passwords and account changes to those with Team Members View. Sign-ins, sign-outs, password changes and resets, wrong passwords and devices signed out are recorded as `team_member.*` audit events (`src/organization/application/account-activity.ts`).
 
 | Category             | Menu                  | Id  | Flags       | Decoded                                                                 |
 | -------------------- | --------------------- | --- | ----------- | ----------------------------------------------------------------------- |

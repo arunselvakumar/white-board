@@ -22,6 +22,7 @@ import {
   PROJECT_LABOUR_ACTIVITY_RANK,
   type ActivityCheckInPerson,
   type ActivityEmployee,
+  type CheckedInPerson,
   type CheckInActivityRow,
   type CompanyActivityWindow,
   type CompanyCheckInWindow,
@@ -587,12 +588,14 @@ export class PrismaLabourActivity implements LabourActivitySource {
         name: employee.name,
         role: employee.role,
         deleted: employee.deleted,
+        userId: employee.userId,
       });
     for (const vendor of vendors)
       found.set(`vendor:${vendor.id}`, {
         name: vendor.name,
         role: ROLE_WORDS.vendor,
         deleted: vendor.deletedAt != null,
+        userId: null,
       });
     return found;
   }
@@ -737,6 +740,27 @@ export class PrismaLabourActivity implements LabourActivitySource {
     return rows.map(checkInRow);
   }
 
+  async checkedInOn(
+    places: Parameters<LabourActivitySource["checkedInOn"]>[0],
+    date: CalendarDate,
+  ): Promise<CheckedInPerson[]> {
+    if (places.visibleProjectIds?.length === 0 && !places.noProject) return [];
+    const rows = await this.db.$queryRaw<
+      { kind: CheckInPersonKind; id: string; at: Date }[]
+    >(Prisma.sql`
+      SELECT e.person_kind::text AS kind, e.person_id::text AS id,
+        min(e.occurred_at) AS at
+      FROM construction_labour.check_in_events e
+      WHERE e.workspace_id = ${places.workspaceId}
+        AND e.attendance_date = ${date}::date
+        AND e.action::text = 'check_in' AND e.voided_at IS NULL
+        ${checkInPlaces(places)}
+      GROUP BY e.person_kind, e.person_id
+      ORDER BY at DESC, id
+    `);
+    return rows.map(({ kind, id, at }) => ({ person: { kind, id }, at }));
+  }
+
   async employees(
     workspaceId: string,
     ids: readonly string[],
@@ -750,12 +774,27 @@ export class PrismaLabourActivity implements LabourActivitySource {
         employeeCode: true,
         roleId: true,
         deletedAt: true,
+        teamMemberId: true,
       },
     });
-    const roles = await this.directories.roles.find(
-      workspaceId,
-      rows.map((row) => row.roleId),
-    );
+    const [roles, members] = await Promise.all([
+      this.directories.roles.find(
+        workspaceId,
+        rows.map((row) => row.roleId),
+      ),
+      this.db.constructionOrganizationTeamMember.findMany({
+        where: {
+          workspaceId,
+          id: {
+            in: rows.flatMap((row) =>
+              row.teamMemberId == null ? [] : [row.teamMemberId],
+            ),
+          },
+        },
+        select: { id: true, userId: true },
+      }),
+    ]);
+    const userIds = new Map(members.map((one) => [one.id, one.userId]));
     return new Map(
       rows.map((row) => [
         row.id,
@@ -765,6 +804,10 @@ export class PrismaLabourActivity implements LabourActivitySource {
           employeeCode: row.employeeCode,
           role: roles.get(row.roleId)?.name ?? null,
           deleted: row.deletedAt != null,
+          userId:
+            row.teamMemberId == null
+              ? null
+              : (userIds.get(row.teamMemberId) ?? null),
         },
       ]),
     );

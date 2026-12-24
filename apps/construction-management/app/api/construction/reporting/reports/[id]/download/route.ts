@@ -1,5 +1,6 @@
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
 import { isResponse } from "@/app/api/_lib/require-session";
+import { recordDownload } from "@/src/reporting/infrastructure/record-download";
 
 import {
   canSeeMoney,
@@ -48,6 +49,14 @@ export async function GET(
         "This report shows amounts: it needs Financial. Ask the Owner to change your Permission Matrix.",
       );
     const file = await reports.download(job, format);
+    await recordDownload({
+      kind: "report_job",
+      id: job.id,
+      workspaceId: session.workspaceId,
+      projectId: job.projectId,
+      fileName: file.fileName,
+      by: session.userId,
+    });
     const headers: Record<string, string> = {
       "content-type": file.contentType,
       "content-disposition": `attachment; filename="${file.fileName}"`,

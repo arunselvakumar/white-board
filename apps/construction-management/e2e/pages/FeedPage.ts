@@ -1,6 +1,6 @@
 import { AppShellPage } from "./AppShellPage";
 
-/** The Feed: what happened on every Project (ADR CM-0080). */
+/** The Feed: what happened in the Company (ADR CM-0080, CM-0082). */
 export class FeedPage extends AppShellPage {
   public get url() {
     return "/app/feed";
@@ -12,7 +12,9 @@ export class FeedPage extends AppShellPage {
   }
 
   public async chooseType(name: string) {
-    await this.page.getByRole("combobox", { name: "Type" }).click();
-    await this.page.getByRole("option", { name, exact: true }).click();
+    await this.page
+      .getByRole("group", { name: "Type" })
+      .getByRole("button", { name, exact: true })
+      .click();
   }
 }

@@ -722,6 +722,30 @@ describe("report jobs HTTP", () => {
     expect(badFormat.status).toBe(StatusCodes.BAD_REQUEST);
   });
 
+  it("tells the Feed who took the file, once it was given (ADR CM-0082 §5)", async () => {
+    const company = await ownerWithCompany();
+    const job = await generate(company.cookie, {
+      kind: "muster_roll",
+      projectId: await addProject(company.workspaceId, company.userId),
+      params: { month: "2026-08" },
+    });
+    const taken = () =>
+      prisma.constructionOrganizationAuditEvent.findMany({
+        where: {
+          workspaceId: company.workspaceId,
+          action: "report_job.downloaded",
+        },
+        select: { entityId: true, actorUserId: true },
+      });
+    const other = await ownerWithCompany();
+    expect((await download(other.cookie, job.id, "xlsx")).ok).toBe(false);
+    expect(await taken()).toEqual([]);
+    expect((await download(company.cookie, job.id, "xlsx")).ok).toBe(true);
+    expect(await taken()).toEqual([
+      { entityId: job.id, actorUserId: company.userId },
+    ]);
+  });
+
   it("is on /api/docs", async () => {
     const document = await json<{
       paths: Record<string, unknown>;

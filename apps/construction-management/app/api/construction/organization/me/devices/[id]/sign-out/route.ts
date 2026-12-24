@@ -1,5 +1,6 @@
 import { StatusCodes } from "http-status-codes";
 
+import { recordDevicesSignedOut } from "@/app/api/_lib/account-activity";
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
 import { isResponse, requireUserSession } from "@/app/api/_lib/require-session";
 import { deviceHandlers } from "@/src/composition/account";
@@ -27,6 +28,7 @@ export async function POST(
       sessionId: id,
       currentSessionId: session.sessionId,
     });
+    await recordDevicesSignedOut(request.headers, "one");
     return new Response(null, { status: StatusCodes.NO_CONTENT });
   } catch (error) {
     return mapError(error);

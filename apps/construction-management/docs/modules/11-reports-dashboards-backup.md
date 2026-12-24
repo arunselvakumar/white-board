@@ -486,11 +486,13 @@ Product rules are in [ADR CM-0021](../adr/CM-0021-reporting-notifications-backup
 - **The main menu** hides Dashboard without Dashboard Read: the app layout checks it on the server and passes it to `AppShell`, so the menu never flickers. The page shows "No access to the Dashboard" and the route answers 403. Dashboard takes the Project Dashboard's icon; Workspace moves to a briefcase so the two do not look alike.
 - **Sections and hidden modules.** Each dashboard section names its Project module: Attendance → Attendance, Task → Tasks, Payments → Payments, Daily Work → Daily Worksheet, Equipment Usage → Equipment, Materials → Materials, Issue & Snag → Issues & Snags, Inspection Request → Inspections. Project summary, Booking and Inquiry have none and always follow the member's layout. A hidden module's section is left out on that Project only; Manage Dashboard shows it disabled with "Hidden on this Project" and keeps the member's own tick for their other Projects. The four KPI tiles stay: hiding changes what the Project shows, not what anyone may open.
 
-### Feed ([ADR CM-0080](../adr/CM-0080-feed.md))
+### Feed ([ADR CM-0080](../adr/CM-0080-feed.md), [ADR CM-0082](../adr/CM-0082-the-feed-as-a-social-feed.md))
 
 - `/app/feed`, first in the main menu, behind Feed View and Project View. `GET /api/construction/reporting/feed` takes `type`, `projectId`, `from`, `to` and `cursor`, 30 entries a page.
-- A Member gets their Projects' Activity as one list. The Owner gets every Project's, check-in entries under no Project, and every audited change.
-- A new kind of audited record needs a line in `src/reporting/domain/record-changes.ts` (its words and area; a unit test asks for it) and, when it has a name or a Project, one in `src/reporting/infrastructure/record-directory.ts`.
+- A Member gets their Projects' Activity and every audited change to a kind of record they hold View on (their own only, without View all where the menu has it). Sign-ins and people's accounts need Team Members View. The Owner gets everything.
+- `GET …/feed/summary` is today beside the list. `GET` and `POST …/feed/comments` read and write an entry's thread (`entryId` is the entry's `id`), and `POST …/feed/comments/{id}/delete` deletes one; whoever sees the entry may use them, on the Feed or on a Project's Activity.
+- Comments are `construction_reporting.feed_comments`. Entries are not stored: they are read from the audit trail, the transfers and the check-in events.
+- **A new feature's activity** follows the [`activity-feed` skill](../../../../.grok/skills/activity-feed/SKILL.md): audit the command, then word its kind and action. `record-changes.test.ts` fails when that is forgotten.
 
 ### CM-901 — Job queue, catalogue, Downloads, retention
 

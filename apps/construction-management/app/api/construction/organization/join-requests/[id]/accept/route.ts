@@ -1,5 +1,6 @@
 import { companies } from "@repo/auth/construction/server";
 
+import { recordCompanyOpened } from "@/app/api/_lib/account-activity";
 import { jsonWithCookies } from "@/app/api/_lib/forward-cookies";
 import { joinerOf } from "@/app/api/_lib/joiner";
 import { mapError, parseOrThrow } from "@/app/api/_lib/map-error";
@@ -28,6 +29,7 @@ export async function POST(
     );
     const { companyId } = await handlers.accept(joinerOf(session), id);
     const cookies = await companies.activate(request.headers, companyId);
+    await recordCompanyOpened(request.headers, companyId);
     const body: AcceptConstructionOrganizationJoinRequestResponseModel = {
       companyId,
     };

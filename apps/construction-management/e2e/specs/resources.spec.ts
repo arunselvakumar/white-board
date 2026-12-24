@@ -289,7 +289,7 @@ resourcesPageTest.describe("Project Teams", () => {
       const projectActivity = new ProjectActivityPage(page, project.id);
       await projectActivity.goto();
       const today = projectActivity.day("Today");
-      await expect(today).toContainText(`${employee.name} added`);
+      await expect(today).toContainText(`added ${employee.name}`);
       await expect(today).toContainText("Slab work");
 
       const employeePage = new EmployeePage(page, employee.id);
