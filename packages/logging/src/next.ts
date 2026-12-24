@@ -105,12 +105,16 @@ export class RequestLineProcessor implements SpanProcessor {
     if (thrown || (statusCode ?? 0) >= 500) line.fail(undefined);
     // `proxy.ts` runs as a request of its own, before the one it lets in.
     if (route === undefined) line.discard();
-    line.finish();
-    for (const id of request.spanIds) {
-      this.owners.delete(id);
-      state.spans.delete(id);
+    try {
+      line.finish();
+    } finally {
+      // Even when the sink throws: the host may be waiting for the observer.
+      for (const id of request.spanIds) {
+        this.owners.delete(id);
+        state.spans.delete(id);
+      }
+      guarded(() => request.observer?.(request.record));
     }
-    guarded(() => request.observer?.(request.record));
   }
 
   forceFlush(): Promise<void> {

@@ -10,12 +10,14 @@ const records: LogRecord[] = [];
 /** What `observeRequest` was told, in order. */
 const observed: (string | LogRecord | undefined)[] = [];
 let observerThrows = false;
+let sinkThrows = false;
 
 beforeAll(() => {
   registerLogging({
     service: "test",
     sink: (record) => {
       records.push(record);
+      if (sinkThrows) throw new Error("sink");
     },
     observeRequest: ({ method }) => {
       observed.push(`started ${String(method)}`);
@@ -30,6 +32,7 @@ beforeEach(() => {
   records.length = 0;
   observed.length = 0;
   observerThrows = false;
+  sinkThrows = false;
 });
 afterAll(() => {
   trace.disable();
@@ -106,6 +109,13 @@ describe("a Next request", () => {
     observed.length = 0;
     await request("/_next/static/chunk.js", 200);
     expect(observed).toEqual([]);
+  });
+
+  it("tells the observer it ended even when the sink throws", async () => {
+    sinkThrows = true;
+    await request("/x", 201).catch(() => undefined);
+    expect(observed).toEqual(["started POST", records[0]]);
+    expect(state.spans.size).toBe(0);
   });
 
   it("is not failed by an observer that throws", async () => {
