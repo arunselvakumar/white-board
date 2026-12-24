@@ -155,7 +155,7 @@ ON CONFLICT DO NOTHING;
 - Nobody can be found in PostHog by name. Support looks up the id in our database first.
 - We do not see who opens Sign up and leaves without finishing.
 - Page views are undercounted where an ad blocker is on. Compare modules by their events, not by their page views.
-- Some pages only pass the User on to another: `/app` opens the Dashboard for most of them. Both count as page views, so leave `/app` out when comparing pages.
+- Some pages only pass the User on to another: `/app` opens Projects for most of them. Both count as page views, so leave `/app` out when comparing pages.
 - Renaming or moving a route would silently stop its event. A test checks that every route in the list exists, and that every route that approves or rejects a document is on it.
 - `registerLogging` takes an observer of finished request lines, beside the sink that writes them. An observer that throws is logged and does not fail the request.
 - PostHog's free plan has [1 million events a month and keeps them for a year](https://posthog.com/pricing). Page views will be most of them.

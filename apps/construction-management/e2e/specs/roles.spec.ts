@@ -34,7 +34,6 @@ rolesPageTest.describe("Role Management", () => {
       await page.keyboard.press("Escape");
       await expect(projectsPage.addProjectLink).toHaveCount(0);
       await expect(projectsPage.menuLink("Projects")).toBeVisible();
-      await expect(projectsPage.menuLink("Dashboard")).toHaveCount(0);
       // Every other area needs its own View (ADR CM-0059).
       await expect(projectsPage.mainMenu.getByRole("link")).toHaveText([
         "Projects",

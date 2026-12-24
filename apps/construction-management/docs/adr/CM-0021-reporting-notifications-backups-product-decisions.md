@@ -1,6 +1,6 @@
 # CM-0021 — Job queue, reports, dashboards, notifications and backups: product decisions for M9
 
-- Status: accepted
+- Status: accepted; amended 2026-12-24 (§4: the Company Dashboard is removed for now; the owner will have it built later)
 - Date: 2026-10-16
 - Tickets: CM-901 … CM-904, CM-906 (M9). CM-905 (chat and support tickets) is left out of this delivery by the owner.
 - Supersedes: the planned CM-0007 ("Reports are worker jobs on SQS…", `03-target-architecture §5`), never written.
@@ -57,6 +57,7 @@ Every other question gets the default recommended here; the M9 handoff lists the
   - `party_dues`: per Project and party, invoiced, paid and due amounts, as `bigint` paise.
   - The Project Dashboard's KPI tiles, the Due Payments widget and the Company Dashboard read these views. Each view carries a migration-level comment naming its readers.
   - The rest of the dashboard sections keep their existing module queries. Moving each one is not worth the churn, and they are already shared with their reports.
+- _Amended 2026-12-24: the Company Dashboard is removed until it is built again: the page `/app/dashboard`, its main-menu item and `GET /api/construction/reporting/company-dashboard`. The views stay; nothing reads `party_dues` for now, only its function `party_dues_on`. So does the menu `reporting.project_dashboard`, which opens the Project Dashboard._
 - **A Company Dashboard** (`/app/dashboard`, first item of the main menu, gated on `reporting.project_dashboard` Read). It has:
   - Totals across the Projects the member can see: active Projects, approvals waiting, pending Issues & Snags, pending inspections, labour present today, and amounts due (Financial only).
   - **One row per Project:** status, progress %, approvals waiting, pending issues, labour present today, amount due (Financial only). Each row links to the Project's Dashboard.

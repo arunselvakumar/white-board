@@ -91,17 +91,3 @@ export function paymentApprovals(counts: ApprovalCounts, may: MayApprove) {
   };
   return { ...parts, total: total(Object.values(parts)) };
 }
-
-/**
- * Every pending document on the Project the member may decide, worksheets
- * and equipment usage sheets included (the Company Dashboard); null when
- * they may approve none of the modules there.
- */
-export function approvalsWaiting(
-  counts: ApprovalCounts,
-  may: MayApprove,
-): number | null {
-  const allowed = APPROVAL_MODULES.filter(may);
-  if (allowed.length === 0) return null;
-  return allowed.reduce((sum, module) => sum + counts[module], 0);
-}

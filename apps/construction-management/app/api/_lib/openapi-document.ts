@@ -17,10 +17,6 @@ import {
   queueOpenApiOperations,
 } from "@/app/api/construction/queue/queue-openapi";
 import {
-  companyDashboardOpenApiComponents,
-  companyDashboardOpenApiOperations,
-} from "@/app/api/construction/reporting/company-dashboard/company-dashboard-openapi";
-import {
   reportingFeedOpenApiComponents,
   reportingFeedOpenApiOperations,
 } from "@/app/api/construction/reporting/feed/feed-openapi";
@@ -834,9 +830,6 @@ openApiOperations.push(...grnFieldOpenApiOperations);
 // The report catalogue and Downloads (ADR CM-0021 §2).
 Object.assign(openApiComponents, reportingDownloadsOpenApiComponents);
 openApiOperations.push(...reportingDownloadsOpenApiOperations);
-// The Company Dashboard over the reporting views.
-Object.assign(openApiComponents, companyDashboardOpenApiComponents);
-openApiOperations.push(...companyDashboardOpenApiOperations);
 // The Feed (ADR CM-0080).
 Object.assign(openApiComponents, reportingFeedOpenApiComponents);
 openApiOperations.push(...reportingFeedOpenApiOperations);

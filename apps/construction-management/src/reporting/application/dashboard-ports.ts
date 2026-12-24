@@ -1,9 +1,5 @@
 import type { CalendarDate } from "@/src/shared-kernel/calendar-date";
 
-import type {
-  DashboardProgress,
-  DashboardProjectStatus,
-} from "../domain/company-dashboard";
 import type { ApprovalCounts } from "../domain/dashboard-approvals";
 
 /** A duration, both ends counted. */
@@ -35,25 +31,14 @@ export type DashboardPartyDue = {
   overdue: bigint;
 };
 
-export type DashboardProject = {
-  id: string;
-  name: string;
-  status: DashboardProjectStatus;
-};
-
 /**
- * The dashboards' reads of the `construction_reporting` views and of the
- * other contexts' tables they need (CM-902). The Prisma implementation is
+ * The Project Dashboard's reads of the `construction_reporting` views and of
+ * the other contexts' tables it needs. The Prisma implementation is
  * `infrastructure/prisma-dashboard-source.ts`.
  */
 export type DashboardSource = {
   /** The Company's today (its profile's time zone; India by default). */
   today(workspaceId: string): Promise<CalendarDate>;
-  /** Live Projects of the Company; `ids` null for every one. */
-  projects(
-    workspaceId: string,
-    ids: readonly string[] | null,
-  ): Promise<DashboardProject[]>;
   /** `project_pending_approvals` for these Projects; absent ones have none. */
   pendingApprovals(
     workspaceId: string,
@@ -75,25 +60,6 @@ export type DashboardSource = {
     projectId: string,
     asOn: CalendarDate,
   ): Promise<DashboardPartyDue[]>;
-  /** `party_dues`: Σ due on bills from parties per Project, today. */
-  payableDueToday(
-    workspaceId: string,
-    projectIds: readonly string[],
-  ): Promise<Map<string, bigint>>;
-  /** Employees present or on half day on `date`, per Project. */
-  labourPresent(
-    workspaceId: string,
-    projectIds: readonly string[],
-    date: CalendarDate,
-  ): Promise<Map<string, number>>;
   /** The caller's Team Member in the Company, if any. */
   memberIdOfUser(workspaceId: string, userId: string): Promise<string | null>;
-};
-
-/** Project Progress % from Tasks (CM-0019 §4), read through the composition root. */
-export type DashboardProgressReader = {
-  progressOf(
-    workspaceId: string,
-    projectIds: readonly string[],
-  ): Promise<Map<string, DashboardProgress>>;
 };

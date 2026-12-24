@@ -25,7 +25,6 @@ describe("mainMenuAreas (ADR CM-0059)", () => {
   it("shows the Owner every area", () => {
     expect(menu(OWNER_MENU_ACCESS)).toEqual([
       "Feed",
-      "Dashboard",
       "Projects",
       "Departments",
       "Workspace",

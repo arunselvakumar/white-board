@@ -46,7 +46,7 @@ export function HomeMenu({ sidebarHome }: { sidebarHome: AppHref }) {
 }
 
 /**
- * The one-page areas (Dashboard, Projects, Settings) are cards;
+ * The one-page areas (Feed, Projects, Settings) are cards;
  * Departments, Workspace and Masters are blocks with their groups and one
  * tile per entry (Departments: one per department, ADR CM-0046). It renders the sidebar's list (`mainMenuAreas`) under the
  * sidebar's search rule, so the two never differ. Every tile is a link to

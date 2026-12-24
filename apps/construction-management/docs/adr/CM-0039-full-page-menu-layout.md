@@ -1,6 +1,6 @@
 # CM-0039 — The main menu can be a full page: a layout the User picks
 
-- Status: accepted (2026-11-11; the owner asked for the full-page menu, then, with their designer, for it to be a choice beside the sidebar and kept in local storage); amended 2026-11-13 (§3: in the sidebar layout `/app` opens the Dashboard, after the owner saw the menu twice on one screen); amended by [CM-0059](CM-0059-menus-follow-the-role.md) (a Role without Projects lands on the first page it opens)
+- Status: accepted (2026-11-11; the owner asked for the full-page menu, then, with their designer, for it to be a choice beside the sidebar and kept in local storage); amended 2026-11-13 (§3: in the sidebar layout `/app` opens the Dashboard, after the owner saw the menu twice on one screen); amended 2026-12-24 (§3: `/app` opens the User's home, Projects for most, now that the main menu has no Dashboard; [CM-0021](CM-0021-reporting-notifications-backups-product-decisions.md) §4); amended by [CM-0059](CM-0059-menus-follow-the-role.md) (a Role without Projects lands on the first page it opens)
 - Date: 2026-11-11
 - Relates to: [CM-0034](CM-0034-hr-main-menu.md) (the main menu's areas), [CM-0020](CM-0020-project-sidebar-menu.md) (the menu inside a Project), [CM-0028](CM-0028-settings-main-menu.md), repo ADR-0049 (ink sidebar, menu search), ADR-0050 (the sidebar carries the shell), ADR-0051 (Switch Company)
 
