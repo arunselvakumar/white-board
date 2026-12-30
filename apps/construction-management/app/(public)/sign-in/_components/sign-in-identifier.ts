@@ -28,9 +28,9 @@ export function looksLikeMobile(typed: string): boolean {
 
 /** What to tell someone whose email or mobile cannot be used; else null. */
 export function signInIdentifierProblem(typed: string): string | null {
-  if (typed.trim() === "") return "Enter your email or mobile number";
+  if (typed.trim() === "") return "Enter your email or phone number";
   if (signInIdentifier(typed) != null) return null;
   if (typed.includes("@")) return "Enter a valid email address";
-  if (looksLikeMobile(typed)) return "Enter a valid 10-digit mobile number";
-  return "Enter your email or 10-digit mobile number";
+  if (looksLikeMobile(typed)) return "Enter a valid 10-digit phone number";
+  return "Enter your email or 10-digit phone number";
 }

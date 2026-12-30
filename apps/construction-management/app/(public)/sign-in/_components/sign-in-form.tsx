@@ -28,7 +28,7 @@ export function SignInForm({
         description={
           withCode
             ? "With a code we text to your mobile number."
-            : "With your email or mobile number, and your password."
+            : "With your email or phone number, and your password."
         }
       />
       {withCode ? (

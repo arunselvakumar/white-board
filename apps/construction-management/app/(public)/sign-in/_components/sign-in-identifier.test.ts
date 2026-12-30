@@ -33,15 +33,15 @@ describe("the sign-in field (ADR CM-0079)", () => {
   });
 
   it.each([
-    ["", "Enter your email or mobile number"],
-    ["   ", "Enter your email or mobile number"],
+    ["", "Enter your email or phone number"],
+    ["   ", "Enter your email or phone number"],
     ["ravi@", "Enter a valid email address"],
     ["98765@43210", "Enter a valid email address"],
-    ["987654321", "Enter a valid 10-digit mobile number"],
-    ["98765432101", "Enter a valid 10-digit mobile number"],
-    ["+971 50 123 4567", "Enter a valid 10-digit mobile number"],
-    ["ravi", "Enter your email or 10-digit mobile number"],
-    ["ravi9876543210", "Enter your email or 10-digit mobile number"],
+    ["987654321", "Enter a valid 10-digit phone number"],
+    ["98765432101", "Enter a valid 10-digit phone number"],
+    ["+971 50 123 4567", "Enter a valid 10-digit phone number"],
+    ["ravi", "Enter your email or 10-digit phone number"],
+    ["ravi9876543210", "Enter your email or 10-digit phone number"],
   ])("explains what is wrong with “%s”", (typed, problem) => {
     expect(signInIdentifier(typed)).toBeNull();
     expect(signInIdentifierProblem(typed)).toBe(problem);

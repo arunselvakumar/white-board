@@ -75,7 +75,7 @@ signInPageTest.describe("Sign in", () => {
       await signInPage.goto();
       await signInPage.signIn("987654321", "any-password");
       await expect(signInPage.identifierField).toHaveAccessibleDescription(
-        "Enter a valid 10-digit mobile number",
+        "Enter a valid 10-digit phone number",
       );
 
       // A mobile has no reset code to send, so the page says who to ask.
