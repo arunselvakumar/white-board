@@ -10,7 +10,7 @@ export class SignInPage extends BasePage {
   }
 
   public get identifierField() {
-    return this.page.getByRole("textbox", { name: "Email or mobile number" });
+    return this.page.getByRole("textbox", { name: "Email or phone number" });
   }
 
   public get passwordField() {

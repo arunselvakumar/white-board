@@ -135,7 +135,7 @@ export function PasswordSignInForm({
     >
       <div className="space-y-1.5">
         <Label htmlFor="identifier" required>
-          Email or mobile number
+          Email or phone number
         </Label>
         <Input
           id="identifier"
