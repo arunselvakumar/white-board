@@ -145,7 +145,7 @@ export function PasswordSignInForm({
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          placeholder="you@example.com or 77081 65767"
+          placeholder="Your email address or phone number"
           className="h-10"
           aria-required
           aria-invalid={identifierError != null}
